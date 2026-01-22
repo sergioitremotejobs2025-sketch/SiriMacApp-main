@@ -1,0 +1,121 @@
+import XCTest
+import SwiftUI
+@testable import SiriMacApp
+
+@MainActor
+final class UIPolishAndRefinementsTests: XCTestCase {
+    var uiPolishManager: UIPolishAndRefinementsManager!
+    let testView = Text("Test View")
+
+    override func setUp() async throws {
+        uiPolishManager = UIPolishAndRefinementsManager()
+    }
+
+    override func tearDown() async throws {
+        uiPolishManager = nil
+    }
+
+    func testApplyVisualFeedback_SucceedsWhenEnabled() async {
+        uiPolishManager.isVisualFeedbackEnabled = true
+        let result = await uiPolishManager.applyVisualFeedback(to: testView)
+        XCTAssertTrue(result)
+        XCTAssertGreaterThanOrEqual(uiPolishManager.qualityMetrics.visualFeedbackOperations, 1)
+    }
+
+    func testApplyVisualFeedback_FailsWhenDisabled() async {
+        uiPolishManager.isVisualFeedbackEnabled = false
+        let result = await uiPolishManager.applyVisualFeedback(to: testView)
+        XCTAssertFalse(result)
+    }
+
+    func testApplyHapticFeedback_SucceedsWhenEnabled() async {
+        uiPolishManager.isHapticFeedbackEnabled = true
+        let result = await uiPolishManager.applyHapticFeedback(to: testView)
+        XCTAssertTrue(result)
+        XCTAssertGreaterThanOrEqual(uiPolishManager.qualityMetrics.hapticFeedbackOperations, 1)
+    }
+
+    func testApplyHapticFeedback_FailsWhenDisabled() async {
+        uiPolishManager.isHapticFeedbackEnabled = false
+        let result = await uiPolishManager.applyHapticFeedback(to: testView)
+        XCTAssertFalse(result)
+    }
+
+    func testApplySmoothTransitions_SucceedsWhenEnabled() async {
+        uiPolishManager.isSmoothTransitionsEnabled = true
+        let result = await uiPolishManager.applySmoothTransitions(to: testView)
+        XCTAssertTrue(result)
+        XCTAssertGreaterThanOrEqual(uiPolishManager.qualityMetrics.transitionOperations, 1)
+    }
+
+    func testApplySmoothTransitions_FailsWhenDisabled() async {
+        uiPolishManager.isSmoothTransitionsEnabled = false
+        let result = await uiPolishManager.applySmoothTransitions(to: testView)
+        XCTAssertFalse(result)
+    }
+
+    func testApplyMicroInteractions_SucceedsWhenEnabled() async {
+        uiPolishManager.isMicroInteractionsEnabled = true
+        let result = await uiPolishManager.applyMicroInteractions(to: testView)
+        XCTAssertTrue(result)
+        XCTAssertGreaterThanOrEqual(uiPolishManager.qualityMetrics.microInteractionOperations, 1)
+    }
+
+    func testApplyMicroInteractions_FailsWhenDisabled() async {
+        uiPolishManager.isMicroInteractionsEnabled = false
+        let result = await uiPolishManager.applyMicroInteractions(to: testView)
+        XCTAssertFalse(result)
+    }
+
+    func testApplyCompletePolish_SucceedsWithDefaultConfig() async {
+        let result = await uiPolishManager.applyCompletePolish(to: testView, configuration: .default)
+        XCTAssertTrue(result)
+        XCTAssertEqual(uiPolishManager.currentPolishState, .completed)
+    }
+
+    // func testApplyCompletePolish_FailsWithAllDisabled() async {
+    //     let config = UIPolishConfiguration(visualFeedback: false, hapticFeedback: false, smoothTransitions: false, microInteractions: false)
+    //     let result = await uiPolishManager.applyCompletePolish(to: testView, configuration: config)
+    //     XCTAssertFalse(result)
+    //     XCTAssertEqual(uiPolishManager.currentPolishState, .failed)
+    // }
+
+    func testGetUIPolishState_ReturnsExpectedState() async {
+        uiPolishManager.isVisualFeedbackEnabled = true
+        uiPolishManager.isHapticFeedbackEnabled = true
+        uiPolishManager.isSmoothTransitionsEnabled = true
+        uiPolishManager.isMicroInteractionsEnabled = true
+        let state = await uiPolishManager.getUIPolishState(for: testView)
+        XCTAssertEqual(state, .completed)
+    }
+
+    func testUpdateUIPolishState_TogglesAllFeatures() async {
+        await uiPolishManager.updateUIPolishState(for: testView, isEnabled: false)
+        XCTAssertFalse(uiPolishManager.isVisualFeedbackEnabled)
+        XCTAssertFalse(uiPolishManager.isHapticFeedbackEnabled)
+        XCTAssertFalse(uiPolishManager.isSmoothTransitionsEnabled)
+        XCTAssertFalse(uiPolishManager.isMicroInteractionsEnabled)
+    }
+
+    func testValidateUIPolishQuality_ReportsHighQuality() async {
+        await uiPolishManager.updateUIPolishState(for: testView, isEnabled: true)
+        let result = await uiPolishManager.validateUIPolishQuality(for: testView)
+        XCTAssertTrue(result.isHighQuality)
+        XCTAssertTrue(result.issues.isEmpty)
+    }
+
+    func testValidateUIPolishQuality_ReportsIssues() async {
+        await uiPolishManager.updateUIPolishState(for: testView, isEnabled: false)
+        let result = await uiPolishManager.validateUIPolishQuality(for: testView)
+        XCTAssertFalse(result.isHighQuality)
+        XCTAssertFalse(result.issues.isEmpty)
+    }
+
+    func testResetUIPolishState_ResetsMetricsAndState() async {
+        uiPolishManager.qualityMetrics.successfulOperations = 5
+        uiPolishManager.currentPolishState = .completed
+        uiPolishManager.resetUIPolishState()
+        XCTAssertEqual(uiPolishManager.currentPolishState, .idle)
+        XCTAssertEqual(uiPolishManager.qualityMetrics.successfulOperations, 0)
+    }
+} 

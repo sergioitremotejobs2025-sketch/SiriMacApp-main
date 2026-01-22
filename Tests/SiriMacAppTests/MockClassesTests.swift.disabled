@@ -1,0 +1,343 @@
+import Foundation
+import SwiftUI
+import XCTest
+@testable import SiriMacApp
+
+/// Comprehensive tests for the extracted mock classes
+@MainActor
+final class MockClassesTests: XCTestCase {
+    
+    // MARK: - Properties
+    
+    private var mockKeyboardManager: MockKeyboardManager!
+    private var mockHighContrastManager: MockHighContrastManager!
+    private var mockReducedMotionManager: MockReducedMotionManager!
+    
+    // MARK: - Setup and Teardown
+    
+    override func setUp() async throws {
+        try await super.setUp()
+        
+        mockKeyboardManager = MockKeyboardManager()
+        mockHighContrastManager = MockHighContrastManager()
+        mockReducedMotionManager = MockReducedMotionManager()
+    }
+    
+    override func tearDown() async throws {
+        mockKeyboardManager = nil
+        mockHighContrastManager = nil
+        mockReducedMotionManager = nil
+        
+        try await super.tearDown()
+    }
+    
+    // MARK: - MockKeyboardManager Tests
+    
+    func testMockKeyboardManagerInitialState() {
+        // Given: A newly created MockKeyboardManager
+        
+        // Then: All properties should be in initial state
+        XCTAssertFalse(mockKeyboardManager.navigationSetupCalled)
+        XCTAssertFalse(mockKeyboardManager.tabOrderConfigured)
+        XCTAssertFalse(mockKeyboardManager.shortcutAssigned)
+        XCTAssertFalse(mockKeyboardManager.focusSet)
+        XCTAssertFalse(mockKeyboardManager.stateUpdated)
+        XCTAssertFalse(mockKeyboardManager.errorHandled)
+        XCTAssertFalse(mockKeyboardManager.shouldFail)
+        
+        XCTAssertNil(mockKeyboardManager.lastSetupView)
+        XCTAssertTrue(mockKeyboardManager.configuredTabOrder.isEmpty)
+        XCTAssertNil(mockKeyboardManager.lastAssignedShortcut)
+        XCTAssertNil(mockKeyboardManager.focusedView)
+    }
+    
+    func testMockKeyboardManagerSetupNavigation() async {
+        // Given: A test view
+        let testView = Text("Test View")
+        
+        // When: Setting up navigation
+        let result = await mockKeyboardManager.setupNavigation(for: testView)
+        
+        // Then: Should succeed and update state
+        XCTAssertTrue(result)
+        XCTAssertTrue(mockKeyboardManager.navigationSetupCalled)
+        XCTAssertEqual(mockKeyboardManager.lastSetupView as? Text, testView)
+    }
+    
+    func testMockKeyboardManagerConfigureTabOrder() async {
+        // Given: Test views
+        let views: [any Sendable] = [Text("View 1"), Text("View 2"), Text("View 3")]
+        
+        // When: Configuring tab order
+        let result = await mockKeyboardManager.configureTabOrder(for: views)
+        
+        // Then: Should succeed and update state
+        XCTAssertTrue(result)
+        XCTAssertTrue(mockKeyboardManager.tabOrderConfigured)
+        XCTAssertEqual(mockKeyboardManager.configuredTabOrder.count, 3)
+    }
+    
+    func testMockKeyboardManagerAssignShortcut() async {
+        // Given: A keyboard shortcut
+        let shortcut = SwiftUI.KeyboardShortcut(.space)
+        let testView = Text("Test View")
+        
+        // When: Assigning shortcut
+        let result = await mockKeyboardManager.assignShortcut(shortcut, to: testView)
+        
+        // Then: Should succeed and update state
+        XCTAssertTrue(result)
+        XCTAssertTrue(mockKeyboardManager.shortcutAssigned)
+        XCTAssertEqual(mockKeyboardManager.lastAssignedShortcut, shortcut)
+    }
+    
+    func testMockKeyboardManagerSetFocus() async {
+        // Given: A test view
+        let testView = Text("Test View")
+        
+        // When: Setting focus
+        let result = await mockKeyboardManager.setFocus(to: testView)
+        
+        // Then: Should succeed and update state
+        XCTAssertTrue(result)
+        XCTAssertTrue(mockKeyboardManager.focusSet)
+        XCTAssertEqual(mockKeyboardManager.focusedView as? Text, testView)
+    }
+    
+    func testMockKeyboardManagerFailureMode() async {
+        // Given: Mock configured to fail
+        mockKeyboardManager.configureToFail()
+        let testView = Text("Test View")
+        
+        // When: Attempting operations
+        let result = await mockKeyboardManager.setupNavigation(for: testView)
+        
+        // Then: Should fail and handle error
+        XCTAssertFalse(result)
+        XCTAssertTrue(mockKeyboardManager.errorHandled)
+    }
+    
+    func testMockKeyboardManagerReset() async {
+        // Given: Mock with some state
+        let testView = Text("Test View")
+        await mockKeyboardManager.setupNavigation(for: testView)
+        await mockKeyboardManager.setFocus(to: testView)
+        
+        // When: Resetting
+        mockKeyboardManager.reset()
+        
+        // Then: Should be back to initial state
+        XCTAssertFalse(mockKeyboardManager.navigationSetupCalled)
+        XCTAssertFalse(mockKeyboardManager.focusSet)
+        XCTAssertNil(mockKeyboardManager.lastSetupView)
+        XCTAssertNil(mockKeyboardManager.focusedView)
+    }
+    
+    // MARK: - MockHighContrastManager Tests
+    
+    func testMockHighContrastManagerInitialState() {
+        // Given: A newly created MockHighContrastManager
+        
+        // Then: All properties should be in initial state
+        XCTAssertFalse(mockHighContrastManager.detectionCalled)
+        XCTAssertFalse(mockHighContrastManager.colorSchemeAdapted)
+        XCTAssertFalse(mockHighContrastManager.visualIndicatorsEnhanced)
+        XCTAssertFalse(mockHighContrastManager.isHighContrastEnabled)
+        XCTAssertNil(mockHighContrastManager.lastAdaptedColorScheme)
+        XCTAssertNil(mockHighContrastManager.lastEnhancedView)
+    }
+    
+    func testMockHighContrastManagerDetectHighContrastMode() async {
+        // Given: High contrast disabled
+        mockHighContrastManager.disableHighContrastMode()
+        
+        // When: Detecting high contrast mode
+        let result = await mockHighContrastManager.detectHighContrastMode()
+        
+        // Then: Should return false and update state
+        XCTAssertFalse(result)
+        XCTAssertTrue(mockHighContrastManager.detectionCalled)
+        
+        // Given: High contrast enabled
+        mockHighContrastManager.enableHighContrastMode()
+        
+        // When: Detecting high contrast mode again
+        let result2 = await mockHighContrastManager.detectHighContrastMode()
+        
+        // Then: Should return true
+        XCTAssertTrue(result2)
+    }
+    
+    func testMockHighContrastManagerAdaptColorScheme() async {
+        // Given: A color scheme
+        let colorScheme = ColorScheme.dark
+        
+        // When: Adapting color scheme
+        let result = await mockHighContrastManager.adaptColorScheme(colorScheme)
+        
+        // Then: Should succeed and update state
+        XCTAssertTrue(result)
+        XCTAssertTrue(mockHighContrastManager.colorSchemeAdapted)
+        XCTAssertEqual(mockHighContrastManager.lastAdaptedColorScheme, colorScheme)
+    }
+    
+    func testMockHighContrastManagerEnhanceVisualIndicators() async {
+        // Given: A test view
+        let testView = Text("Test View")
+        
+        // When: Enhancing visual indicators
+        let result = await mockHighContrastManager.enhanceVisualIndicators(for: testView)
+        
+        // Then: Should succeed and update state
+        XCTAssertTrue(result)
+        XCTAssertTrue(mockHighContrastManager.visualIndicatorsEnhanced)
+        XCTAssertEqual(mockHighContrastManager.lastEnhancedView as? Text, testView)
+    }
+    
+    func testMockHighContrastManagerReset() async {
+        // Given: Mock with some state
+        await mockHighContrastManager.detectHighContrastMode()
+        await mockHighContrastManager.adaptColorScheme(.dark)
+        
+        // When: Resetting
+        mockHighContrastManager.reset()
+        
+        // Then: Should be back to initial state
+        XCTAssertFalse(mockHighContrastManager.detectionCalled)
+        XCTAssertFalse(mockHighContrastManager.colorSchemeAdapted)
+        XCTAssertNil(mockHighContrastManager.lastAdaptedColorScheme)
+    }
+    
+    // MARK: - MockReducedMotionManager Tests
+    
+    func testMockReducedMotionManagerInitialState() {
+        // Given: A newly created MockReducedMotionManager
+        
+        // Then: All properties should be in initial state
+        XCTAssertFalse(mockReducedMotionManager.detectionCalled)
+        XCTAssertFalse(mockReducedMotionManager.alternativeRequested)
+        XCTAssertFalse(mockReducedMotionManager.animationApplied)
+        XCTAssertFalse(mockReducedMotionManager.preferenceRespected)
+        XCTAssertFalse(mockReducedMotionManager.isReducedMotionEnabled)
+        XCTAssertNil(mockReducedMotionManager.lastRequestedAnimation)
+        XCTAssertNil(mockReducedMotionManager.lastAppliedView)
+        XCTAssertNil(mockReducedMotionManager.lastAppliedAnimation)
+        XCTAssertNil(mockReducedMotionManager.lastRespectedView)
+    }
+    
+    func testMockReducedMotionManagerDetectReducedMotion() async {
+        // Given: Reduced motion disabled
+        mockReducedMotionManager.disableReducedMotion()
+        
+        // When: Detecting reduced motion
+        let result = await mockReducedMotionManager.detectReducedMotion()
+        
+        // Then: Should return false and update state
+        XCTAssertFalse(result)
+        XCTAssertTrue(mockReducedMotionManager.detectionCalled)
+        
+        // Given: Reduced motion enabled
+        mockReducedMotionManager.enableReducedMotion()
+        
+        // When: Detecting reduced motion again
+        let result2 = await mockReducedMotionManager.detectReducedMotion()
+        
+        // Then: Should return true
+        XCTAssertTrue(result2)
+    }
+    
+    func testMockReducedMotionManagerGetAlternative() async {
+        // Given: An animation
+        let animation = Animation.easeInOut(duration: 0.5)
+        
+        // When: Getting alternative
+        let result = await mockReducedMotionManager.getAlternative(for: animation)
+        
+        // Then: Should return animation and update state
+        XCTAssertEqual(result, animation)
+        XCTAssertTrue(mockReducedMotionManager.alternativeRequested)
+        XCTAssertEqual(mockReducedMotionManager.lastRequestedAnimation, animation)
+    }
+    
+    func testMockReducedMotionManagerApplyAnimation() async {
+        // Given: An animation and view
+        let animation = Animation.easeInOut(duration: 0.3)
+        let testView = Text("Test View")
+        
+        // When: Applying animation
+        let result = await mockReducedMotionManager.applyAnimation(animation, to: testView)
+        
+        // Then: Should succeed and update state
+        XCTAssertTrue(result)
+        XCTAssertTrue(mockReducedMotionManager.animationApplied)
+        XCTAssertEqual(mockReducedMotionManager.lastAppliedView as? Text, testView)
+        XCTAssertEqual(mockReducedMotionManager.lastAppliedAnimation, animation)
+    }
+    
+    func testMockReducedMotionManagerRespectPreference() async {
+        // Given: A test view
+        let testView = Text("Test View")
+        
+        // When: Respecting preference
+        let result = await mockReducedMotionManager.respectPreference(for: testView)
+        
+        // Then: Should succeed and update state
+        XCTAssertTrue(result)
+        XCTAssertTrue(mockReducedMotionManager.preferenceRespected)
+        XCTAssertEqual(mockReducedMotionManager.lastRespectedView as? Text, testView)
+    }
+    
+    func testMockReducedMotionManagerReset() async {
+        // Given: Mock with some state
+        await mockReducedMotionManager.detectReducedMotion()
+        await mockReducedMotionManager.applyAnimation(.easeInOut, to: Text("Test"))
+        
+        // When: Resetting
+        mockReducedMotionManager.reset()
+        
+        // Then: Should be back to initial state
+        XCTAssertFalse(mockReducedMotionManager.detectionCalled)
+        XCTAssertFalse(mockReducedMotionManager.animationApplied)
+        XCTAssertNil(mockReducedMotionManager.lastAppliedView)
+    }
+    
+    func testMockReducedMotionManagerCreateAnimations() {
+        // When: Creating test animations
+        let testAnimation = mockReducedMotionManager.createTestAnimation()
+        let reducedAnimation = mockReducedMotionManager.createReducedMotionAnimation()
+        
+        // Then: Should create valid animations
+        XCTAssertNotNil(testAnimation)
+        XCTAssertNotNil(reducedAnimation)
+        
+        // Reduced motion animation should be faster
+        // Note: We can't directly compare animation durations in tests,
+        // but we can verify the animations are created successfully
+    }
+    
+    // MARK: - Integration Tests
+    
+    func testMockClassesWorkTogether() async {
+        // Given: All mock managers configured
+        mockHighContrastManager.enableHighContrastMode()
+        mockReducedMotionManager.enableReducedMotion()
+        
+        let testView = Text("Integration Test View")
+        let shortcut = SwiftUI.KeyboardShortcut(.return)
+        let animation = Animation.easeInOut(duration: 0.3)
+        
+        // When: Using all managers together
+        let keyboardResult = await mockKeyboardManager.setupNavigation(for: testView)
+        let contrastResult = await mockHighContrastManager.detectHighContrastMode()
+        let motionResult = await mockReducedMotionManager.detectReducedMotion()
+        
+        // Then: All should work correctly
+        XCTAssertTrue(keyboardResult)
+        XCTAssertTrue(contrastResult)
+        XCTAssertTrue(motionResult)
+        
+        XCTAssertTrue(mockKeyboardManager.navigationSetupCalled)
+        XCTAssertTrue(mockHighContrastManager.detectionCalled)
+        XCTAssertTrue(mockReducedMotionManager.detectionCalled)
+    }
+} 

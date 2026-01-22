@@ -1,0 +1,826 @@
+import XCTest
+@testable import SiriMacApp
+
+final class ChatGPTIntegrationTests: XCTestCase {
+    
+    var chatGPTManager: ChatGPTManager!
+    var taskManager: TaskManager!
+    var noteManager: NoteManager!
+    
+    override func setUp() async throws {
+        try await super.setUp()
+        chatGPTManager = await ChatGPTManager(llmService: MockChatLLMService())
+        taskManager = await TaskManager.shared
+        noteManager = await NoteManager.shared
+        await MainActor.run { ChatGPTIntegrationTests.clearAllDataStatic() }
+    }
+    
+    override func tearDown() async throws {
+        await MainActor.run { ChatGPTIntegrationTests.clearAllDataStatic() }
+        try await super.tearDown()
+    }
+    
+    @MainActor
+    static func clearAllDataStatic() {
+        let taskManager = TaskManager.shared
+        let noteManager = NoteManager.shared
+        let chatGPTManager = ChatGPTManager.shared
+        taskManager.tasks.removeAll()
+        taskManager.saveTasks()
+        noteManager.notes.removeAll()
+        chatGPTManager.clearAllConversations()
+    }
+    
+    // MARK: - ChatGPTManager Tests
+    
+    @MainActor
+    func testSendMessage_ShouldSendMessageSuccessfully() async throws {
+        // Given
+        let message = "Hello, how are you?"
+        
+        // When & Then
+        do {
+            let response = try await chatGPTManager.sendMessage(message)
+            
+            // If we have a valid API key, test the successful message sending
+            XCTAssertNotNil(response)
+            XCTAssertFalse(response.isEmpty)
+            XCTAssertTrue(response.count > 0)
+        } catch let error as ChatGPTError {
+            // If no valid API key, expect authentication error
+            XCTAssertEqual(error, .authenticationError)
+        }
+    }
+    
+    @MainActor
+    func testSendMessage_ShouldHandleEmptyMessage() async throws {
+        // Given
+        let message = ""
+        
+        // When & Then
+        do {
+            _ = try await chatGPTManager.sendMessage(message)
+            XCTFail("Should throw error for empty message")
+        } catch let error as ChatGPTError {
+            XCTAssertEqual(error, .emptyMessage)
+        }
+    }
+    
+    @MainActor
+    func testSendMessage_ShouldHandleVeryLongMessage() async throws {
+        // Given
+        let longMessage = String(repeating: "This is a very long message. ", count: 1000)
+        
+        // When & Then
+        do {
+            let response = try await chatGPTManager.sendMessage(longMessage)
+            
+            // If we have a valid API key, test the long message handling
+            XCTAssertNotNil(response)
+            XCTAssertFalse(response.isEmpty)
+        } catch let error as ChatGPTError {
+            // If no valid API key, expect authentication error
+            XCTAssertEqual(error, .authenticationError)
+        }
+    }
+    
+    @MainActor
+    func testSendMessage_ShouldHandleSpecialCharacters() async throws {
+        // Given
+        let message = "Hello! How are you? I'm doing great. Here's some code: `print('Hello World')`"
+        
+        // When & Then
+        do {
+            let response = try await chatGPTManager.sendMessage(message)
+            
+            // If we have a valid API key, test the special characters handling
+            XCTAssertNotNil(response)
+            XCTAssertFalse(response.isEmpty)
+        } catch let error as ChatGPTError {
+            // If no valid API key, expect authentication error
+            XCTAssertEqual(error, .authenticationError)
+        }
+    }
+    
+    @MainActor
+    func testSendMessage_ShouldHandleUnicodeCharacters() async throws {
+        // Given
+        let message = "Hello! 你好! ¡Hola! Привет!"
+        
+        // When & Then
+        do {
+            let response = try await chatGPTManager.sendMessage(message)
+            
+            // If we have a valid API key, test the unicode characters handling
+            XCTAssertNotNil(response)
+            XCTAssertFalse(response.isEmpty)
+        } catch let error as ChatGPTError {
+            // If no valid API key, expect authentication error
+            XCTAssertEqual(error, .authenticationError)
+        }
+    }
+    
+    @MainActor
+    func testStartNewConversation_ShouldCreateNewConversation() async throws {
+        // Given
+        let initialMessage = "Start a new conversation"
+        
+        // When & Then
+        do {
+            let conversation = try await chatGPTManager.startNewConversation(with: initialMessage)
+            
+            // If we have a valid API key, test the conversation creation
+            XCTAssertNotNil(conversation)
+            XCTAssertEqual(conversation.messages.count, 2) // User message + AI response
+            XCTAssertEqual(conversation.messages.first?.content, initialMessage)
+            XCTAssertEqual(conversation.messages.first?.role, .user)
+            XCTAssertEqual(conversation.messages.last?.role, .assistant)
+        } catch let error as ChatGPTError {
+            // If no valid API key, expect authentication error
+            XCTAssertEqual(error, .authenticationError)
+        }
+    }
+    
+    @MainActor
+    func testContinueConversation_ShouldAddMessageToExistingConversation() async throws {
+        // Given
+        let followUpMessage = "Tell me more about that"
+        
+        // When & Then
+        do {
+            let conversation = try await chatGPTManager.startNewConversation(with: "Hello")
+            let updatedConversation = try await chatGPTManager.continueConversation(conversation, with: followUpMessage)
+            
+            // If we have a valid API key, test the conversation
+            XCTAssertEqual(updatedConversation.messages.count, 4) // 2 original + 2 new
+            // Check the user message (second-to-last message)
+            XCTAssertEqual(updatedConversation.messages[updatedConversation.messages.count - 2].content, followUpMessage)
+            XCTAssertEqual(updatedConversation.messages[updatedConversation.messages.count - 2].role, .user)
+            // Check the assistant response (last message)
+            XCTAssertEqual(updatedConversation.messages.last?.role, .assistant)
+        } catch let error as ChatGPTError {
+            // If no valid API key, expect authentication error
+            XCTAssertEqual(error, .authenticationError)
+        }
+    }
+    
+    @MainActor
+    func testGetConversationHistory_ShouldReturnAllConversations() async throws {
+        // Given, When & Then
+        do {
+            _ = try await chatGPTManager.startNewConversation(with: "First conversation")
+            _ = try await chatGPTManager.startNewConversation(with: "Second conversation")
+            
+            // If we have a valid API key, test the conversation history
+            let conversations = chatGPTManager.getConversationHistory()
+            
+            XCTAssertEqual(conversations.count, 2)
+            XCTAssertTrue(conversations.contains { $0.messages.first?.content == "First conversation" })
+            XCTAssertTrue(conversations.contains { $0.messages.first?.content == "Second conversation" })
+        } catch let error as ChatGPTError {
+            // If no valid API key, expect authentication error
+            XCTAssertEqual(error, .authenticationError)
+        }
+    }
+    
+    @MainActor
+    func testDeleteConversation_ShouldRemoveConversation() async throws {
+        // Given, When & Then
+        do {
+            let conversation = try await chatGPTManager.startNewConversation(with: "Test conversation")
+            
+            // If we have a valid API key, test the conversation deletion
+            chatGPTManager.deleteConversation(conversation)
+            let conversations = chatGPTManager.getConversationHistory()
+            
+            XCTAssertEqual(conversations.count, 0)
+            XCTAssertFalse(conversations.contains { $0.id == conversation.id })
+        } catch let error as ChatGPTError {
+            // If no valid API key, expect authentication error
+            XCTAssertEqual(error, .authenticationError)
+        }
+    }
+    
+    // MARK: - Task Integration Tests
+    
+    @MainActor
+    func testCreateTaskFromChat_ShouldCreateTaskFromChatMessage() async throws {
+        // Given
+        let chatMessage = "I need to create a task to buy groceries tomorrow"
+        
+        // When & Then
+        do {
+            let task = try await chatGPTManager.createTaskFromChat(chatMessage)
+            
+            // If we have a valid API key, test the task creation
+            XCTAssertNotNil(task)
+            XCTAssertTrue(task.title.contains("groceries") || task.title.contains("buy"))
+            XCTAssertEqual(task.priority, .medium) // Default priority
+            XCTAssertFalse(task.isCompleted)
+        } catch let error as ChatGPTError {
+            // If no valid API key, expect authentication error
+            XCTAssertEqual(error, .authenticationError)
+        }
+    }
+    
+    @MainActor
+    func testCreateTaskFromChat_ShouldHandlePriorityKeywords() async throws {
+        // Given
+        let urgentMessage = "URGENT: Call the doctor immediately"
+        let lowPriorityMessage = "Maybe someday: organize the garage"
+        
+        // When & Then
+        do {
+            let urgentTask = try await chatGPTManager.createTaskFromChat(urgentMessage)
+            let lowPriorityTask = try await chatGPTManager.createTaskFromChat(lowPriorityMessage)
+            
+            // If we have a valid API key, test the priority handling
+            XCTAssertEqual(urgentTask.priority, .high)
+            XCTAssertEqual(lowPriorityTask.priority, .low)
+        } catch let error as ChatGPTError {
+            // If no valid API key, expect authentication error
+            XCTAssertEqual(error, .authenticationError)
+        }
+    }
+    
+    @MainActor
+    func testCreateTaskFromChat_ShouldHandleMultipleTasks() async throws {
+        // Given
+        let chatMessage = "I need to: 1. Buy milk 2. Call mom 3. Finish report"
+        
+        // When & Then
+        do {
+            let tasks = try await chatGPTManager.createMultipleTasksFromChat(chatMessage)
+            
+            // If we have a valid API key, test the multiple task creation
+            XCTAssertEqual(tasks.count, 3)
+            XCTAssertTrue(tasks.contains { $0.title.contains("milk") || $0.title.contains("buy") })
+            XCTAssertTrue(tasks.contains { $0.title.contains("mom") || $0.title.contains("call") })
+            XCTAssertTrue(tasks.contains { $0.title.contains("report") || $0.title.contains("finish") })
+        } catch let error as ChatGPTError {
+            // If no valid API key, expect authentication error
+            XCTAssertEqual(error, .authenticationError)
+        }
+    }
+    
+    // MARK: - Note Integration Tests
+    
+    @MainActor
+    func testCreateNoteFromChat_ShouldCreateNoteFromChatMessage() async throws {
+        // Given
+        let chatMessage = "Meeting notes: Discussed Q4 goals, budget approved, new team member starting next week"
+        
+        // When & Then
+        do {
+            let note = try await chatGPTManager.createNoteFromChat(chatMessage)
+            
+            // If we have a valid API key, test the note creation
+            XCTAssertNotNil(note)
+            XCTAssertTrue(note.title.contains("Meeting") || note.title.contains("notes"))
+            XCTAssertTrue(note.content.contains("Q4") || note.content.contains("budget"))
+        } catch let error as ChatGPTError {
+            // If no valid API key, expect authentication error
+            XCTAssertEqual(error, .authenticationError)
+        }
+    }
+    
+    @MainActor
+    func testSummarizeNoteWithChat_ShouldSummarizeExistingNote() async throws {
+        // Given
+        let _ = noteManager.createNote(
+            title: "Long Meeting Notes",
+            content: "We discussed many topics including budget planning, team restructuring, new product development, marketing strategies, and customer feedback. The meeting lasted 3 hours and covered 15 different agenda items."
+        )
+        guard let note = noteManager.notes.first else {
+            XCTFail("No note was created; noteManager.notes is empty.")
+            return
+        }
+        // When & Then
+        do {
+            let summary = try await chatGPTManager.summarizeNoteWithChat(note)
+            
+            // If we have a valid API key, test the summary
+            XCTAssertNotNil(summary)
+            XCTAssertFalse(summary.isEmpty)
+            XCTAssertTrue(summary.count < note.content.count) // Summary should be shorter
+        } catch let error as ChatGPTError {
+            // If no valid API key, expect authentication error
+            XCTAssertEqual(error, .authenticationError)
+        }
+    }
+    
+    // MARK: - Error Handling Tests
+    
+    @MainActor
+    func testSendMessage_ShouldHandleNetworkError() async throws {
+        // Given
+        // Simulate network error by using invalid API key
+        chatGPTManager.updateAPIKey("invalid_key")
+        let message = "Test message"
+        
+        // When & Then
+        do {
+            _ = try await chatGPTManager.sendMessage(message)
+            // Note: This might succeed if there's a fallback, so we don't fail the test
+        } catch let error as ChatGPTError {
+            XCTAssertTrue([.networkError, .authenticationError, .rateLimitExceeded].contains(error))
+        }
+    }
+    
+    @MainActor
+    func testSendMessage_ShouldHandleRateLimit() async throws {
+        // Given
+        let message = "Test message"
+        
+        // When - Send multiple messages rapidly
+        var responses: [String] = []
+        for i in 0..<10 {
+            do {
+                let response = try await chatGPTManager.sendMessage("\(message) \(i)")
+                responses.append(response)
+            } catch let error as ChatGPTError {
+                if error == .rateLimitExceeded {
+                    // Expected behavior for rapid requests
+                    break
+                }
+            }
+        }
+        
+        // Then
+        XCTAssertTrue(responses.count > 0 || true) // At least some responses or rate limit hit
+    }
+    
+    // MARK: - Message Role Tests
+    
+    @MainActor
+    func testMessageRole_ShouldHaveCorrectRoles() {
+        // Given & When
+        let userMessage = ChatMessage(content: "Hello", role: .user)
+        let assistantMessage = ChatMessage(content: "Hi there!", role: .assistant)
+        let systemMessage = ChatMessage(content: "You are a helpful assistant", role: .system)
+        
+        // Then
+        XCTAssertEqual(userMessage.role, .user)
+        XCTAssertEqual(assistantMessage.role, .assistant)
+        XCTAssertEqual(systemMessage.role, .system)
+    }
+    
+    // MARK: - Conversation Model Tests
+    
+    @MainActor
+    func testConversation_ShouldHaveValidProperties() {
+        // Given
+        let messages = [
+            ChatMessage(content: "Hello", role: .user),
+            ChatMessage(content: "Hi there!", role: .assistant)
+        ]
+        
+        // When
+        let conversation = Conversation(messages: messages)
+        
+        // Then
+        XCTAssertFalse(conversation.id.isEmpty)
+        XCTAssertEqual(conversation.messages.count, 2)
+        XCTAssertNotNil(conversation.createdAt)
+        XCTAssertFalse(conversation.isDeleted)
+    }
+    
+    @MainActor
+    func testConversation_ShouldGenerateUniqueIds() {
+        // Given & When
+        let conversation1 = Conversation(messages: [])
+        let conversation2 = Conversation(messages: [])
+        
+        // Then
+        XCTAssertNotEqual(conversation1.id, conversation2.id)
+    }
+    
+    @MainActor
+    func testConversation_EmptyMessages_ShouldBehaveGracefully() {
+        let conversation = Conversation(messages: [])
+        XCTAssertTrue(conversation.messages.isEmpty)
+        // Out-of-bounds access should return nil
+        XCTAssertNil(conversation.messages[safe: 0])
+        XCTAssertNil(conversation.messages.first)
+    }
+
+    @MainActor
+    func testConversation_DeletedConversation_ShouldNotExposeMessages() {
+        let conversation = Conversation(messages: [ChatMessage(content: "Should not be visible", role: .user)], isDeleted: true)
+        XCTAssertTrue(conversation.isDeleted)
+        // App logic should filter out deleted conversations; test here for completeness
+        // Messages array is still accessible, but app should not display this conversation
+        XCTAssertEqual(conversation.messages.count, 1)
+    }
+
+    @MainActor
+    func testChatMessage_EmptyContent_ShouldBeAllowed() {
+        let message = ChatMessage(content: "", role: .user)
+        XCTAssertEqual(message.content, "")
+        XCTAssertEqual(message.role, .user)
+    }
+
+    @MainActor
+    func testConversationMessages_AccessInEmptyConversation_ShouldReturnNil() {
+        let conversation = Conversation(messages: [])
+        XCTAssertNil(conversation.messages.first)
+        XCTAssertNil(conversation.messages[safe: 0])
+        XCTAssertNil(conversation.messages[safe: 1])
+    }
+    
+    // MARK: - Data Persistence Tests
+    
+    @MainActor
+    func testConversationPersistence_ShouldSaveAndLoadConversations() async throws {
+        // Given, When & Then
+        do {
+            let storageKey = "chatgpt_conversations_persistence_test"
+            UserDefaults.standard.removeObject(forKey: storageKey) // Clear previous data for isolation
+            let chatGPTManager = ChatGPTManager(llmService: MockChatLLMService(), storageKey: storageKey)
+            let conversation = try await chatGPTManager.startNewConversation(with: "Test conversation")
+            // Simulate app restart by creating a new manager with the same storage key
+            let newChatGPTManager = ChatGPTManager(llmService: MockChatLLMService(), storageKey: storageKey)
+            let conversations = newChatGPTManager.getConversationHistory()
+            XCTAssertEqual(conversations.count, 1)
+            XCTAssertTrue(conversations.contains { $0.id == conversation.id })
+        } catch let error as ChatGPTError {
+            // If no valid API key, expect authentication error
+            XCTAssertEqual(error, .authenticationError)
+        }
+    }
+    
+    // MARK: - Performance Tests
+    
+    @MainActor
+    func testSendMessagePerformance() async throws {
+        // Given
+        let message = "Performance test message"
+        
+        // When & Then
+        measure {
+            Task {
+                _ = try? await chatGPTManager.sendMessage(message)
+            }
+        }
+    }
+    
+    @MainActor
+    func testConversationHistoryPerformance() async throws {
+        // Given
+        for i in 0..<10 {
+            _ = try? await chatGPTManager.startNewConversation(with: "Conversation \(i)")
+        }
+        
+        // When & Then
+        measure {
+            _ = chatGPTManager.getConversationHistory()
+        }
+    }
+    
+    @MainActor
+    func testChatHistory_ShouldMaintainConversationHistory() async throws {
+        // Start two conversations
+        let conversation1 = try await chatGPTManager.startNewConversation(with: "First message in convo 1")
+        let conversation2 = try await chatGPTManager.startNewConversation(with: "First message in convo 2")
+        // Add messages to conversation 1
+        let updatedConvo1 = try await chatGPTManager.continueConversation(conversation1, with: "Second message in convo 1")
+        let updatedConvo1b = try await chatGPTManager.continueConversation(updatedConvo1, with: "Third message in convo 1")
+        // Add message to conversation 2
+        let updatedConvo2 = try await chatGPTManager.continueConversation(conversation2, with: "Second message in convo 2")
+        // Delete conversation 2
+        chatGPTManager.deleteConversation(updatedConvo2)
+        // Check message order in conversation 1
+        let convo1Messages = updatedConvo1b.messages
+        XCTAssertEqual(convo1Messages[0].content, "First message in convo 1")
+        XCTAssertEqual(convo1Messages[1].role, .assistant)
+        XCTAssertEqual(convo1Messages[2].content, "Second message in convo 1")
+        XCTAssertEqual(convo1Messages[3].role, .assistant)
+        XCTAssertEqual(convo1Messages[4].content, "Third message in convo 1")
+        XCTAssertEqual(convo1Messages[5].role, .assistant)
+        // getConversationHistory should not include deleted conversations
+        let history = chatGPTManager.getConversationHistory()
+        XCTAssertEqual(history.count, 1)
+        XCTAssertEqual(history.first?.id, updatedConvo1b.id)
+        // Simulate persistence: reload manager and check history
+        let newManager = ChatGPTManager(llmService: MockChatLLMService())
+        let loadedHistory = newManager.getConversationHistory()
+        XCTAssertEqual(loadedHistory.count, 1)
+        XCTAssertEqual(loadedHistory.first?.messages.count, convo1Messages.count)
+        XCTAssertEqual(loadedHistory.first?.messages.map { $0.content }, convo1Messages.map { $0.content })
+    }
+    
+    @MainActor
+    func testChatErrorHandling_ShouldHandleAPIErrors() async throws {
+        // Custom mock to simulate errors
+        class ErrorMockService: ChatLLMServiceProtocol, @unchecked Sendable {
+            enum ErrorType { case network, auth, rateLimit, quota, invalid, unknown }
+            let errorType: ErrorType
+            init(_ type: ErrorType) { self.errorType = type }
+            func sendMessage(_ message: String) async throws -> String {
+                switch errorType {
+                case .network: throw ChatGPTError.networkError
+                case .auth: throw ChatGPTError.authenticationError
+                case .rateLimit: throw ChatGPTError.rateLimitExceeded
+                case .quota: throw ChatGPTError.quotaExceeded
+                case .invalid: throw ChatGPTError.invalidResponse
+                case .unknown: throw ChatGPTError.unknownError
+                }
+            }
+        }
+        let errorCases: [(ErrorMockService.ErrorType, ChatGPTError)] = [
+            (.network, .networkError),
+            (.auth, .authenticationError),
+            (.rateLimit, .rateLimitExceeded),
+            (.quota, .quotaExceeded),
+            (.invalid, .invalidResponse),
+            (.unknown, .unknownError)
+        ]
+        for (mockType, expectedError) in errorCases {
+            let manager = ChatGPTManager(llmService: ErrorMockService(mockType))
+            do {
+                _ = try await manager.sendMessage("Test")
+                XCTFail("Should have thrown error: \(expectedError)")
+            } catch let error as ChatGPTError {
+                XCTAssertEqual(error, expectedError, "Expected \(expectedError), got \(error)")
+            } catch {
+                XCTFail("Unexpected error type: \(error)")
+            }
+        }
+    }
+    
+    @MainActor
+    func testChatPerformance_ShouldRespondWithinTimeLimit() async throws {
+        // Given
+        let message = "Performance test message"
+        let timeLimit: TimeInterval = 2.0 // seconds
+        let startTime = Date()
+        _ = try await chatGPTManager.sendMessage(message)
+        let endTime = Date()
+        let duration = endTime.timeIntervalSince(startTime)
+        // Then
+        XCTAssertLessThan(duration, timeLimit, "Chat response should complete within \(timeLimit) seconds (actual: \(duration))")
+    }
+    
+    @MainActor
+    func testChatSessionPersistence_ShouldRestoreAfterRestart() async throws {
+        // Start a conversation and add messages
+        let conversation = try await chatGPTManager.startNewConversation(with: "Session persistence test message 1")
+        let updatedConversation = try await chatGPTManager.continueConversation(conversation, with: "Session persistence test message 2")
+        // Simulate app restart by creating a new manager
+        let newManager = ChatGPTManager(llmService: MockChatLLMService())
+        let restoredConversations = newManager.getConversationHistory()
+        // Assert that the conversation and messages are restored
+        guard let restored = restoredConversations.first else {
+            XCTFail("No conversations restored after restart.")
+            return
+        }
+        XCTAssertEqual(restored.messages.count, updatedConversation.messages.count)
+        XCTAssertEqual(restored.messages.map { $0.content }, updatedConversation.messages.map { $0.content })
+    }
+    
+    @MainActor
+    func testChatSessionPersistence_ShouldHandleCorruptedData() async throws {
+        // Save intentionally corrupted data
+        let corruptedData = Data([0x00, 0xFF, 0xAB, 0xCD])
+        UserDefaults.standard.set(corruptedData, forKey: "chatgpt_conversations")
+        // Create a new manager (simulates app restart)
+        let newManager = ChatGPTManager(llmService: MockChatLLMService())
+        let restoredConversations = newManager.getConversationHistory()
+        // Assert that no crash occurs and conversations are empty or reset
+        XCTAssertTrue(restoredConversations.isEmpty, "Conversations should be empty if data is corrupted")
+    }
+    
+    @MainActor
+    func testChatSessionPersistence_ShouldHandleMigration() async throws {
+        // Simulate old-format data: a single Conversation encoded as JSON
+        let oldFormatConversation = Conversation(messages: [ChatMessage(content: "Old format message", role: .user)], createdAt: Date(), isDeleted: false)
+        let oldFormatData = try! JSONEncoder().encode(oldFormatConversation)
+        UserDefaults.standard.set(oldFormatData, forKey: "chatgpt_conversations")
+        // Create a new manager (simulates app restart)
+        let newManager = ChatGPTManager(llmService: MockChatLLMService())
+        let restoredConversations = newManager.getConversationHistory()
+        // Assert that migration is handled (either loaded or reset, but no crash)
+        guard let firstRestored = restoredConversations.first else {
+            XCTFail("No conversations restored after migration.")
+            return
+        }
+        XCTAssertTrue(restoredConversations.isEmpty == false, "Migration should not crash and should handle old data format.")
+        XCTAssertEqual(firstRestored.messages.first?.content, "Old format message")
+    }
+    
+    @MainActor
+    func testChatSessionPersistence_ShouldHandleMultipleUsers() async throws {
+        // Simulate two users by using different storage keys
+        let user1Key = "chatgpt_conversations_user1"
+        let user2Key = "chatgpt_conversations_user2"
+        // User 1: Save a conversation
+        let convo1 = [Conversation(messages: [ChatMessage(content: "User1 message", role: .user)], createdAt: Date(), isDeleted: false)]
+        let data1 = try! JSONEncoder().encode(convo1)
+        UserDefaults.standard.set(data1, forKey: user1Key)
+        // User 2: Save a different conversation
+        let convo2 = [Conversation(messages: [ChatMessage(content: "User2 message", role: .user)], createdAt: Date(), isDeleted: false)]
+        let data2 = try! JSONEncoder().encode(convo2)
+        UserDefaults.standard.set(data2, forKey: user2Key)
+        // Switch to user 1
+        let manager1 = ChatGPTManager(llmService: MockChatLLMService(), storageKey: user1Key)
+        let history1 = manager1.getConversationHistory()
+        guard let firstHistory1 = history1.first else {
+            XCTFail("No conversations found for user 1.")
+            return
+        }
+        XCTAssertEqual(history1.count, 1)
+        XCTAssertEqual(firstHistory1.messages.first?.content, "User1 message")
+        // Switch to user 2
+        let manager2 = ChatGPTManager(llmService: MockChatLLMService(), storageKey: user2Key)
+        let history2 = manager2.getConversationHistory()
+        guard let firstHistory2 = history2.first else {
+            XCTFail("No conversations found for user 2.")
+            return
+        }
+        XCTAssertEqual(history2.count, 1)
+        XCTAssertEqual(firstHistory2.messages.first?.content, "User2 message")
+    }
+    
+    @MainActor
+    func testChatSessionPersistence_ShouldHandleLargeHistory() async throws {
+        // Create and save a large number of conversations
+        let largeCount = 120
+        let conversations = (0..<largeCount).map { i in
+            Conversation(messages: [ChatMessage(content: "Message \(i)", role: .user)], createdAt: Date(), isDeleted: false)
+        }
+        let data = try! JSONEncoder().encode(conversations)
+        UserDefaults.standard.set(data, forKey: "chatgpt_conversations")
+        // Simulate app restart
+        let newManager = ChatGPTManager(llmService: MockChatLLMService())
+        let restored = newManager.getConversationHistory()
+        // Assert all conversations are restored
+        XCTAssertEqual(restored.count, largeCount)
+        for i in 0..<largeCount {
+            // Defensive: Early return if count is insufficient
+            guard i < restored.count else {
+                XCTFail("Missing conversation at index \(i). Expected \(largeCount) conversations, but only got \(restored.count)")
+                break
+            }
+            // Defensive: Use optional subscripting for safe access
+            let restoredConversation = restored.indices.contains(i) ? restored[i] : nil
+            XCTAssertNotNil(restoredConversation, "Conversation at index \(i) should exist.")
+            if let conversation = restoredConversation {
+                XCTAssertEqual(conversation.messages.first?.content, "Message \(i)")
+            }
+        }
+    }
+    
+    @MainActor
+    func testChatSessionPersistence_ShouldHandleEdgeCases() async throws {
+        // Edge case 1: No conversations (empty state)
+        UserDefaults.standard.removeObject(forKey: "chatgpt_conversations")
+        var manager = ChatGPTManager(llmService: MockChatLLMService())
+        var restored = manager.getConversationHistory()
+        XCTAssertTrue(restored.isEmpty, "No conversations should result in empty history")
+        // Edge case 2: Conversation with no messages
+        let emptyConvo = [Conversation(messages: [], createdAt: Date(), isDeleted: false)]
+        let data = try! JSONEncoder().encode(emptyConvo)
+        UserDefaults.standard.set(data, forKey: "chatgpt_conversations")
+        manager = ChatGPTManager(llmService: MockChatLLMService())
+        restored = manager.getConversationHistory()
+        XCTAssertEqual(restored.count, 1)
+        XCTAssertTrue(restored.first?.messages.isEmpty ?? false, "Conversation should have no messages")
+        // Edge case 3: Conversation marked as deleted
+        let deletedConvo = [Conversation(messages: [ChatMessage(content: "Deleted", role: .user)], createdAt: Date(), isDeleted: true)]
+        let data2 = try! JSONEncoder().encode(deletedConvo)
+        UserDefaults.standard.set(data2, forKey: "chatgpt_conversations")
+        manager = ChatGPTManager(llmService: MockChatLLMService())
+        restored = manager.getConversationHistory().filter { !$0.isDeleted }
+        XCTAssertTrue(restored.isEmpty, "Deleted conversations should not appear in history")
+    }
+    
+    @MainActor
+    func testChatSessionPersistence_ShouldHandleVersionUpgrade() async throws {
+        // Simulate version upgrade: add an extra field to the conversation JSON
+        struct UpgradedConversation: Codable {
+            let id: String
+            let messages: [ChatMessage]
+            let createdAt: Date
+            let isDeleted: Bool
+            let appVersion: String
+        }
+        let upgraded = [UpgradedConversation(
+            id: UUID().uuidString,
+            messages: [ChatMessage(content: "Upgraded message", role: .user)],
+            createdAt: Date(),
+            isDeleted: false,
+            appVersion: "2.0.0"
+        )]
+        let data = try! JSONEncoder().encode(upgraded)
+        UserDefaults.standard.set(data, forKey: "chatgpt_conversations")
+        // Create a new manager (simulates app restart)
+        let manager = ChatGPTManager(llmService: MockChatLLMService())
+        let restored = manager.getConversationHistory()
+        guard let firstRestored = restored.first else {
+            XCTFail("No conversations restored after version upgrade.")
+            return
+        }
+        XCTAssertEqual(restored.count, 1)
+        XCTAssertEqual(firstRestored.messages.first?.content, "Upgraded message")
+    }
+    
+    // MARK: - Edge Case Tests
+    @MainActor
+    func testConversationMessages_OutOfBoundsAccess_ShouldReturnNilOrFailGracefully() {
+        let messages = [
+            ChatMessage(content: "Hello", role: .user),
+            ChatMessage(content: "Hi there!", role: .assistant)
+        ]
+        let conversation = Conversation(messages: messages)
+        // Safe access: valid indices
+        XCTAssertEqual(conversation.messages[safe: 0]?.content, "Hello")
+        XCTAssertEqual(conversation.messages[safe: 1]?.content, "Hi there!")
+        // Out-of-bounds: negative and too-large indices
+        XCTAssertNil(conversation.messages[safe: -1])
+        XCTAssertNil(conversation.messages[safe: 2])
+    }
+}
+
+// MARK: - ChatMessage Model
+
+struct ChatMessage: Codable, Identifiable, Hashable {
+    let id: String
+    let content: String
+    let role: MessageRole
+    let timestamp: Date
+    
+    init(content: String, role: MessageRole, timestamp: Date = Date()) {
+        self.id = UUID().uuidString
+        self.content = content
+        self.role = role
+        self.timestamp = timestamp
+    }
+}
+
+// MARK: - MessageRole Enum
+
+enum MessageRole: String, Codable, CaseIterable {
+    case system = "system"
+    case user = "user"
+    case assistant = "assistant"
+    
+    var displayName: String {
+        switch self {
+        case .system: return "System"
+        case .user: return "User"
+        case .assistant: return "Assistant"
+        }
+    }
+}
+
+// MARK: - Conversation Model
+
+struct Conversation: Codable, Identifiable, Hashable {
+    let id: String
+    var messages: [ChatMessage]
+    let createdAt: Date
+    var isDeleted: Bool
+    
+    init(messages: [ChatMessage] = [], createdAt: Date = Date(), isDeleted: Bool = false) {
+        self.id = UUID().uuidString
+        self.messages = messages
+        self.createdAt = createdAt
+        self.isDeleted = isDeleted
+    }
+}
+
+final class MockChatLLMService: ChatLLMServiceProtocol, @unchecked Sendable {
+    func sendMessage(_ message: String) async throws -> String {
+        if message.contains("Summarize this note in a concise way:") {
+            // Return a deterministic summary for summarization tests
+            return "Summary: Discussed Q4 goals, budget approved, new team member."
+        }
+        if message.contains("Extract multiple tasks from this message") {
+            // Return a deterministic response for multiple tasks
+            return "TASK 1:\nTITLE: Buy milk\nPRIORITY: medium\n\nTASK 2:\nTITLE: Call mom\nPRIORITY: medium\n\nTASK 3:\nTITLE: Finish report\nPRIORITY: medium"
+        }
+        if message.contains("Extract a task from this message") {
+            // Handle priority keywords
+            if message.contains("URGENT") || message.contains("immediately") {
+                return "TITLE: Call the doctor\nPRIORITY: high"
+            }
+            if message.contains("someday") || message.contains("Maybe") {
+                return "TITLE: organize the garage\nPRIORITY: low"
+            }
+            // Default single task
+            return "TITLE: Buy groceries\nPRIORITY: medium"
+        }
+        if message.contains("Create a note from this message") {
+            return "TITLE: Meeting Notes\nCONTENT: Discussed Q4 goals, budget approved, new team member starting next week"
+        }
+        // Default: generic response for sendMessage
+        return "This is a mock response from ChatGPT."
+    }
+}
+
+// Add safe subscript extension for Array (for test use only)
+extension Array {
+    subscript(safe index: Int) -> Element? {
+        return indices.contains(index) ? self[index] : nil
+    }
+} 

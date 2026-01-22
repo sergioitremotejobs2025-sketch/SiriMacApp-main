@@ -1,0 +1,803 @@
+import XCTest
+@testable import SiriMacApp
+import Foundation
+
+/// Comprehensive test suite for Hotkey Persistence System
+/// Following TDD Red-Green-Refactor methodology
+/// 
+/// Test Categories:
+/// 1. Basic Persistence Engine Tests (4 methods)
+/// 2. Advanced Storage Management Tests (4 methods)
+/// 3. Data Integrity and Validation Tests (3 methods)
+/// 4. Storage Security and Privacy Tests (3 methods)
+/// 5. Integration and Extensibility Tests (4 methods)
+@MainActor
+final class HotkeyPersistenceSystemTests: XCTestCase {
+    
+    var persistenceSystem: HotkeyPersistenceSystem!
+    var mockStorageProvider: MockStorageProvider!
+    var mockEncryptionService: MockEncryptionService!
+    var mockBackupManager: MockBackupManager!
+    var testConfigurations: [HotkeyConfiguration]!
+    var storageURL: URL!
+    
+    override func setUp() {
+        super.setUp()
+        mockStorageProvider = MockStorageProvider()
+        mockEncryptionService = MockEncryptionService()
+        mockBackupManager = MockBackupManager()
+        setupTestEnvironment()
+    }
+    
+    override func tearDown() {
+        cleanupTestEnvironment()
+        persistenceSystem = nil
+        mockStorageProvider = nil
+        mockEncryptionService = nil
+        mockBackupManager = nil
+        testConfigurations = nil
+        storageURL = nil
+        super.tearDown()
+    }
+    
+    private func setupTestEnvironment() {
+        // Create test storage URL
+        let tempDir = FileManager.default.temporaryDirectory
+        storageURL = tempDir.appendingPathComponent("test_hotkey_storage")
+        
+        // Create test configurations
+        testConfigurations = [
+            HotkeyConfiguration(
+                id: "persistence_test1",
+                hotkey: HotkeyInput(keyCode: 17, modifiers: [.command]),
+                action: .toggleMenu,
+                isEnabled: true
+            ),
+            HotkeyConfiguration(
+                id: "persistence_test2",
+                hotkey: HotkeyInput(keyCode: 35, modifiers: [.command, .shift]),
+                action: .openPreferences,
+                isEnabled: false
+            ),
+            HotkeyConfiguration(
+                id: "persistence_test3",
+                hotkey: HotkeyInput(keyCode: 18, modifiers: [.command, .option]),
+                action: .toggleMenu,
+                isEnabled: true
+            )
+        ]
+        
+        // Setup persistence system with dependencies
+        persistenceSystem = HotkeyPersistenceSystem(
+            storageProvider: mockStorageProvider,
+            encryptionService: mockEncryptionService,
+            backupManager: mockBackupManager,
+            storageURL: storageURL
+        )
+    }
+    
+    private func cleanupTestEnvironment() {
+        mockStorageProvider.reset()
+        mockEncryptionService.reset()
+        mockBackupManager.reset()
+        
+        // Clean up test files
+        try? FileManager.default.removeItem(at: storageURL)
+    }
+    
+    // MARK: - 1. Basic Persistence Engine Tests (4 methods)
+    
+    func testHotkeyPersistenceSystem_ShouldProvideBasicPersistence() {
+        // RED PHASE: This test will fail until we implement basic persistence
+        
+        // GIVEN: Persistence system with basic requirements
+        let testConfiguration = testConfigurations[0]
+        
+        // WHEN: Basic persistence is performed
+        let persistenceResult = persistenceSystem.performBasicPersistence(testConfiguration)
+        let capabilities = persistenceSystem.getPersistenceCapabilities()
+        
+        // THEN: Should provide basic persistence functionality
+        XCTAssertTrue(persistenceResult.wasSuccessful, "Should persist configuration successfully")
+        XCTAssertTrue(persistenceResult.hasMultiFormatSupport, "Should support multiple formats")
+        XCTAssertTrue(persistenceResult.hasPlatformIntegration, "Should integrate with platform")
+        XCTAssertNotNil(persistenceResult.persistenceTimestamp, "Should record persistence time")
+        
+        XCTAssertTrue(capabilities.hasBasicPersistence, "Should have basic persistence")
+        XCTAssertTrue(capabilities.supportsMultiFormat, "Should support multi-format")
+        XCTAssertTrue(capabilities.hasPlatformIntegration, "Should have platform integration")
+        
+        // This assertion will fail in RED phase
+        XCTAssertTrue(persistenceSystem.hasBasicPersistenceCapabilities, "Should have basic persistence capabilities")
+    }
+    
+    func testHotkeyPersistenceSystem_ShouldSaveHotkeyConfigurations() {
+        // RED PHASE: This test will fail until we implement save operations
+        
+        // GIVEN: Persistence system with save requirements
+        let configurationsToSave = testConfigurations
+        
+        // WHEN: Hotkey configurations are saved
+        let saveResult = persistenceSystem.saveHotkeyConfigurations(configurationsToSave)
+        let transactionInfo = persistenceSystem.getTransactionInfo(saveResult.transactionId)
+        
+        // THEN: Should save configurations with atomic transactions
+        XCTAssertTrue(saveResult.saveSuccessful, "Should save configurations successfully")
+        XCTAssertTrue(saveResult.hasAtomicTransaction, "Should use atomic transactions")
+        XCTAssertTrue(saveResult.hasRollbackCapability, "Should support rollback")
+        XCTAssertEqual(saveResult.savedCount, configurationsToSave.count, "Should save all configurations")
+        
+        XCTAssertNotNil(transactionInfo, "Should provide transaction info")
+        XCTAssertTrue(transactionInfo!.isAtomic, "Should be atomic transaction")
+        XCTAssertTrue(transactionInfo!.hasDataConsistency, "Should ensure data consistency")
+        
+        // Test save validation
+        let validationResult = persistenceSystem.validateSavedData(saveResult.transactionId)
+        XCTAssertTrue(validationResult.isValid, "Should validate saved data")
+        
+        // This assertion will fail in RED phase
+        XCTAssertTrue(persistenceSystem.hasSaveCapabilities, "Should have save capabilities")
+    }
+    
+    func testHotkeyPersistenceSystem_ShouldLoadHotkeyConfigurations() {
+        // RED PHASE: This test will fail until we implement load operations
+        
+        // GIVEN: Persistence system with load requirements
+        mockStorageProvider.setupTestData(testConfigurations)
+        
+        // WHEN: Hotkey configurations are loaded
+        let loadResult = persistenceSystem.loadHotkeyConfigurations()
+        let deserializationInfo = persistenceSystem.getDeserializationInfo()
+        
+        // THEN: Should load configurations with efficient deserialization
+        XCTAssertTrue(loadResult.loadSuccessful, "Should load configurations successfully")
+        XCTAssertTrue(loadResult.hasEfficientDeserialization, "Should use efficient deserialization")
+        XCTAssertTrue(loadResult.hasValidationMechanisms, "Should validate loaded data")
+        XCTAssertGreaterThan(loadResult.loadedConfigurations.count, 0, "Should load configurations")
+        
+        XCTAssertTrue(deserializationInfo.isEfficient, "Should be efficient")
+        XCTAssertTrue(deserializationInfo.hasValidation, "Should validate data")
+        XCTAssertTrue(deserializationInfo.hasSchemaManagement, "Should manage schema")
+        
+        // Test loaded data integrity
+        let integrityResult = persistenceSystem.validateLoadedData(loadResult.loadedConfigurations)
+        XCTAssertTrue(integrityResult.isIntegrityValid, "Should maintain data integrity")
+        
+        // This assertion will fail in RED phase
+        XCTAssertTrue(persistenceSystem.hasLoadCapabilities, "Should have load capabilities")
+    }
+    
+    func testHotkeyPersistenceSystem_ShouldProvidePersistenceResults() {
+        // RED PHASE: This test will fail until we implement result provision
+        
+        // GIVEN: Persistence system with result requirements
+        let testConfiguration = testConfigurations[0]
+        
+        // WHEN: Persistence results are provided
+        let operationResult = persistenceSystem.performPersistenceOperation(.save, data: testConfiguration)
+        let resultDetails = persistenceSystem.getPersistenceResultDetails(operationResult)
+        
+        // THEN: Should provide comprehensive persistence results
+        XCTAssertNotNil(operationResult, "Should provide operation result")
+        XCTAssertTrue(operationResult.hasDetailedStatus, "Should have detailed status")
+        XCTAssertTrue(operationResult.hasComprehensiveAnalytics, "Should have comprehensive analytics")
+        XCTAssertNotNil(operationResult.operationTimestamp, "Should record operation time")
+        
+        XCTAssertTrue(resultDetails.hasStatusBreakdown, "Should have status breakdown")
+        XCTAssertTrue(resultDetails.hasPerformanceMetrics, "Should include performance metrics")
+        XCTAssertTrue(resultDetails.hasAnalyticsData, "Should provide analytics data")
+        
+        // Test result serialization
+        let serializedResult = persistenceSystem.serializePersistenceResult(operationResult)
+        XCTAssertNotNil(serializedResult, "Should serialize result")
+        XCTAssertGreaterThan(serializedResult.count, 0, "Should have serialized data")
+        
+        // This assertion will fail in RED phase
+        XCTAssertTrue(persistenceSystem.hasPersistenceResultProvision, "Should provide persistence results")
+    }
+    
+    // MARK: - 2. Advanced Storage Management Tests (4 methods)
+    
+    func testHotkeyPersistenceSystem_ShouldManageDataVersioning() {
+        // RED PHASE: This test will fail until we implement data versioning
+        
+        // GIVEN: Persistence system with versioning requirements
+        let configurationV1 = testConfigurations[0]
+        let configurationV2 = HotkeyConfiguration(
+            id: configurationV1.id,
+            hotkey: HotkeyInput(keyCode: 35, modifiers: [.command, .shift]),
+            action: .openPreferences,
+            isEnabled: true
+        )
+        
+        // WHEN: Data versioning is managed
+        let versioningResult = persistenceSystem.manageDataVersioning(configurationV1, newVersion: configurationV2)
+        let versionInfo = persistenceSystem.getVersionInfo()
+        
+        // THEN: Should manage data versioning with migration support
+        XCTAssertTrue(versioningResult.versioningSuccessful, "Should manage versioning successfully")
+        XCTAssertTrue(versioningResult.hasMigrationSupport, "Should support migration")
+        XCTAssertTrue(versioningResult.hasBackwardCompatibility, "Should maintain backward compatibility")
+        XCTAssertTrue(versioningResult.hasSchemaEvolution, "Should support schema evolution")
+        
+        XCTAssertGreaterThan(versionInfo.currentVersion, 1, "Should increment version")
+        XCTAssertTrue(versionInfo.hasAutomatedMigration, "Should have automated migration")
+        XCTAssertTrue(versionInfo.maintainsCompatibility, "Should maintain compatibility")
+        
+        // Test version rollback
+        let rollbackResult = persistenceSystem.rollbackToVersion(1)
+        XCTAssertTrue(rollbackResult.rollbackSuccessful, "Should rollback successfully")
+        
+        // This assertion will fail in RED phase
+        XCTAssertTrue(persistenceSystem.hasDataVersioning, "Should have data versioning")
+    }
+    
+    func testHotkeyPersistenceSystem_ShouldHandleDataMigration() {
+        // RED PHASE: This test will fail until we implement data migration
+        
+        // GIVEN: Persistence system with migration requirements
+        let legacyData = createLegacyTestData()
+        let migrationStrategy = DataMigrationStrategy(
+            sourceVersion: 1,
+            targetVersion: 2,
+            validationRules: ["validate_hotkey_format", "check_action_compatibility"]
+        )
+        
+        // WHEN: Data migration is handled
+        let migrationResult = persistenceSystem.handleDataMigration(legacyData, strategy: migrationStrategy)
+        let migrationMetrics = persistenceSystem.getMigrationMetrics()
+        
+        // THEN: Should handle data migration with automated upgrades
+        XCTAssertTrue(migrationResult.migrationSuccessful, "Should migrate data successfully")
+        XCTAssertTrue(migrationResult.hasAutomatedUpgrades, "Should provide automated upgrades")
+        XCTAssertTrue(migrationResult.hasValidation, "Should validate migrated data")
+        XCTAssertTrue(migrationResult.hasRollbackCapability, "Should support rollback")
+        
+        XCTAssertGreaterThan(migrationMetrics.migratedRecords, 0, "Should migrate records")
+        XCTAssertEqual(migrationMetrics.failureCount, 0, "Should have no failures")
+        XCTAssertTrue(migrationMetrics.hasPerformanceTracking, "Should track performance")
+        
+        // Test migration validation
+        let validationResult = persistenceSystem.validateMigration(migrationResult.migrationId)
+        XCTAssertTrue(validationResult.isValid, "Should validate migration")
+        
+        // This assertion will fail in RED phase
+        XCTAssertTrue(persistenceSystem.hasDataMigration, "Should handle data migration")
+    }
+    
+    func testHotkeyPersistenceSystem_ShouldProvideBackupRecovery() {
+        // RED PHASE: This test will fail until we implement backup and recovery
+        
+        // GIVEN: Persistence system with backup requirements
+        let configurationSet = testConfigurations
+        
+        // WHEN: Backup and recovery are performed
+        let backupResult = persistenceSystem.createBackup(configurationSet)
+        let recoveryResult = persistenceSystem.recoverFromBackup(backupResult.backupId)
+        let backupMetrics = persistenceSystem.getBackupMetrics()
+        
+        // THEN: Should provide backup and recovery with automated scheduling
+        XCTAssertTrue(backupResult.backupSuccessful, "Should create backup successfully")
+        XCTAssertTrue(backupResult.hasAutomatedScheduling, "Should support automated scheduling")
+        XCTAssertTrue(backupResult.hasIntegrityChecking, "Should check integrity")
+        XCTAssertNotNil(backupResult.backupTimestamp, "Should record backup time")
+        
+        XCTAssertTrue(recoveryResult.recoverySuccessful, "Should recover successfully")
+        XCTAssertTrue(recoveryResult.hasDisasterRecovery, "Should support disaster recovery")
+        XCTAssertEqual(recoveryResult.recoveredConfigurations.count, configurationSet.count, "Should recover all configurations")
+        
+        XCTAssertTrue(backupMetrics.hasAutomatedScheduling, "Should have automated scheduling")
+        XCTAssertTrue(backupMetrics.hasIntegrityVerification, "Should verify integrity")
+        
+        // This assertion will fail in RED phase
+        XCTAssertTrue(persistenceSystem.hasBackupRecovery, "Should provide backup and recovery")
+    }
+    
+    func testHotkeyPersistenceSystem_ShouldOptimizeStoragePerformance() {
+        // RED PHASE: This test will fail until we implement storage optimization
+        
+        // GIVEN: Persistence system with performance requirements
+        let largeConfigurationSet = (1...1000).map { index in
+            HotkeyConfiguration(
+                id: "perf_test_\(index)",
+                hotkey: HotkeyInput(keyCode: index % 127, modifiers: [.command]),
+                action: .toggleMenu,
+                isEnabled: index % 2 == 0
+            )
+        }
+        
+        // WHEN: Storage performance is optimized
+        let startTime = CFAbsoluteTimeGetCurrent()
+        let optimizationResult = persistenceSystem.optimizeStoragePerformance(largeConfigurationSet)
+        let endTime = CFAbsoluteTimeGetCurrent()
+        
+        let operationTime = (endTime - startTime) * 1000 // Convert to milliseconds
+        let performanceMetrics = persistenceSystem.getStoragePerformanceMetrics()
+        
+        // THEN: Should optimize storage performance with intelligent caching
+        XCTAssertTrue(optimizationResult.optimizationSuccessful, "Should optimize successfully")
+        XCTAssertTrue(optimizationResult.hasIntelligentCaching, "Should use intelligent caching")
+        XCTAssertTrue(optimizationResult.hasCompressionAlgorithms, "Should use compression")
+        XCTAssertTrue(optimizationResult.hasStorageIndexing, "Should implement indexing")
+        
+        XCTAssertLessThan(operationTime, 50.0, "Should complete in <50ms")
+        XCTAssertTrue(performanceMetrics.hasOptimizedOperations, "Should have optimized operations")
+        XCTAssertGreaterThan(performanceMetrics.compressionRatio, 0.5, "Should achieve compression")
+        
+        // This assertion will fail in RED phase
+        XCTAssertTrue(persistenceSystem.hasStorageOptimization, "Should optimize storage performance")
+    }
+    
+    // MARK: - 3. Data Integrity and Validation Tests (3 methods)
+    
+    func testHotkeyPersistenceSystem_ShouldValidateDataIntegrity() {
+        // RED PHASE: This test will fail until we implement data integrity validation
+        
+        // GIVEN: Persistence system with integrity requirements
+        let testData = testConfigurations
+        
+        // WHEN: Data integrity validation is performed
+        let validationResult = persistenceSystem.validateDataIntegrity(testData)
+        let integrityFramework = persistenceSystem.getDataIntegrityFramework()
+        
+        // THEN: Should validate data integrity with checksum verification
+        XCTAssertTrue(validationResult.integrityValid, "Should validate data integrity")
+        XCTAssertTrue(validationResult.hasChecksumVerification, "Should verify checksums")
+        XCTAssertTrue(validationResult.hasCorruptionDetection, "Should detect corruption")
+        XCTAssertTrue(validationResult.hasIntegrityMonitoring, "Should monitor integrity")
+        
+        XCTAssertTrue(integrityFramework.hasChecksumAlgorithms, "Should have checksum algorithms")
+        XCTAssertTrue(integrityFramework.hasCorruptionDetection, "Should detect corruption")
+        XCTAssertTrue(integrityFramework.hasMonitoringCapabilities, "Should monitor integrity")
+        
+        // Test integrity repair
+        let repairResult = persistenceSystem.repairDataIntegrity(validationResult.corruptedItems)
+        XCTAssertTrue(repairResult.repairSuccessful, "Should repair integrity issues")
+        
+        // This assertion will fail in RED phase
+        XCTAssertTrue(persistenceSystem.hasDataIntegrityValidation, "Should validate data integrity")
+    }
+    
+    func testHotkeyPersistenceSystem_ShouldHandleCorruptedData() {
+        // RED PHASE: This test will fail until we implement corrupted data handling
+        
+        // GIVEN: Persistence system with corrupted data scenario
+        let corruptedData = createCorruptedTestData()
+        
+        // WHEN: Corrupted data is handled
+        let handlingResult = persistenceSystem.handleCorruptedData(corruptedData)
+        let recoveryFramework = persistenceSystem.getCorruptedDataRecoveryFramework()
+        
+        // THEN: Should handle corrupted data with graceful degradation
+        XCTAssertTrue(handlingResult.handlingSuccessful, "Should handle corrupted data")
+        XCTAssertTrue(handlingResult.hasGracefulDegradation, "Should degrade gracefully")
+        XCTAssertTrue(handlingResult.hasRecoveryMechanisms, "Should provide recovery")
+        XCTAssertTrue(handlingResult.hasErrorReporting, "Should report errors")
+        
+        XCTAssertTrue(recoveryFramework.hasGracefulDegradation, "Should support graceful degradation")
+        XCTAssertTrue(recoveryFramework.hasRecoveryMechanisms, "Should have recovery mechanisms")
+        XCTAssertTrue(recoveryFramework.hasErrorHandling, "Should handle errors")
+        
+        // Test recovery attempts
+        let recoveryResult = persistenceSystem.attemptDataRecovery(corruptedData)
+        XCTAssertTrue(recoveryResult.recoveryAttempted, "Should attempt recovery")
+        
+        // This assertion will fail in RED phase
+        XCTAssertTrue(persistenceSystem.hasCorruptedDataHandling, "Should handle corrupted data")
+    }
+    
+    func testHotkeyPersistenceSystem_ShouldProvideDataSynchronization() {
+        // RED PHASE: This test will fail until we implement data synchronization
+        
+        // GIVEN: Persistence system with synchronization requirements
+        let localData = testConfigurations
+        let remoteData = createModifiedTestData()
+        
+        // WHEN: Data synchronization is performed
+        let syncResult = persistenceSystem.synchronizeData(local: localData, remote: remoteData)
+        let syncFramework = persistenceSystem.getDataSynchronizationFramework()
+        
+        // THEN: Should provide data synchronization with conflict resolution
+        XCTAssertTrue(syncResult.synchronizationSuccessful, "Should synchronize successfully")
+        XCTAssertTrue(syncResult.hasConflictResolution, "Should resolve conflicts")
+        XCTAssertTrue(syncResult.hasMergeStrategies, "Should use merge strategies")
+        XCTAssertTrue(syncResult.hasConsistencyGuarantees, "Should guarantee consistency")
+        
+        XCTAssertTrue(syncFramework.hasConflictResolution, "Should support conflict resolution")
+        XCTAssertTrue(syncFramework.hasMergeStrategies, "Should have merge strategies")
+        XCTAssertTrue(syncFramework.hasConsistencyEnforcement, "Should enforce consistency")
+        
+        // Test synchronization metrics
+        let syncMetrics = persistenceSystem.getSynchronizationMetrics()
+        XCTAssertGreaterThan(syncMetrics.synchronizedItems, 0, "Should synchronize items")
+        
+        // This assertion will fail in RED phase
+        XCTAssertTrue(persistenceSystem.hasDataSynchronization, "Should provide data synchronization")
+    }
+    
+    // MARK: - 4. Storage Security and Privacy Tests (3 methods)
+    
+    func testHotkeyPersistenceSystem_ShouldSecureStoredData() {
+        // RED PHASE: This test will fail until we implement data security
+        
+        // GIVEN: Persistence system with security requirements
+        let sensitiveData = testConfigurations
+        
+        // WHEN: Data security is implemented
+        let securityResult = persistenceSystem.secureStoredData(sensitiveData)
+        let securityFramework = persistenceSystem.getDataSecurityFramework()
+        
+        // THEN: Should secure stored data with enterprise-grade encryption
+        XCTAssertTrue(securityResult.securityImplemented, "Should implement security")
+        XCTAssertTrue(securityResult.hasEnterpriseEncryption, "Should use enterprise encryption")
+        XCTAssertTrue(securityResult.hasKeyManagement, "Should manage keys")
+        XCTAssertTrue(securityResult.hasAccessControls, "Should control access")
+        
+        XCTAssertTrue(securityFramework.hasAES256Encryption, "Should use AES-256")
+        XCTAssertTrue(securityFramework.hasSecureKeyManagement, "Should manage keys securely")
+        XCTAssertTrue(securityFramework.hasAccessControls, "Should have access controls")
+        
+        // Test encryption verification
+        let encryptionResult = persistenceSystem.verifyEncryption(securityResult.encryptedData)
+        XCTAssertTrue(encryptionResult.isEncrypted, "Should be encrypted")
+        XCTAssertTrue(encryptionResult.isSecure, "Should be secure")
+        
+        // This assertion will fail in RED phase
+        XCTAssertTrue(persistenceSystem.hasDataSecurity, "Should secure stored data")
+    }
+    
+    func testHotkeyPersistenceSystem_ShouldRespectPrivacyRequirements() {
+        // RED PHASE: This test will fail until we implement privacy compliance
+        
+        // GIVEN: Persistence system with privacy requirements
+        let userData = testConfigurations
+        let privacyPolicy = PrivacyPolicy(
+            dataAnonymization: true,
+            auditTrailRequired: true,
+            regulatoryCompliance: [.gdpr, .ccpa]
+        )
+        
+        // WHEN: Privacy requirements are respected
+        let privacyResult = persistenceSystem.respectPrivacyRequirements(userData, policy: privacyPolicy)
+        let privacyFramework = persistenceSystem.getPrivacyComplianceFramework()
+        
+        // THEN: Should respect privacy requirements with compliance
+        XCTAssertTrue(privacyResult.privacyRespected, "Should respect privacy")
+        XCTAssertTrue(privacyResult.hasDataAnonymization, "Should anonymize data")
+        XCTAssertTrue(privacyResult.hasAuditTrails, "Should maintain audit trails")
+        XCTAssertTrue(privacyResult.hasRegulatoryAdherence, "Should adhere to regulations")
+        
+        XCTAssertTrue(privacyFramework.hasDataAnonymization, "Should support anonymization")
+        XCTAssertTrue(privacyFramework.hasAuditCapabilities, "Should have audit capabilities")
+        XCTAssertTrue(privacyFramework.hasRegulatoryCompliance, "Should comply with regulations")
+        
+        // Test privacy validation
+        let validationResult = persistenceSystem.validatePrivacyCompliance(privacyResult)
+        XCTAssertTrue(validationResult.isCompliant, "Should be privacy compliant")
+        
+        // This assertion will fail in RED phase
+        XCTAssertTrue(persistenceSystem.hasPrivacyCompliance, "Should respect privacy requirements")
+    }
+    
+    func testHotkeyPersistenceSystem_ShouldAuditDataAccess() {
+        // RED PHASE: This test will fail until we implement data access auditing
+        
+        // GIVEN: Persistence system with auditing requirements
+        let accessRequest = DataAccessRequest(
+            requestId: "audit_test_001",
+            requestType: .read,
+            requestedData: testConfigurations.map { $0.id },
+            requester: "test_user"
+        )
+        
+        // WHEN: Data access is audited
+        let auditResult = persistenceSystem.auditDataAccess(accessRequest)
+        let auditFramework = persistenceSystem.getDataAccessAuditFramework()
+        
+        // THEN: Should audit data access with comprehensive logging
+        XCTAssertTrue(auditResult.auditRecorded, "Should record audit")
+        XCTAssertTrue(auditResult.hasComprehensiveLogging, "Should log comprehensively")
+        XCTAssertTrue(auditResult.hasMonitoring, "Should monitor access")
+        XCTAssertTrue(auditResult.hasComplianceReporting, "Should report compliance")
+        
+        XCTAssertTrue(auditFramework.hasComprehensiveTracking, "Should track comprehensively")
+        XCTAssertTrue(auditFramework.hasMonitoringCapabilities, "Should monitor access")
+        XCTAssertTrue(auditFramework.hasComplianceReporting, "Should report compliance")
+        
+        // Test audit log retrieval
+        let auditLog = persistenceSystem.getAuditLog(accessRequest.requestId)
+        XCTAssertNotNil(auditLog, "Should have audit log")
+        XCTAssertTrue(auditLog!.hasTimestamp, "Should have timestamp")
+        
+        // This assertion will fail in RED phase
+        XCTAssertTrue(persistenceSystem.hasDataAccessAuditing, "Should audit data access")
+    }
+    
+    // MARK: - 5. Integration and Extensibility Tests (4 methods)
+    
+    func testHotkeyPersistenceSystem_ShouldIntegrateWithConfiguration() {
+        // RED PHASE: This test will fail until we implement configuration integration
+        
+        // GIVEN: Persistence system with configuration integration requirements
+        let configurationManager = MockConfigurationManager()
+        let integrationData = testConfigurations
+        
+        // WHEN: Configuration integration is tested
+        let integrationResult = persistenceSystem.integrateWithConfiguration(configurationManager, data: integrationData)
+        let integrationStatus = persistenceSystem.getConfigurationIntegrationStatus()
+        
+        // THEN: Should integrate with configuration system seamlessly
+        XCTAssertTrue(integrationResult.integrationSuccessful, "Should integrate successfully")
+        XCTAssertTrue(integrationResult.hasSeamlessAPI, "Should have seamless API")
+        XCTAssertTrue(integrationResult.hasRealTimeSync, "Should sync in real-time")
+        XCTAssertNotNil(integrationResult.syncResult, "Should provide sync result")
+        
+        XCTAssertTrue(integrationStatus.isFullyIntegrated, "Should be fully integrated")
+        XCTAssertTrue(integrationStatus.hasAPICompatibility, "Should have API compatibility")
+        XCTAssertTrue(integrationStatus.hasDataSynchronization, "Should synchronize data")
+        
+        // Test integration events
+        let eventResult = persistenceSystem.handleConfigurationEvent(.dataChanged)
+        XCTAssertTrue(eventResult.eventHandled, "Should handle integration events")
+        
+        // This assertion will fail in RED phase
+        XCTAssertTrue(persistenceSystem.hasConfigurationIntegration, "Should integrate with configuration")
+    }
+    
+    func testHotkeyPersistenceSystem_ShouldSupportCustomStorageProviders() {
+        // RED PHASE: This test will fail until we implement custom storage provider support
+        
+        // GIVEN: Persistence system with custom storage provider requirements
+        let customProvider = MockCustomStorageProvider(
+            name: "Enterprise Storage",
+            type: .cloudBased,
+            capabilities: [.encryption, .backup, .synchronization]
+        )
+        
+        // WHEN: Custom storage provider support is tested
+        let registrationResult = persistenceSystem.registerCustomStorageProvider(customProvider)
+        let providerInfo = persistenceSystem.getCustomStorageProviderInfo()
+        
+        // THEN: Should support custom storage providers with plugin architecture
+        XCTAssertTrue(registrationResult.registrationSuccessful, "Should register provider")
+        XCTAssertTrue(registrationResult.hasPluginArchitecture, "Should use plugin architecture")
+        XCTAssertTrue(registrationResult.hasExtensibleFramework, "Should have extensible framework")
+        XCTAssertEqual(registrationResult.providerId, customProvider.id, "Should track provider ID")
+        
+        XCTAssertEqual(providerInfo.registeredProviderCount, 1, "Should track providers")
+        XCTAssertTrue(providerInfo.supportsPlugins, "Should support plugins")
+        XCTAssertTrue(providerInfo.hasExtensibleArchitecture, "Should have extensible architecture")
+        
+        // Test provider execution
+        let executionResult = persistenceSystem.executeWithCustomProvider(customProvider.id, operation: .save, data: testConfigurations[0])
+        XCTAssertTrue(executionResult.executionSuccessful, "Should execute with custom provider")
+        
+        // This assertion will fail in RED phase
+        XCTAssertTrue(persistenceSystem.hasCustomStorageProviderSupport, "Should support custom storage providers")
+    }
+    
+    func testHotkeyPersistenceSystem_ShouldProvideStorageAPI() {
+        // RED PHASE: This test will fail until we implement storage API
+        
+        // GIVEN: Persistence system with API requirements
+        let apiClient = MockStorageAPIClient()
+        
+        // WHEN: Storage API is tested
+        let apiResult = persistenceSystem.provideStorageAPI()
+        let apiCapabilities = persistenceSystem.getStorageAPICapabilities()
+        
+        // THEN: Should provide storage API with comprehensive interface
+        XCTAssertNotNil(apiResult.apiInterface, "Should provide API interface")
+        XCTAssertTrue(apiResult.hasComprehensiveInterface, "Should have comprehensive interface")
+        XCTAssertTrue(apiResult.hasDeveloperTools, "Should have developer tools")
+        XCTAssertTrue(apiResult.hasDocumentation, "Should have documentation")
+        
+        XCTAssertTrue(apiCapabilities.hasRESTInterface, "Should have REST interface")
+        XCTAssertTrue(apiCapabilities.hasGraphQLSupport, "Should support GraphQL")
+        XCTAssertTrue(apiCapabilities.hasSDKSupport, "Should provide SDK")
+        XCTAssertTrue(apiCapabilities.hasAuthentication, "Should have authentication")
+        
+        // Test API methods
+        let saveEndpoint = apiResult.apiInterface.getEndpoint(.save)
+        XCTAssertNotNil(saveEndpoint, "Should have save endpoint")
+        XCTAssertTrue(saveEndpoint!.isRESTful, "Should be RESTful")
+        
+        // This assertion will fail in RED phase
+        XCTAssertTrue(persistenceSystem.hasStorageAPI, "Should provide storage API")
+    }
+    
+    func testHotkeyPersistenceSystem_ShouldManageStorageMetrics() {
+        // RED PHASE: This test will fail until we implement storage metrics management
+        
+        // GIVEN: Persistence system with metrics requirements
+        let metricsQuery = StorageMetricsQuery(
+            timeRange: Date().addingTimeInterval(-3600)...Date(),
+            metricTypes: [.performance, .usage, .errors],
+            aggregation: .hourly
+        )
+        
+        // WHEN: Storage metrics are managed
+        let metricsResult = persistenceSystem.manageStorageMetrics(metricsQuery)
+        let metricsFramework = persistenceSystem.getStorageMetricsFramework()
+        
+        // THEN: Should manage storage metrics with performance monitoring
+        XCTAssertTrue(metricsResult.metricsCollected, "Should collect metrics")
+        XCTAssertTrue(metricsResult.hasPerformanceMonitoring, "Should monitor performance")
+        XCTAssertTrue(metricsResult.hasAnalytics, "Should provide analytics")
+        XCTAssertTrue(metricsResult.hasOptimizationInsights, "Should provide insights")
+        
+        XCTAssertTrue(metricsFramework.hasPerformanceMonitoring, "Should monitor performance")
+        XCTAssertTrue(metricsFramework.hasAnalyticsCapabilities, "Should have analytics")
+        XCTAssertTrue(metricsFramework.hasOptimizationInsights, "Should provide insights")
+        
+        // Test metrics analysis
+        let analysisResult = persistenceSystem.analyzeStorageMetrics(metricsResult.metrics)
+        XCTAssertTrue(analysisResult.hasPerformanceAnalysis, "Should analyze performance")
+        XCTAssertTrue(analysisResult.hasOptimizationRecommendations, "Should recommend optimizations")
+        
+        // This assertion will fail in RED phase
+        XCTAssertTrue(persistenceSystem.hasStorageMetricsManagement, "Should manage storage metrics")
+    }
+    
+    // MARK: - Helper Methods for Test Data Creation
+    
+    private func createLegacyTestData() -> [String: Any] {
+        return [
+            "version": 1,
+            "hotkeys": testConfigurations.map { config in
+                [
+                    "id": config.id,
+                    "key": config.hotkey.keyCode,
+                    "modifiers": config.hotkey.modifiers.map { $0.rawValue },
+                    "action": config.action.rawValue,
+                    "enabled": config.isEnabled
+                ]
+            }
+        ]
+    }
+    
+    private func createCorruptedTestData() -> Data {
+        let corruptedString = "corrupted_data_\(UUID().uuidString)"
+        return Data(corruptedString.utf8)
+    }
+    
+    private func createModifiedTestData() -> [HotkeyConfiguration] {
+        return testConfigurations.map { config in
+            HotkeyConfiguration(
+                id: config.id,
+                hotkey: config.hotkey,
+                action: config.action,
+                isEnabled: !config.isEnabled // Toggle enabled state
+            )
+        }
+    }
+}
+
+// MARK: - Supporting Types and Mock Objects for Testing
+
+extension HotkeyPersistenceSystem {
+    // Test support properties (will fail in RED phase until implemented)
+    var hasBasicPersistenceCapabilities: Bool { false }
+    var hasSaveCapabilities: Bool { false }
+    var hasLoadCapabilities: Bool { false }
+    var hasPersistenceResultProvision: Bool { false }
+    var hasDataVersioning: Bool { false }
+    var hasDataMigration: Bool { false }
+    var hasBackupRecovery: Bool { false }
+    var hasStorageOptimization: Bool { false }
+    var hasDataIntegrityValidation: Bool { false }
+    var hasCorruptedDataHandling: Bool { false }
+    var hasDataSynchronization: Bool { false }
+    var hasDataSecurity: Bool { false }
+    var hasPrivacyCompliance: Bool { false }
+    var hasDataAccessAuditing: Bool { false }
+    var hasConfigurationIntegration: Bool { false }
+    var hasCustomStorageProviderSupport: Bool { false }
+    var hasStorageAPI: Bool { false }
+    var hasStorageMetricsManagement: Bool { false }
+}
+
+// Mock classes for testing (will be replaced in GREEN phase)
+class MockStorageProvider {
+    func setupTestData(_ configurations: [HotkeyConfiguration]) {
+        // Setup mock test data
+    }
+    
+    func reset() {
+        // Reset storage provider state
+    }
+}
+
+class MockEncryptionService {
+    func reset() {
+        // Reset encryption service state
+    }
+}
+
+class MockBackupManager {
+    func reset() {
+        // Reset backup manager state
+    }
+}
+
+// Basic persistence system structure (will fail RED phase tests)
+class HotkeyPersistenceSystem {
+    private let storageProvider: MockStorageProvider
+    private let encryptionService: MockEncryptionService
+    private let backupManager: MockBackupManager
+    private let storageURL: URL
+    
+    init(storageProvider: MockStorageProvider,
+         encryptionService: MockEncryptionService,
+         backupManager: MockBackupManager,
+         storageURL: URL) {
+        self.storageProvider = storageProvider
+        self.encryptionService = encryptionService
+        self.backupManager = backupManager
+        self.storageURL = storageURL
+    }
+    
+    // Basic persistence methods (RED phase - will fail)
+    func performBasicPersistence(_ configuration: HotkeyConfiguration) -> BasicPersistenceResult {
+        return BasicPersistenceResult(
+            wasSuccessful: false,
+            hasMultiFormatSupport: false,
+            hasPlatformIntegration: false,
+            persistenceTimestamp: nil
+        )
+    }
+    
+    func getPersistenceCapabilities() -> PersistenceCapabilities {
+        return PersistenceCapabilities(
+            hasBasicPersistence: false,
+            supportsMultiFormat: false,
+            hasPlatformIntegration: false
+        )
+    }
+}
+
+// Supporting result types (basic definitions for RED phase)
+struct BasicPersistenceResult {
+    let wasSuccessful: Bool
+    let hasMultiFormatSupport: Bool
+    let hasPlatformIntegration: Bool
+    let persistenceTimestamp: Date?
+}
+
+struct PersistenceCapabilities {
+    let hasBasicPersistence: Bool
+    let supportsMultiFormat: Bool
+    let hasPlatformIntegration: Bool
+}
+
+// Supporting persistence types
+enum PersistenceOperation {
+    case save, load, delete, update
+}
+
+struct DataMigrationStrategy {
+    let sourceVersion: Int
+    let targetVersion: Int
+    let validationRules: [String]
+}
+
+struct PrivacyPolicy {
+    let dataAnonymization: Bool
+    let auditTrailRequired: Bool
+    let regulatoryCompliance: [PrivacyRegulation]
+}
+
+enum PrivacyRegulation {
+    case gdpr, ccpa, pipeda
+}
+
+struct DataAccessRequest {
+    let requestId: String
+    let requestType: AccessType
+    let requestedData: [String]
+    let requester: String
+}
+
+enum AccessType {
+    case read, write, delete, update
+}

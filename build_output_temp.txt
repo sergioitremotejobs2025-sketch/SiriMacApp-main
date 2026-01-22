@@ -1,0 +1,5 @@
+bash: xcodebuild: command not found
+<<<<<<< Current (Your changes)
+
+=======
+>>>>>>> Incoming (Background Agent changes)

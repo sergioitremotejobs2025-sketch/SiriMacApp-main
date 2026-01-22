@@ -1,0 +1,919 @@
+import Foundation
+@testable import SiriMacApp
+
+/// Configuration Test Data Scenarios - Task 4.0.5 RED PHASE
+/// Comprehensive test data for all configuration scenarios
+/// Provides realistic test data for edge cases, user scenarios, and performance testing
+
+// MARK: - Configuration Test Scenarios Manager
+
+/// Manages comprehensive test data scenarios for configuration testing
+class ConfigurationTestScenariosManager {
+    
+    // MARK: - Standard Test Scenarios
+    
+    /// Default configuration scenarios for basic testing
+    static func getDefaultConfigurationScenarios() -> [ConfigurationTestScenario] {
+        return [
+            // Basic valid configuration
+            ConfigurationTestScenario(
+                name: "Default Valid Configuration",
+                description: "Standard default configuration that should pass all validation",
+                configuration: createDefaultConfiguration(),
+                expectedValidation: .valid,
+                testCategories: [.basic, .validation]
+            ),
+            
+            // Minimal configuration
+            ConfigurationTestScenario(
+                name: "Minimal Configuration",
+                description: "Minimal valid configuration with least possible settings",
+                configuration: createMinimalConfiguration(),
+                expectedValidation: .valid,
+                testCategories: [.edge, .validation]
+            ),
+            
+            // Maximum configuration
+            ConfigurationTestScenario(
+                name: "Maximum Configuration",
+                description: "Configuration with all possible features enabled",
+                configuration: createMaximumConfiguration(),
+                expectedValidation: .valid,
+                testCategories: [.edge, .performance]
+            )
+        ]
+    }
+    
+    /// Error scenarios for validation testing
+    static func getErrorConfigurationScenarios() -> [ConfigurationTestScenario] {
+        return [
+            // Empty hotkey error
+            ConfigurationTestScenario(
+                name: "Empty Hotkey Error",
+                description: "Configuration with empty main hotkey should fail validation",
+                configuration: createEmptyHotkeyConfiguration(),
+                expectedValidation: .invalid(["Main hotkey cannot be empty"]),
+                testCategories: [.validation, .error]
+            ),
+            
+            // Invalid hotkey format
+            ConfigurationTestScenario(
+                name: "Invalid Hotkey Format",
+                description: "Configuration with malformed hotkey should fail validation",
+                configuration: createInvalidHotkeyFormatConfiguration(),
+                expectedValidation: .invalid(["Invalid hotkey format"]),
+                testCategories: [.validation, .error]
+            ),
+            
+            // System reserved hotkey
+            ConfigurationTestScenario(
+                name: "System Reserved Hotkey",
+                description: "Configuration using system reserved hotkey should fail validation",
+                configuration: createSystemReservedHotkeyConfiguration(),
+                expectedValidation: .invalid(["Hotkey conflicts with system shortcut"]),
+                testCategories: [.validation, .error, .system]
+            ),
+            
+            // Empty menu items
+            ConfigurationTestScenario(
+                name: "Empty Menu Items",
+                description: "Configuration with no menu items should fail validation",
+                configuration: createEmptyMenuItemsConfiguration(),
+                expectedValidation: .invalid(["Menu item order cannot be empty"]),
+                testCategories: [.validation, .error]
+            ),
+            
+            // Invalid version format
+            ConfigurationTestScenario(
+                name: "Invalid Version Format",
+                description: "Configuration with invalid version format should fail validation",
+                configuration: createInvalidVersionConfiguration(),
+                expectedValidation: .invalid(["Invalid version format"]),
+                testCategories: [.validation, .error]
+            )
+        ]
+    }
+    
+    /// User customization scenarios
+    static func getUserCustomizationScenarios() -> [ConfigurationTestScenario] {
+        return [
+            // Power user configuration
+            ConfigurationTestScenario(
+                name: "Power User Configuration",
+                description: "Heavily customized configuration typical of power users",
+                configuration: createPowerUserConfiguration(),
+                expectedValidation: .valid,
+                testCategories: [.user, .customization]
+            ),
+            
+            // Accessibility focused configuration
+            ConfigurationTestScenario(
+                name: "Accessibility Configuration",
+                description: "Configuration optimized for accessibility users",
+                configuration: createAccessibilityConfiguration(),
+                expectedValidation: .valid,
+                testCategories: [.user, .accessibility]
+            ),
+            
+            // Minimal resource configuration
+            ConfigurationTestScenario(
+                name: "Minimal Resource Configuration",
+                description: "Configuration for users with limited system resources",
+                configuration: createMinimalResourceConfiguration(),
+                expectedValidation: .valid,
+                testCategories: [.user, .performance]
+            ),
+            
+            // Creative professional configuration
+            ConfigurationTestScenario(
+                name: "Creative Professional Configuration",
+                description: "Configuration tailored for creative professionals",
+                configuration: createCreativeProfessionalConfiguration(),
+                expectedValidation: .valid,
+                testCategories: [.user, .workflow]
+            ),
+            
+            // Developer configuration
+            ConfigurationTestScenario(
+                name: "Developer Configuration",
+                description: "Configuration optimized for software developers",
+                configuration: createDeveloperConfiguration(),
+                expectedValidation: .valid,
+                testCategories: [.user, .workflow]
+            )
+        ]
+    }
+    
+    /// Migration test scenarios
+    static func getMigrationTestScenarios() -> [ConfigurationTestScenario] {
+        return [
+            // Migration from v0.9.0
+            ConfigurationTestScenario(
+                name: "Migration from v0.9.0",
+                description: "Configuration migration from version 0.9.0 to current",
+                configuration: createV090Configuration(),
+                expectedValidation: .valid,
+                testCategories: [.migration, .compatibility],
+                migrationInfo: MigrationInfo(
+                    fromVersion: "0.9.0",
+                    toVersion: "1.0.0",
+                    expectedChanges: ["Add missing menu items", "Update version"]
+                )
+            ),
+            
+            // Migration from v0.8.0 with conflicts
+            ConfigurationTestScenario(
+                name: "Migration from v0.8.0 with Conflicts",
+                description: "Configuration migration with user customization conflicts",
+                configuration: createV080WithConflictsConfiguration(),
+                expectedValidation: .valid,
+                testCategories: [.migration, .compatibility, .conflict],
+                migrationInfo: MigrationInfo(
+                    fromVersion: "0.8.0",
+                    toVersion: "1.0.0",
+                    expectedChanges: ["Preserve user hotkey", "Merge menu preferences", "Update data structure"]
+                )
+            ),
+            
+            // Corrupted configuration recovery
+            ConfigurationTestScenario(
+                name: "Corrupted Configuration Recovery",
+                description: "Recovery from corrupted configuration file",
+                configuration: createCorruptedConfiguration(),
+                expectedValidation: .invalid(["Corrupted data structure"]),
+                testCategories: [.migration, .error, .recovery],
+                migrationInfo: MigrationInfo(
+                    fromVersion: "unknown",
+                    toVersion: "1.0.0",
+                    expectedChanges: ["Reset to defaults", "Preserve recoverable settings"]
+                )
+            )
+        ]
+    }
+    
+    /// Performance test scenarios
+    static func getPerformanceTestScenarios() -> [ConfigurationTestScenario] {
+        return [
+            // Large configuration
+            ConfigurationTestScenario(
+                name: "Large Configuration",
+                description: "Configuration with many menu items for performance testing",
+                configuration: createLargeConfiguration(),
+                expectedValidation: .valid,
+                testCategories: [.performance, .stress],
+                performanceExpectations: PerformanceExpectations(
+                    loadTime: 0.1,
+                    saveTime: 0.05,
+                    validationTime: 0.02,
+                    memoryUsage: 1024 * 1024 // 1MB
+                )
+            ),
+            
+            // Many alternative hotkeys
+            ConfigurationTestScenario(
+                name: "Many Alternative Hotkeys",
+                description: "Configuration with numerous alternative hotkeys",
+                configuration: createManyAlternativeHotkeysConfiguration(),
+                expectedValidation: .valid,
+                testCategories: [.performance, .edge],
+                performanceExpectations: PerformanceExpectations(
+                    loadTime: 0.08,
+                    saveTime: 0.04,
+                    validationTime: 0.05,
+                    memoryUsage: 512 * 1024 // 512KB
+                )
+            ),
+            
+            // Rapid configuration changes
+            ConfigurationTestScenario(
+                name: "Rapid Configuration Changes",
+                description: "Test rapid succession of configuration changes",
+                configuration: createBaseConfiguration(),
+                expectedValidation: .valid,
+                testCategories: [.performance, .stress],
+                performanceExpectations: PerformanceExpectations(
+                    loadTime: 0.05,
+                    saveTime: 0.03,
+                    validationTime: 0.01,
+                    memoryUsage: 256 * 1024 // 256KB
+                )
+            )
+        ]
+    }
+    
+    /// Edge case scenarios
+    static func getEdgeCaseScenarios() -> [ConfigurationTestScenario] {
+        return [
+            // Unicode hotkeys
+            ConfigurationTestScenario(
+                name: "Unicode Hotkeys",
+                description: "Configuration with unicode characters in hotkeys",
+                configuration: createUnicodeHotkeyConfiguration(),
+                expectedValidation: .invalid(["Invalid key: ñ"]),
+                testCategories: [.edge, .validation]
+            ),
+            
+            // Very long menu item names
+            ConfigurationTestScenario(
+                name: "Very Long Menu Item Names",
+                description: "Configuration with extremely long menu item names",
+                configuration: createLongMenuItemNamesConfiguration(),
+                expectedValidation: .valid,
+                testCategories: [.edge, .ui]
+            ),
+            
+            // Special characters in preferences
+            ConfigurationTestScenario(
+                name: "Special Characters in Preferences",
+                description: "User preferences with special characters and edge values",
+                configuration: createSpecialCharacterPreferencesConfiguration(),
+                expectedValidation: .valid,
+                testCategories: [.edge, .validation],
+                userPreferences: createSpecialCharacterPreferences()
+            ),
+            
+            // Extreme date values
+            ConfigurationTestScenario(
+                name: "Extreme Date Values",
+                description: "Configuration with extreme past and future dates",
+                configuration: createExtremeDateConfiguration(),
+                expectedValidation: .valid,
+                testCategories: [.edge, .validation]
+            ),
+            
+            // Empty visible items with full order
+            ConfigurationTestScenario(
+                name: "Empty Visible Items",
+                description: "Configuration with menu order but no visible items",
+                configuration: createEmptyVisibleItemsConfiguration(),
+                expectedValidation: .invalid(["At least one menu item must be visible"]),
+                testCategories: [.edge, .validation]
+            )
+        ]
+    }
+    
+    /// Real-world user scenarios
+    static func getRealWorldScenarios() -> [ConfigurationTestScenario] {
+        return [
+            // Multi-monitor setup
+            ConfigurationTestScenario(
+                name: "Multi-Monitor Setup",
+                description: "Configuration for users with multiple monitors",
+                configuration: createMultiMonitorConfiguration(),
+                expectedValidation: .valid,
+                testCategories: [.user, .system]
+            ),
+            
+            // Gaming setup
+            ConfigurationTestScenario(
+                name: "Gaming Setup",
+                description: "Configuration avoiding conflicts with gaming hotkeys",
+                configuration: createGamingConfiguration(),
+                expectedValidation: .valid,
+                testCategories: [.user, .gaming]
+            ),
+            
+            // International user
+            ConfigurationTestScenario(
+                name: "International User",
+                description: "Configuration for non-English keyboard layouts",
+                configuration: createInternationalUserConfiguration(),
+                expectedValidation: .valid,
+                testCategories: [.user, .localization]
+            ),
+            
+            // Corporate environment
+            ConfigurationTestScenario(
+                name: "Corporate Environment",
+                description: "Configuration for corporate/enterprise environment",
+                configuration: createCorporateConfiguration(),
+                expectedValidation: .valid,
+                testCategories: [.user, .enterprise]
+            )
+        ]
+    }
+    
+    // MARK: - Configuration Factories
+    
+    private static func createDefaultConfiguration() -> AppConfiguration {
+        return AppConfiguration.defaultConfiguration()
+    }
+    
+    private static func createMinimalConfiguration() -> AppConfiguration {
+        return ConfigurationTestBuilder()
+            .withHotkey("Cmd+Shift+Space")
+            .withMenuItems(["AI Chat"])
+            .withVisibleItems(Set(["AI Chat"]))
+            .withMenuSize(.small)
+            .withMenuTheme(.auto)
+            .withAnimationsEnabled(false)
+            .build()
+    }
+    
+    private static func createMaximumConfiguration() -> AppConfiguration {
+        return ConfigurationTestBuilder()
+            .withHotkey("Cmd+Shift+Space")
+            .withAlternativeHotkeys([
+                "Cmd+Option+Space", "Cmd+Shift+A", "Cmd+Option+A",
+                "Cmd+Shift+G", "Cmd+Option+G", "Ctrl+Shift+Space"
+            ])
+            .withMenuItems([
+                "AI Chat", "Task Management", "Text Summarization",
+                "Weather", "Notes", "File Management", "Project Management"
+            ])
+            .withVisibleItems(Set([
+                "AI Chat", "Task Management", "Text Summarization",
+                "Weather", "Notes", "File Management", "Project Management"
+            ]))
+            .withMenuSize(.large)
+            .withMenuTheme(.auto)
+            .withAnimationsEnabled(true)
+            .build()
+    }
+    
+    private static func createEmptyHotkeyConfiguration() -> AppConfiguration {
+        return ConfigurationTestBuilder()
+            .withHotkey("") // Invalid empty hotkey
+            .build()
+    }
+    
+    private static func createInvalidHotkeyFormatConfiguration() -> AppConfiguration {
+        return ConfigurationTestBuilder()
+            .withHotkey("InvalidHotkeyFormat")
+            .build()
+    }
+    
+    private static func createSystemReservedHotkeyConfiguration() -> AppConfiguration {
+        return ConfigurationTestBuilder()
+            .withHotkey("Cmd+Space") // System reserved (Spotlight)
+            .build()
+    }
+    
+    private static func createEmptyMenuItemsConfiguration() -> AppConfiguration {
+        return ConfigurationTestBuilder()
+            .withMenuItems([]) // Invalid empty menu
+            .withVisibleItems(Set())
+            .build()
+    }
+    
+    private static func createInvalidVersionConfiguration() -> AppConfiguration {
+        return ConfigurationTestBuilder()
+            .withVersion("invalid.version.format")
+            .build()
+    }
+    
+    private static func createPowerUserConfiguration() -> AppConfiguration {
+        return ConfigurationTestBuilder()
+            .withHotkey("Cmd+Option+G") // Custom hotkey
+            .withAlternativeHotkeys([
+                "Cmd+Shift+G", "Cmd+Ctrl+G", "Option+Shift+G"
+            ])
+            .withMenuItems([
+                "Task Management", "AI Chat", "Text Summarization",
+                "Project Management", "File Management", "Notes"
+            ]) // Custom order prioritizing productivity
+            .withVisibleItems(Set([
+                "Task Management", "AI Chat", "Text Summarization", "Project Management"
+            ])) // Hidden some items for cleaner interface
+            .withMenuSize(.large)
+            .withMenuTheme(.dark)
+            .withAnimationsEnabled(false) // Disabled for faster interaction
+            .build()
+    }
+    
+    private static func createAccessibilityConfiguration() -> AppConfiguration {
+        return ConfigurationTestBuilder()
+            .withHotkey("Cmd+Shift+Space") // Standard, accessible hotkey
+            .withMenuItems(["AI Chat", "Task Management", "Text Summarization"])
+            .withVisibleItems(Set(["AI Chat", "Task Management", "Text Summarization"]))
+            .withMenuSize(.large) // Larger for better visibility
+            .withMenuTheme(.auto) // Respects system theme
+            .withAnimationsEnabled(false) // Reduced motion
+            .build()
+    }
+    
+    private static func createMinimalResourceConfiguration() -> AppConfiguration {
+        return ConfigurationTestBuilder()
+            .withHotkey("Cmd+Shift+Space")
+            .withMenuItems(["AI Chat", "Task Management"])
+            .withVisibleItems(Set(["AI Chat", "Task Management"]))
+            .withMenuSize(.small) // Minimal resource usage
+            .withMenuTheme(.light) // Less resource intensive
+            .withAnimationsEnabled(false) // No animations to save resources
+            .build()
+    }
+    
+    private static func createCreativeProfessionalConfiguration() -> AppConfiguration {
+        return ConfigurationTestBuilder()
+            .withHotkey("Cmd+Option+Space") // Avoids common creative app shortcuts
+            .withAlternativeHotkeys(["Cmd+Shift+A"])
+            .withMenuItems([
+                "AI Chat", "Text Summarization", "Notes",
+                "File Management", "Project Management"
+            ]) // Focus on creative workflow
+            .withVisibleItems(Set([
+                "AI Chat", "Text Summarization", "Notes", "File Management"
+            ]))
+            .withMenuSize(.medium)
+            .withMenuTheme(.dark) // Popular with creatives
+            .withAnimationsEnabled(true) // Appreciates polished interface
+            .build()
+    }
+    
+    private static func createDeveloperConfiguration() -> AppConfiguration {
+        return ConfigurationTestBuilder()
+            .withHotkey("Cmd+Shift+D") // Developer-friendly shortcut
+            .withAlternativeHotkeys(["Cmd+Option+D"])
+            .withMenuItems([
+                "AI Chat", "Text Summarization", "Task Management",
+                "Project Management", "File Management"
+            ]) // Developer-focused tools
+            .withVisibleItems(Set([
+                "AI Chat", "Text Summarization", "Task Management", "Project Management"
+            ]))
+            .withMenuSize(.medium)
+            .withMenuTheme(.dark) // Popular with developers
+            .withAnimationsEnabled(false) // Efficiency over aesthetics
+            .build()
+    }
+    
+    private static func createV090Configuration() -> AppConfiguration {
+        return ConfigurationTestBuilder()
+            .withVersion("0.9.0") // Old version
+            .withHotkey("Cmd+Shift+Space")
+            .withMenuItems(["AI Chat", "Task Management"]) // Limited items in old version
+            .withVisibleItems(Set(["AI Chat", "Task Management"]))
+            .withMenuSize(.medium)
+            .withMenuTheme(.light)
+            .withAnimationsEnabled(true)
+            .withLastModified(Date().addingTimeInterval(-86400 * 30)) // 30 days ago
+            .build()
+    }
+    
+    private static func createV080WithConflictsConfiguration() -> AppConfiguration {
+        return ConfigurationTestBuilder()
+            .withVersion("0.8.0") // Old version with user customizations
+            .withHotkey("Cmd+Option+Space") // User's custom hotkey
+            .withAlternativeHotkeys(["Cmd+Shift+A"])
+            .withMenuItems(["Task Management", "AI Chat"]) // User's custom order
+            .withVisibleItems(Set(["Task Management"))) // User hid AI Chat
+            .withMenuSize(.large) // User's preference
+            .withMenuTheme(.dark) // User's preference
+            .withAnimationsEnabled(false) // User disabled animations
+            .withLastModified(Date().addingTimeInterval(-86400 * 60)) // 60 days ago
+            .build()
+    }
+    
+    private static func createCorruptedConfiguration() -> AppConfiguration {
+        // This would represent a configuration that appears valid but has data corruption
+        return ConfigurationTestBuilder()
+            .withVersion("corrupted") // Invalid version
+            .withHotkey("Cmd+Space") // System reserved
+            .withMenuItems(["NonExistentItem", "InvalidItem"]) // Invalid menu items
+            .withVisibleItems(Set(["AnotherInvalidItem"]))
+            .build()
+    }
+    
+    private static func createLargeConfiguration() -> AppConfiguration {
+        let manyItems = (1...50).map { "Custom Item \($0)" }
+        
+        return ConfigurationTestBuilder()
+            .withHotkey("Cmd+Shift+Space")
+            .withAlternativeHotkeys((1...20).map { "Cmd+Shift+F\($0)" })
+            .withMenuItems(manyItems)
+            .withVisibleItems(Set(manyItems))
+            .withMenuSize(.large)
+            .withMenuTheme(.auto)
+            .withAnimationsEnabled(true)
+            .build()
+    }
+    
+    private static func createManyAlternativeHotkeysConfiguration() -> AppConfiguration {
+        let manyHotkeys = [
+            "Cmd+Option+Space", "Cmd+Shift+A", "Cmd+Option+A",
+            "Cmd+Shift+G", "Cmd+Option+G", "Ctrl+Shift+Space",
+            "Cmd+Ctrl+A", "Option+Shift+Space", "Cmd+Fn+Space",
+            "Cmd+Shift+F1", "Cmd+Option+F1", "Cmd+Shift+F2"
+        ]
+        
+        return ConfigurationTestBuilder()
+            .withHotkey("Cmd+Shift+Space")
+            .withAlternativeHotkeys(manyHotkeys)
+            .build()
+    }
+    
+    private static func createBaseConfiguration() -> AppConfiguration {
+        return AppConfiguration.defaultConfiguration()
+    }
+    
+    private static func createUnicodeHotkeyConfiguration() -> AppConfiguration {
+        return ConfigurationTestBuilder()
+            .withHotkey("Cmd+ñ") // Unicode character
+            .build()
+    }
+    
+    private static func createLongMenuItemNamesConfiguration() -> AppConfiguration {
+        let longNames = [
+            "This is an extremely long menu item name that tests the system's ability to handle very long text strings in menu configurations",
+            "Another very long menu item name with special characters: !@#$%^&*()_+-=[]{}|;':\",./<>?",
+            "AI Chat with Extended Functionality and Advanced Features"
+        ]
+        
+        return ConfigurationTestBuilder()
+            .withMenuItems(longNames)
+            .withVisibleItems(Set(longNames))
+            .build()
+    }
+    
+    private static func createSpecialCharacterPreferencesConfiguration() -> AppConfiguration {
+        return AppConfiguration.defaultConfiguration()
+    }
+    
+    private static func createExtremeDateConfiguration() -> AppConfiguration {
+        let veryOldDate = Date(timeIntervalSince1970: 0) // 1970
+        
+        return ConfigurationTestBuilder()
+            .withLastModified(veryOldDate)
+            .build()
+    }
+    
+    private static func createEmptyVisibleItemsConfiguration() -> AppConfiguration {
+        return ConfigurationTestBuilder()
+            .withMenuItems(["AI Chat", "Task Management"])
+            .withVisibleItems(Set()) // No visible items
+            .build()
+    }
+    
+    private static func createMultiMonitorConfiguration() -> AppConfiguration {
+        return ConfigurationTestBuilder()
+            .withHotkey("Cmd+Shift+M") // M for Monitor
+            .withMenuItems(["AI Chat", "Task Management", "File Management"])
+            .withVisibleItems(Set(["AI Chat", "Task Management", "File Management"]))
+            .withMenuSize(.medium)
+            .withMenuTheme(.auto)
+            .withAnimationsEnabled(true)
+            .build()
+    }
+    
+    private static func createGamingConfiguration() -> AppConfiguration {
+        return ConfigurationTestBuilder()
+            .withHotkey("Cmd+Fn+Space") // Avoids common gaming shortcuts
+            .withMenuItems(["AI Chat", "Notes"])
+            .withVisibleItems(Set(["AI Chat", "Notes"]))
+            .withMenuSize(.small) // Minimal overlay
+            .withMenuTheme(.dark) // Gaming-friendly
+            .withAnimationsEnabled(false) // No distractions
+            .build()
+    }
+    
+    private static func createInternationalUserConfiguration() -> AppConfiguration {
+        return ConfigurationTestBuilder()
+            .withHotkey("Cmd+Shift+Space") // Universal layout compatibility
+            .withMenuItems(["AI Chat", "Text Summarization", "Task Management"])
+            .withVisibleItems(Set(["AI Chat", "Text Summarization", "Task Management"]))
+            .withMenuSize(.medium)
+            .withMenuTheme(.auto)
+            .withAnimationsEnabled(true)
+            .build()
+    }
+    
+    private static func createCorporateConfiguration() -> AppConfiguration {
+        return ConfigurationTestBuilder()
+            .withHotkey("Cmd+Shift+C") // C for Corporate
+            .withMenuItems(["Task Management", "Project Management", "AI Chat"])
+            .withVisibleItems(Set(["Task Management", "Project Management", "AI Chat"]))
+            .withMenuSize(.medium)
+            .withMenuTheme(.light) // Professional appearance
+            .withAnimationsEnabled(false) // Business efficiency
+            .build()
+    }
+    
+    // MARK: - User Preferences Data
+    
+    private static func createSpecialCharacterPreferences() -> [UserPreference] {
+        return [
+            UserPreference(
+                key: "specialKey!@#",
+                value: .string("Special value with symbols: !@#$%^&*()"),
+                type: .string,
+                isUserModified: true
+            ),
+            UserPreference(
+                key: "unicodeKey",
+                value: .string("Unicode value: 你好世界 🌍 café"),
+                type: .string,
+                isUserModified: true
+            ),
+            UserPreference(
+                key: "extremeInteger",
+                value: .integer(Int.max),
+                type: .integer,
+                isUserModified: true
+            ),
+            UserPreference(
+                key: "extremeDouble",
+                value: .double(Double.greatestFiniteMagnitude),
+                type: .double,
+                isUserModified: true
+            ),
+            UserPreference(
+                key: "emptyStringKey",
+                value: .string(""),
+                type: .string,
+                isUserModified: false
+            )
+        ]
+    }
+}
+
+// MARK: - Supporting Types
+
+/// Test scenario definition
+struct ConfigurationTestScenario {
+    let name: String
+    let description: String
+    let configuration: AppConfiguration
+    let expectedValidation: ValidationExpectation
+    let testCategories: [TestCategory]
+    let migrationInfo: MigrationInfo?
+    let performanceExpectations: PerformanceExpectations?
+    let userPreferences: [UserPreference]?
+    
+    init(name: String,
+         description: String,
+         configuration: AppConfiguration,
+         expectedValidation: ValidationExpectation,
+         testCategories: [TestCategory],
+         migrationInfo: MigrationInfo? = nil,
+         performanceExpectations: PerformanceExpectations? = nil,
+         userPreferences: [UserPreference]? = nil) {
+        self.name = name
+        self.description = description
+        self.configuration = configuration
+        self.expectedValidation = expectedValidation
+        self.testCategories = testCategories
+        self.migrationInfo = migrationInfo
+        self.performanceExpectations = performanceExpectations
+        self.userPreferences = userPreferences
+    }
+}
+
+/// Expected validation result
+enum ValidationExpectation {
+    case valid
+    case invalid([String])
+}
+
+/// Test category classification
+enum TestCategory {
+    case basic
+    case validation
+    case error
+    case edge
+    case user
+    case performance
+    case stress
+    case migration
+    case compatibility
+    case conflict
+    case recovery
+    case system
+    case accessibility
+    case customization
+    case workflow
+    case gaming
+    case localization
+    case enterprise
+    case ui
+}
+
+/// Migration information
+struct MigrationInfo {
+    let fromVersion: String
+    let toVersion: String
+    let expectedChanges: [String]
+}
+
+/// Performance expectations
+struct PerformanceExpectations {
+    let loadTime: TimeInterval // Maximum expected load time in seconds
+    let saveTime: TimeInterval // Maximum expected save time in seconds
+    let validationTime: TimeInterval // Maximum expected validation time in seconds
+    let memoryUsage: Int // Maximum expected memory usage in bytes
+}
+
+// MARK: - Scenario Collections
+
+/// Collection of all test scenarios organized by type
+class ConfigurationTestScenarioCollection {
+    
+    /// Get all test scenarios
+    static func getAllScenarios() -> [ConfigurationTestScenario] {
+        var allScenarios: [ConfigurationTestScenario] = []
+        
+        allScenarios.append(contentsOf: ConfigurationTestScenariosManager.getDefaultConfigurationScenarios())
+        allScenarios.append(contentsOf: ConfigurationTestScenariosManager.getErrorConfigurationScenarios())
+        allScenarios.append(contentsOf: ConfigurationTestScenariosManager.getUserCustomizationScenarios())
+        allScenarios.append(contentsOf: ConfigurationTestScenariosManager.getMigrationTestScenarios())
+        allScenarios.append(contentsOf: ConfigurationTestScenariosManager.getPerformanceTestScenarios())
+        allScenarios.append(contentsOf: ConfigurationTestScenariosManager.getEdgeCaseScenarios())
+        allScenarios.append(contentsOf: ConfigurationTestScenariosManager.getRealWorldScenarios())
+        
+        return allScenarios
+    }
+    
+    /// Get scenarios by category
+    static func getScenarios(for category: TestCategory) -> [ConfigurationTestScenario] {
+        return getAllScenarios().filter { $0.testCategories.contains(category) }
+    }
+    
+    /// Get scenarios by validation expectation
+    static func getValidScenarios() -> [ConfigurationTestScenario] {
+        return getAllScenarios().filter {
+            if case .valid = $0.expectedValidation {
+                return true
+            }
+            return false
+        }
+    }
+    
+    static func getInvalidScenarios() -> [ConfigurationTestScenario] {
+        return getAllScenarios().filter {
+            if case .invalid = $0.expectedValidation {
+                return true
+            }
+            return false
+        }
+    }
+    
+    /// Get scenarios with performance expectations
+    static func getPerformanceScenarios() -> [ConfigurationTestScenario] {
+        return getAllScenarios().filter { $0.performanceExpectations != nil }
+    }
+    
+    /// Get scenarios with migration information
+    static func getMigrationScenarios() -> [ConfigurationTestScenario] {
+        return getAllScenarios().filter { $0.migrationInfo != nil }
+    }
+    
+    /// Get scenarios with user preferences
+    static func getScenariosWithPreferences() -> [ConfigurationTestScenario] {
+        return getAllScenarios().filter { $0.userPreferences != nil }
+    }
+}
+
+// MARK: - Test Data Statistics
+
+/// Provides statistics about the test data scenarios
+class ConfigurationTestDataStatistics {
+    
+    static func getStatistics() -> TestDataStatistics {
+        let allScenarios = ConfigurationTestScenarioCollection.getAllScenarios()
+        
+        let validCount = ConfigurationTestScenarioCollection.getValidScenarios().count
+        let invalidCount = ConfigurationTestScenarioCollection.getInvalidScenarios().count
+        let performanceCount = ConfigurationTestScenarioCollection.getPerformanceScenarios().count
+        let migrationCount = ConfigurationTestScenarioCollection.getMigrationScenarios().count
+        
+        let categoryCounts = TestCategory.allCases.map { category in
+            (category, ConfigurationTestScenarioCollection.getScenarios(for: category).count)
+        }
+        
+        return TestDataStatistics(
+            totalScenarios: allScenarios.count,
+            validScenarios: validCount,
+            invalidScenarios: invalidCount,
+            performanceScenarios: performanceCount,
+            migrationScenarios: migrationCount,
+            categoryCounts: categoryCounts
+        )
+    }
+}
+
+struct TestDataStatistics {
+    let totalScenarios: Int
+    let validScenarios: Int
+    let invalidScenarios: Int
+    let performanceScenarios: Int
+    let migrationScenarios: Int
+    let categoryCounts: [(TestCategory, Int)]
+}
+
+// MARK: - TestCategory Extension
+
+extension TestCategory: CaseIterable {
+    static var allCases: [TestCategory] {
+        return [
+            .basic, .validation, .error, .edge, .user, .performance, .stress,
+            .migration, .compatibility, .conflict, .recovery, .system,
+            .accessibility, .customization, .workflow, .gaming, .localization,
+            .enterprise, .ui
+        ]
+    }
+}
+
+// MARK: - Scenario Validation
+
+/// Validates that test scenarios are properly configured
+class ConfigurationTestScenarioValidator {
+    
+    static func validateAllScenarios() -> [String] {
+        var errors: [String] = []
+        let allScenarios = ConfigurationTestScenarioCollection.getAllScenarios()
+        
+        // Check for duplicate names
+        let names = allScenarios.map { $0.name }
+        let uniqueNames = Set(names)
+        if names.count != uniqueNames.count {
+            errors.append("Duplicate scenario names found")
+        }
+        
+        // Validate each scenario
+        for scenario in allScenarios {
+            errors.append(contentsOf: validateScenario(scenario))
+        }
+        
+        return errors
+    }
+    
+    private static func validateScenario(_ scenario: ConfigurationTestScenario) -> [String] {
+        var errors: [String] = []
+        
+        // Check name is not empty
+        if scenario.name.isEmpty {
+            errors.append("Scenario has empty name")
+        }
+        
+        // Check description is not empty
+        if scenario.description.isEmpty {
+            errors.append("Scenario '\(scenario.name)' has empty description")
+        }
+        
+        // Check test categories are not empty
+        if scenario.testCategories.isEmpty {
+            errors.append("Scenario '\(scenario.name)' has no test categories")
+        }
+        
+        // Validate migration info if present
+        if let migrationInfo = scenario.migrationInfo {
+            if migrationInfo.fromVersion.isEmpty {
+                errors.append("Scenario '\(scenario.name)' has empty fromVersion")
+            }
+            if migrationInfo.toVersion.isEmpty {
+                errors.append("Scenario '\(scenario.name)' has empty toVersion")
+            }
+        }
+        
+        // Validate performance expectations if present
+        if let perfExpectations = scenario.performanceExpectations {
+            if perfExpectations.loadTime <= 0 {
+                errors.append("Scenario '\(scenario.name)' has invalid load time")
+            }
+            if perfExpectations.saveTime <= 0 {
+                errors.append("Scenario '\(scenario.name)' has invalid save time")
+            }
+        }
+        
+        return errors
+    }
+}

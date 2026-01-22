@@ -1,0 +1,839 @@
+import XCTest
+@testable import SiriMacApp
+
+@MainActor
+final class TDDKnowledgeSharingTests: XCTestCase {
+    
+    var knowledgeSharingEngine: TDDKnowledgeSharingEngine!
+    var knowledgeRepository: MockKnowledgeRepository!
+    var expertiseNetwork: MockExpertiseNetwork!
+    var collaborationPlatform: MockCollaborationPlatform!
+    var analyticsEngine: MockAnalyticsEngine!
+    
+    override func setUp() {
+        super.setUp()
+        knowledgeRepository = MockKnowledgeRepository()
+        expertiseNetwork = MockExpertiseNetwork()
+        collaborationPlatform = MockCollaborationPlatform()
+        analyticsEngine = MockAnalyticsEngine()
+        knowledgeSharingEngine = TDDKnowledgeSharingEngine(
+            repository: knowledgeRepository,
+            expertiseNetwork: expertiseNetwork,
+            collaboration: collaborationPlatform,
+            analytics: analyticsEngine
+        )
+    }
+    
+    override func tearDown() {
+        knowledgeSharingEngine = nil
+        knowledgeRepository = nil
+        expertiseNetwork = nil
+        collaborationPlatform = nil
+        analyticsEngine = nil
+        super.tearDown()
+    }
+    
+    // MARK: - Knowledge Capture Tests
+    
+    func testTDDExperienceCaptureAndDocumentation() throws {
+        let experience = TDDExperience(
+            title: "Complex Refactoring Challenge",
+            description: "Refactoring legacy code using TDD principles",
+            context: "Large codebase with minimal test coverage",
+            approach: ["Start with characterization tests", "Incremental refactoring", "Maintain behavior"],
+            outcome: "90% test coverage achieved",
+            lessonsLearned: ["Small steps crucial", "Test first mindset essential"],
+            author: "senior-developer"
+        )
+        
+        let capturedExperience = try knowledgeSharingEngine.captureExperience(experience)
+        
+        XCTAssertNotNil(capturedExperience, "Experience should be captured successfully")
+        XCTAssertEqual(capturedExperience.id.count, 36, "Should generate unique UUID")
+        XCTAssertNotNil(capturedExperience.captureDate, "Should have capture timestamp")
+        XCTAssertNotNil(capturedExperience.metadata, "Should include metadata for categorization")
+        XCTAssertGreaterThan(capturedExperience.metadata.tags.count, 3, "Should auto-generate relevant tags")
+        XCTAssertTrue(capturedExperience.isValidated, "Should pass initial validation")
+        XCTAssertTrue(knowledgeRepository.hasExperience(capturedExperience.id), "Should be stored in repository")
+    }
+    
+    func testBestPracticeExtractionAndCataloguing() throws {
+        let rawExperiences = createMockExperiences(count: 10)
+        let extractedPractices = try knowledgeSharingEngine.extractBestPractices(from: rawExperiences)
+        
+        XCTAssertNotNil(extractedPractices, "Should extract best practices from experiences")
+        XCTAssertGreaterThan(extractedPractices.count, 5, "Should identify multiple best practices")
+        
+        for practice in extractedPractices {
+            XCTAssertNotNil(practice.title, "Each practice should have a title")
+            XCTAssertNotNil(practice.description, "Each practice should have detailed description")
+            XCTAssertNotNil(practice.context, "Each practice should specify applicable context")
+            XCTAssertGreaterThan(practice.supportingEvidence.count, 0, "Should have supporting evidence")
+            XCTAssertNotNil(practice.implementationGuidance, "Should provide implementation guidance")
+            XCTAssertTrue(practice.isValidated, "Should be validated before cataloguing")
+        }
+        
+        XCTAssertTrue(knowledgeRepository.hasBestPracticesCollection(), "Should store in best practices catalog")
+    }
+    
+    func testLessonsLearnedSystematicRecording() throws {
+        let projectContext = MockProjectContext(.mobileDevelopment)
+        let lessonsLearned = [
+            "TDD with UI testing requires careful setup",
+            "Mock network layers early in TDD cycle",
+            "Integration tests complement unit tests well"
+        ]
+        
+        let recordedLessons = try knowledgeSharingEngine.recordLessonsLearned(
+            lessons: lessonsLearned,
+            context: projectContext,
+            impact: .high,
+            applicability: .broad
+        )
+        
+        XCTAssertNotNil(recordedLessons, "Should record lessons learned systematically")
+        XCTAssertEqual(recordedLessons.lessons.count, 3, "Should capture all provided lessons")
+        XCTAssertNotNil(recordedLessons.context, "Should associate with project context")
+        XCTAssertEqual(recordedLessons.impact, .high, "Should record impact assessment")
+        XCTAssertNotNil(recordedLessons.applicabilityScore, "Should calculate applicability score")
+        XCTAssertTrue(recordedLessons.isSearchable, "Should be searchable in knowledge base")
+        XCTAssertNotNil(recordedLessons.relatedContent, "Should link to related content")
+    }
+    
+    func testExpertiseIdentificationAndMapping() throws {
+        let teamMembers = createMockTeamMembers()
+        let expertiseMap = try knowledgeSharingEngine.identifyAndMapExpertise(for: teamMembers)
+        
+        XCTAssertNotNil(expertiseMap, "Should create expertise mapping")
+        XCTAssertGreaterThan(expertiseMap.expertiseAreas.count, 8, "Should identify multiple expertise areas")
+        XCTAssertGreaterThan(expertiseMap.experts.count, 5, "Should identify multiple experts")
+        
+        for expert in expertiseMap.experts {
+            XCTAssertNotNil(expert.id, "Each expert should have unique identifier")
+            XCTAssertGreaterThan(expert.skillAreas.count, 0, "Should identify skill areas")
+            XCTAssertNotNil(expert.experienceLevel, "Should assess experience level")
+            XCTAssertNotNil(expert.availability, "Should track availability for mentoring")
+            XCTAssertTrue(expert.isContactable, "Should be contactable for knowledge sharing")
+        }
+        
+        XCTAssertTrue(expertiseNetwork.hasExpertiseMapping(), "Should store in expertise network")
+    }
+    
+    // MARK: - Knowledge Organization Tests
+    
+    func testKnowledgeCategorizationAndTaxonomy() throws {
+        let knowledgeAssets = createMockKnowledgeAssets(count: 20)
+        let taxonomy = try knowledgeSharingEngine.categorizeKnowledge(knowledgeAssets)
+        
+        XCTAssertNotNil(taxonomy, "Should create knowledge taxonomy")
+        XCTAssertGreaterThan(taxonomy.categories.count, 6, "Should have multiple categories")
+        XCTAssertGreaterThan(taxonomy.depth, 2, "Should have hierarchical structure")
+        
+        let requiredCategories = ["TDD Fundamentals", "Testing Strategies", "Refactoring", "Tools", "Patterns", "Anti-Patterns", "Case Studies"]
+        for category in requiredCategories {
+            XCTAssertTrue(taxonomy.hasCategory(category), "Should include category: \(category)")
+        }
+        
+        XCTAssertTrue(taxonomy.isSearchable, "Should support search functionality")
+        XCTAssertTrue(taxonomy.hasCrossReferences, "Should have cross-references between categories")
+        XCTAssertNotNil(taxonomy.navigationStructure, "Should provide navigation structure")
+    }
+    
+    func testContentTaggingAndMetadataManagement() throws {
+        let content = KnowledgeAsset(
+            title: "Advanced TDD with Swift Actors",
+            content: "Comprehensive guide to TDD with concurrent code",
+            type: .tutorial,
+            author: "expert-developer"
+        )
+        
+        let taggedContent = try knowledgeSharingEngine.tagAndManageMetadata(content)
+        
+        XCTAssertNotNil(taggedContent, "Should add tags and metadata")
+        XCTAssertGreaterThan(taggedContent.tags.count, 5, "Should auto-generate relevant tags")
+        XCTAssertNotNil(taggedContent.metadata.difficulty, "Should assess difficulty level")
+        XCTAssertNotNil(taggedContent.metadata.estimatedReadTime, "Should estimate read time")
+        XCTAssertNotNil(taggedContent.metadata.prerequisites, "Should identify prerequisites")
+        XCTAssertNotNil(taggedContent.metadata.targetAudience, "Should identify target audience")
+        XCTAssertTrue(taggedContent.metadata.isQualityAssured, "Should pass quality checks")
+        XCTAssertNotNil(taggedContent.metadata.lastUpdated, "Should track update timestamp")
+    }
+    
+    func testKnowledgeVersioningAndEvolution() throws {
+        let originalContent = createMockKnowledgeAsset()
+        let updatedContent = originalContent.createUpdatedVersion(
+            newContent: "Updated with latest TDD practices",
+            changeDescription: "Added Swift 6 specific examples"
+        )
+        
+        let versionedContent = try knowledgeSharingEngine.manageVersioning(
+            original: originalContent,
+            updated: updatedContent
+        )
+        
+        XCTAssertNotNil(versionedContent, "Should manage content versioning")
+        XCTAssertNotEqual(originalContent.version, versionedContent.version, "Should increment version")
+        XCTAssertNotNil(versionedContent.changeLog, "Should maintain change log")
+        XCTAssertGreaterThan(versionedContent.changeLog!.count, 0, "Should record changes")
+        XCTAssertTrue(knowledgeRepository.hasVersion(originalContent.version), "Should preserve old version")
+        XCTAssertTrue(versionedContent.isBackwardCompatible, "Should maintain backward compatibility")
+        XCTAssertNotNil(versionedContent.migrationGuide, "Should provide migration guidance")
+    }
+    
+    func testAccessControlAndPermissionManagement() throws {
+        let sensitiveContent = KnowledgeAsset(
+            title: "Enterprise TDD Strategies",
+            content: "Confidential implementation details",
+            type: .confidential,
+            accessLevel: .restricted
+        )
+        
+        let accessControlledContent = try knowledgeSharingEngine.applyAccessControl(sensitiveContent)
+        
+        XCTAssertNotNil(accessControlledContent, "Should apply access controls")
+        XCTAssertEqual(accessControlledContent.accessLevel, .restricted, "Should maintain access level")
+        XCTAssertNotNil(accessControlledContent.permissions, "Should define permissions")
+        XCTAssertTrue(accessControlledContent.permissions.requiresAuthentication, "Should require authentication")
+        XCTAssertTrue(accessControlledContent.permissions.hasAuditTrail, "Should maintain audit trail")
+        XCTAssertFalse(accessControlledContent.isPubliclySearchable, "Should not be publicly searchable")
+        XCTAssertNotNil(accessControlledContent.authorizedRoles, "Should specify authorized roles")
+    }
+    
+    // MARK: - Knowledge Discovery Tests
+    
+    func testIntelligentSearchAndRecommendations() throws {
+        let searchQuery = "TDD with asynchronous code"
+        let userProfile = MockUserProfile(role: .seniorDeveloper, interests: ["TDD", "Swift", "Concurrency"])
+        
+        let searchResults = try knowledgeSharingEngine.performIntelligentSearch(
+            query: searchQuery,
+            userProfile: userProfile
+        )
+        
+        XCTAssertNotNil(searchResults, "Should return intelligent search results")
+        XCTAssertGreaterThan(searchResults.primaryResults.count, 3, "Should find relevant content")
+        XCTAssertNotNil(searchResults.recommendations, "Should provide personalized recommendations")
+        XCTAssertGreaterThan(searchResults.recommendations.count, 5, "Should have multiple recommendations")
+        
+        for result in searchResults.primaryResults {
+            XCTAssertGreaterThan(result.relevanceScore, 0.7, "Should have high relevance score")
+            XCTAssertNotNil(result.matchedTerms, "Should highlight matched terms")
+            XCTAssertNotNil(result.contextSnippet, "Should provide context snippet")
+        }
+        
+        XCTAssertTrue(searchResults.hasSemanticMatches, "Should include semantic matches")
+        XCTAssertNotNil(searchResults.suggestedQueries, "Should suggest related queries")
+    }
+    
+    func testContextualKnowledgeSuggestions() throws {
+        let currentContext = DevelopmentContext(
+            currentFile: "AsyncTDDTests.swift",
+            projectType: .mobileDevelopment,
+            recentActivity: ["writing async tests", "struggling with actor isolation"]
+        )
+        
+        let suggestions = try knowledgeSharingEngine.generateContextualSuggestions(currentContext)
+        
+        XCTAssertNotNil(suggestions, "Should generate contextual suggestions")
+        XCTAssertGreaterThan(suggestions.count, 3, "Should provide multiple suggestions")
+        
+        for suggestion in suggestions {
+            XCTAssertNotNil(suggestion.title, "Each suggestion should have title")
+            XCTAssertNotNil(suggestion.relevanceExplanation, "Should explain relevance")
+            XCTAssertGreaterThan(suggestion.confidenceScore, 0.6, "Should have high confidence")
+            XCTAssertNotNil(suggestion.quickAccess, "Should provide quick access")
+        }
+        
+        XCTAssertTrue(suggestions.areContextuallyRelevant, "Should be contextually relevant")
+        XCTAssertTrue(suggestions.includeJustInTimeHelp, "Should include just-in-time help")
+    }
+    
+    func testExpertiseLocationAndConnections() throws {
+        let expertiseQuery = "Swift actor isolation in TDD"
+        let urgency = ExpertiseUrgency.high
+        
+        let expertMatches = try knowledgeSharingEngine.locateExpertise(
+            query: expertiseQuery,
+            urgency: urgency
+        )
+        
+        XCTAssertNotNil(expertMatches, "Should locate relevant experts")
+        XCTAssertGreaterThan(expertMatches.count, 2, "Should find multiple expert matches")
+        
+        for expertMatch in expertMatches {
+            XCTAssertNotNil(expertMatch.expert, "Should identify specific expert")
+            XCTAssertGreaterThan(expertMatch.expertiseScore, 0.8, "Should have high expertise score")
+            XCTAssertNotNil(expertMatch.availability, "Should check availability")
+            XCTAssertNotNil(expertMatch.contactMethod, "Should provide contact method")
+            XCTAssertNotNil(expertMatch.responseTime, "Should estimate response time")
+        }
+        
+        XCTAssertTrue(expertiseNetwork.hasConnectionFacility(), "Should facilitate connections")
+        XCTAssertNotNil(expertMatches.first?.connectionRequest, "Should enable connection requests")
+    }
+    
+    // MARK: - Knowledge Sharing Platform Tests
+    
+    func testCollaborativeContentCreationTools() throws {
+        let collaborationSession = try knowledgeSharingEngine.startCollaborativeSession(
+            title: "TDD Best Practices Guide",
+            participants: ["dev1", "dev2", "mentor1"],
+            template: .bestPracticeGuide
+        )
+        
+        XCTAssertNotNil(collaborationSession, "Should create collaborative session")
+        XCTAssertEqual(collaborationSession.participants.count, 3, "Should include all participants")
+        XCTAssertTrue(collaborationSession.isRealTime, "Should support real-time collaboration")
+        XCTAssertTrue(collaborationSession.hasVersionControl, "Should have version control")
+        XCTAssertTrue(collaborationSession.hasConflictResolution, "Should handle conflicts")
+        XCTAssertNotNil(collaborationSession.sharedWorkspace, "Should provide shared workspace")
+        XCTAssertTrue(collaborationSession.hasCommentingSystem, "Should support commenting")
+        XCTAssertNotNil(collaborationSession.changeTracking, "Should track changes")
+    }
+    
+    func testPeerReviewAndQualityAssurance() throws {
+        let content = createMockKnowledgeAsset()
+        let reviewRequest = try knowledgeSharingEngine.submitForPeerReview(
+            content: content,
+            reviewType: .comprehensive,
+            requiredReviewers: 3
+        )
+        
+        XCTAssertNotNil(reviewRequest, "Should create peer review request")
+        XCTAssertEqual(reviewRequest.requiredReviewers, 3, "Should require specified number of reviewers")
+        XCTAssertNotNil(reviewRequest.reviewCriteria, "Should define review criteria")
+        XCTAssertNotNil(reviewRequest.reviewDeadline, "Should set review deadline")
+        XCTAssertTrue(reviewRequest.hasQualityChecklist, "Should include quality checklist")
+        XCTAssertTrue(reviewRequest.supportsAnnotations, "Should support annotations")
+        XCTAssertNotNil(reviewRequest.reviewWorkflow, "Should define review workflow")
+        XCTAssertTrue(collaborationPlatform.hasReviewSystem(), "Should integrate with review system")
+    }
+    
+    func testKnowledgeContributionIncentivization() throws {
+        let contributor = "active-developer"
+        let contribution = createMockKnowledgeAsset()
+        
+        let incentiveResult = try knowledgeSharingEngine.processContributionIncentive(
+            contributor: contributor,
+            contribution: contribution
+        )
+        
+        XCTAssertNotNil(incentiveResult, "Should process contribution incentives")
+        XCTAssertNotNil(incentiveResult.recognitionLevel, "Should determine recognition level")
+        XCTAssertNotNil(incentiveResult.reputationPoints, "Should award reputation points")
+        XCTAssertGreaterThan(incentiveResult.reputationPoints, 0, "Should award positive points")
+        XCTAssertNotNil(incentiveResult.badges, "Should award relevant badges")
+        XCTAssertNotNil(incentiveResult.publicRecognition, "Should provide public recognition")
+        XCTAssertTrue(incentiveResult.contributorProfile.isUpdated, "Should update contributor profile")
+        XCTAssertTrue(incentiveResult.hasGamificationElements, "Should include gamification")
+    }
+    
+    // MARK: - Learning Integration Tests
+    
+    func testTrainingMaterialIntegrationWithKnowledge() throws {
+        let trainingModule = MockTrainingModule("Advanced TDD Techniques")
+        let enhancedModule = try knowledgeSharingEngine.enhanceTrainingWithKnowledge(trainingModule)
+        
+        XCTAssertNotNil(enhancedModule, "Should enhance training with knowledge")
+        XCTAssertTrue(enhancedModule.hasSupplementaryContent, "Should include supplementary content")
+        XCTAssertGreaterThan(enhancedModule.communityContributions.count, 0, "Should include community contributions")
+        XCTAssertTrue(enhancedModule.hasRealWorldExamples, "Should include real-world examples")
+        XCTAssertTrue(enhancedModule.hasPeerInsights, "Should include peer insights")
+        XCTAssertNotNil(enhancedModule.adaptiveContent, "Should provide adaptive content")
+        XCTAssertTrue(enhancedModule.isPersonalized, "Should be personalized to learner")
+    }
+    
+    func testMentoringProgramKnowledgeSupport() throws {
+        let mentoringPair = MockMentoringPair(mentor: "senior-dev", mentee: "junior-dev")
+        let knowledgeSupport = try knowledgeSharingEngine.provideMentoringSupport(mentoringPair)
+        
+        XCTAssertNotNil(knowledgeSupport, "Should provide mentoring knowledge support")
+        XCTAssertNotNil(knowledgeSupport.recommendedResources, "Should recommend relevant resources")
+        XCTAssertGreaterThan(knowledgeSupport.recommendedResources.count, 5, "Should have multiple recommendations")
+        XCTAssertNotNil(knowledgeSupport.discussionPrompts, "Should provide discussion prompts")
+        XCTAssertNotNil(knowledgeSupport.progressTracking, "Should track learning progress")
+        XCTAssertTrue(knowledgeSupport.hasExpertConnections, "Should facilitate expert connections")
+        XCTAssertNotNil(knowledgeSupport.practicalExercises, "Should suggest practical exercises")
+    }
+    
+    func testJustInTimeLearningDelivery() throws {
+        let learningContext = LearningContext(
+            currentChallenge: "Writing effective mocks in TDD",
+            skillLevel: .intermediate,
+            timeAvailable: 15, // minutes
+            preferredFormat: .interactive
+        )
+        
+        let justInTimeLearning = try knowledgeSharingEngine.deliverJustInTimeLearning(learningContext)
+        
+        XCTAssertNotNil(justInTimeLearning, "Should deliver just-in-time learning")
+        XCTAssertLessThanOrEqual(justInTimeLearning.estimatedDuration, 15, "Should fit available time")
+        XCTAssertEqual(justInTimeLearning.format, .interactive, "Should match preferred format")
+        XCTAssertTrue(justInTimeLearning.isContextuallyRelevant, "Should be contextually relevant")
+        XCTAssertNotNil(justInTimeLearning.practicalApplication, "Should include practical application")
+        XCTAssertTrue(justInTimeLearning.hasQuickReference, "Should provide quick reference")
+        XCTAssertNotNil(justInTimeLearning.followUpResources, "Should suggest follow-up resources")
+    }
+    
+    // MARK: - Community and Culture Tests
+    
+    func testTDDCommunityBuildingFeatures() throws {
+        let community = try knowledgeSharingEngine.buildTDDCommunity()
+        
+        XCTAssertNotNil(community, "Should build TDD community")
+        XCTAssertTrue(community.hasDiscussionForums, "Should include discussion forums")
+        XCTAssertTrue(community.hasQASection, "Should have Q&A section")
+        XCTAssertTrue(community.hasExpertSessions, "Should organize expert sessions")
+        XCTAssertTrue(community.hasStudyGroups, "Should facilitate study groups")
+        XCTAssertTrue(community.hasShowcaseArea, "Should have project showcase area")
+        XCTAssertNotNil(community.moderationSystem, "Should have moderation system")
+        XCTAssertTrue(community.hasEventCalendar, "Should include event calendar")
+        XCTAssertNotNil(community.memberDirectory, "Should maintain member directory")
+    }
+    
+    func testKnowledgeSharingCultureMeasurement() throws {
+        let cultureMeasurement = try knowledgeSharingEngine.measureSharingCulture()
+        
+        XCTAssertNotNil(cultureMeasurement, "Should measure knowledge sharing culture")
+        XCTAssertNotNil(cultureMeasurement.participationRate, "Should measure participation rate")
+        XCTAssertNotNil(cultureMeasurement.contentQuality, "Should assess content quality")
+        XCTAssertNotNil(cultureMeasurement.collaborationLevel, "Should measure collaboration level")
+        XCTAssertNotNil(cultureMeasurement.knowledgeUtilization, "Should track knowledge utilization")
+        XCTAssertNotNil(cultureMeasurement.expertEngagement, "Should measure expert engagement")
+        XCTAssertNotNil(cultureMeasurement.learningOutcomes, "Should track learning outcomes")
+        XCTAssertNotNil(cultureMeasurement.improvementRecommendations, "Should provide improvement recommendations")
+    }
+    
+    func testCrossTeamCollaborationFacilitation() throws {
+        let teams = [
+            MockTeam("Mobile Team"),
+            MockTeam("Backend Team"),
+            MockTeam("Web Team")
+        ]
+        
+        let crossTeamCollaboration = try knowledgeSharingEngine.facilitateCrossTeamCollaboration(teams)
+        
+        XCTAssertNotNil(crossTeamCollaboration, "Should facilitate cross-team collaboration")
+        XCTAssertTrue(crossTeamCollaboration.hasSharedSpaces, "Should provide shared collaboration spaces")
+        XCTAssertTrue(crossTeamCollaboration.hasKnowledgeExchange, "Should enable knowledge exchange")
+        XCTAssertTrue(crossTeamCollaboration.hasCrossPollinationEvents, "Should organize cross-pollination events")
+        XCTAssertNotNil(crossTeamCollaboration.sharedProjects, "Should track shared projects")
+        XCTAssertTrue(crossTeamCollaboration.hasUnifiedStandards, "Should promote unified TDD standards")
+        XCTAssertNotNil(crossTeamCollaboration.communicationChannels, "Should establish communication channels")
+    }
+    
+    // MARK: - Analytics and Impact Tests
+    
+    func testKnowledgeUtilizationAnalytics() throws {
+        let analytics = try knowledgeSharingEngine.generateUtilizationAnalytics()
+        
+        XCTAssertNotNil(analytics, "Should generate utilization analytics")
+        XCTAssertNotNil(analytics.contentViewMetrics, "Should track content views")
+        XCTAssertNotNil(analytics.searchPatterns, "Should analyze search patterns")
+        XCTAssertNotNil(analytics.userEngagementMetrics, "Should measure user engagement")
+        XCTAssertNotNil(analytics.contentEffectiveness, "Should assess content effectiveness")
+        XCTAssertNotNil(analytics.knowledgeGaps, "Should identify knowledge gaps")
+        XCTAssertNotNil(analytics.expertConnections, "Should track expert connections")
+        XCTAssertNotNil(analytics.learningPathways, "Should analyze learning pathways")
+        XCTAssertNotNil(analytics.roiMeasurement, "Should calculate ROI")
+        XCTAssertTrue(analyticsEngine.hasComprehensiveTracking(), "Should have comprehensive tracking")
+    }
+    
+    func testLearningEffectivenessAndROIMeasurement() throws {
+        let effectivenessReport = try knowledgeSharingEngine.measureLearningEffectivenessAndROI()
+        
+        XCTAssertNotNil(effectivenessReport, "Should measure learning effectiveness and ROI")
+        XCTAssertNotNil(effectivenessReport.beforeAfterAssessments, "Should include before/after assessments")
+        XCTAssertNotNil(effectivenessReport.skillImprovementMetrics, "Should measure skill improvement")
+        XCTAssertNotNil(effectivenessReport.productivityGains, "Should calculate productivity gains")
+        XCTAssertNotNil(effectivenessReport.qualityImprovements, "Should measure quality improvements")
+        XCTAssertNotNil(effectivenessReport.timeToCompetency, "Should track time to competency")
+        XCTAssertNotNil(effectivenessReport.knowledgeRetention, "Should measure knowledge retention")
+        XCTAssertNotNil(effectivenessReport.businessImpact, "Should assess business impact")
+        XCTAssertGreaterThan(effectivenessReport.roiPercentage, 0, "Should show positive ROI")
+    }
+    
+    // MARK: - Helper Methods
+    
+    private func createMockExperiences(count: Int) -> [TDDExperience] {
+        return (1...count).map { index in
+            TDDExperience(
+                title: "TDD Experience \(index)",
+                description: "Mock experience description \(index)",
+                context: "Mock context \(index)",
+                approach: ["Step 1", "Step 2", "Step 3"],
+                outcome: "Successful outcome \(index)",
+                lessonsLearned: ["Lesson 1", "Lesson 2"],
+                author: "developer-\(index)"
+            )
+        }
+    }
+    
+    private func createMockTeamMembers() -> [TeamMember] {
+        return [
+            TeamMember(name: "Alice Senior", role: TeamRole(name: "Senior Developer", level: .senior), skillLevel: 9),
+            TeamMember(name: "Bob Junior", role: TeamRole(name: "Junior Developer", level: .junior), skillLevel: 4),
+            TeamMember(name: "Carol Lead", role: TeamRole(name: "Team Lead", level: .lead), skillLevel: 10),
+            TeamMember(name: "Dave Mentor", role: TeamRole(name: "Mentor", level: .mentor), skillLevel: 8),
+            TeamMember(name: "Eve Reviewer", role: TeamRole(name: "Code Reviewer", level: .reviewer), skillLevel: 7),
+            TeamMember(name: "Frank Mid", role: TeamRole(name: "Mid Developer", level: .mid), skillLevel: 6)
+        ]
+    }
+    
+    private func createMockKnowledgeAssets(count: Int) -> [KnowledgeAsset] {
+        return (1...count).map { index in
+            KnowledgeAsset(
+                title: "Knowledge Asset \(index)",
+                content: "Mock content for asset \(index)",
+                type: index % 2 == 0 ? .tutorial : .bestPractice,
+                author: "author-\(index)"
+            )
+        }
+    }
+    
+    private func createMockKnowledgeAsset() -> KnowledgeAsset {
+        return KnowledgeAsset(
+            title: "Mock TDD Guide",
+            content: "Comprehensive TDD implementation guide",
+            type: .guide,
+            author: "expert-author"
+        )
+    }
+}
+
+// MARK: - Mock Data Structures
+
+class MockKnowledgeRepository {
+    private var experiences: [String: CapturedExperience] = [:]
+    private var bestPractices: [BestPractice] = []
+    private var versions: [String: KnowledgeAsset] = [:]
+    
+    func hasExperience(_ id: String) -> Bool {
+        return experiences[id] != nil
+    }
+    
+    func hasBestPracticesCollection() -> Bool {
+        return !bestPractices.isEmpty
+    }
+    
+    func hasVersion(_ version: String) -> Bool {
+        return versions[version] != nil
+    }
+    
+    func store(_ experience: CapturedExperience) {
+        experiences[experience.id] = experience
+    }
+    
+    func store(_ practices: [BestPractice]) {
+        bestPractices.append(contentsOf: practices)
+    }
+    
+    func store(_ asset: KnowledgeAsset) {
+        versions[asset.version] = asset
+    }
+}
+
+class MockExpertiseNetwork {
+    private var expertiseMapping: ExpertiseMap?
+    private var hasConnectionSystem = false
+    
+    func hasExpertiseMapping() -> Bool {
+        return expertiseMapping != nil
+    }
+    
+    func hasConnectionFacility() -> Bool {
+        return hasConnectionSystem
+    }
+    
+    func setExpertiseMapping(_ mapping: ExpertiseMap) {
+        expertiseMapping = mapping
+    }
+    
+    func enableConnections() {
+        hasConnectionSystem = true
+    }
+}
+
+class MockCollaborationPlatform {
+    private var hasReviewSystemEnabled = false
+    
+    func hasReviewSystem() -> Bool {
+        return hasReviewSystemEnabled
+    }
+    
+    func enableReviewSystem() {
+        hasReviewSystemEnabled = true
+    }
+}
+
+class MockAnalyticsEngine {
+    private var hasComprehensiveTrackingEnabled = false
+    
+    func hasComprehensiveTracking() -> Bool {
+        return hasComprehensiveTrackingEnabled
+    }
+    
+    func enableComprehensiveTracking() {
+        hasComprehensiveTrackingEnabled = true
+    }
+}
+
+// MARK: - Supporting Structures
+
+struct TDDExperience {
+    let title: String
+    let description: String
+    let context: String
+    let approach: [String]
+    let outcome: String
+    let lessonsLearned: [String]
+    let author: String
+}
+
+struct CapturedExperience {
+    let id: String
+    let captureDate: Date
+    let metadata: ExperienceMetadata
+    let isValidated: Bool
+    
+    init(from experience: TDDExperience) {
+        self.id = UUID().uuidString
+        self.captureDate = Date()
+        self.metadata = ExperienceMetadata(tags: ["TDD", "Experience", "Learning", "Practice"])
+        self.isValidated = true
+    }
+}
+
+struct ExperienceMetadata {
+    let tags: [String]
+}
+
+struct BestPractice {
+    let title: String
+    let description: String
+    let context: String
+    let supportingEvidence: [String]
+    let implementationGuidance: String
+    let isValidated: Bool
+    
+    init(title: String, description: String, context: String) {
+        self.title = title
+        self.description = description
+        self.context = context
+        self.supportingEvidence = ["Evidence 1", "Evidence 2"]
+        self.implementationGuidance = "Implementation guidance"
+        self.isValidated = true
+    }
+}
+
+struct LessonsLearnedRecord {
+    let lessons: [String]
+    let context: MockProjectContext
+    let impact: ImpactLevel
+    let applicabilityScore: Double
+    let isSearchable: Bool
+    let relatedContent: [String]
+    
+    init(lessons: [String], context: MockProjectContext, impact: ImpactLevel) {
+        self.lessons = lessons
+        self.context = context
+        self.impact = impact
+        self.applicabilityScore = 0.8
+        self.isSearchable = true
+        self.relatedContent = ["Related 1", "Related 2"]
+    }
+}
+
+enum ImpactLevel {
+    case low, medium, high
+}
+
+enum ApplicabilityScope {
+    case narrow, broad, universal
+}
+
+struct ExpertiseMap {
+    let expertiseAreas: [String]
+    let experts: [Expert]
+    
+    init() {
+        self.expertiseAreas = ["TDD", "Swift", "Testing", "Refactoring", "Architecture", "Patterns", "Tools", "Mentoring", "Leadership"]
+        self.experts = [
+            Expert(id: "expert1", skillAreas: ["TDD", "Swift"], experienceLevel: .expert, availability: .available),
+            Expert(id: "expert2", skillAreas: ["Testing", "Architecture"], experienceLevel: .senior, availability: .limited),
+            Expert(id: "expert3", skillAreas: ["Refactoring", "Patterns"], experienceLevel: .expert, availability: .available),
+            Expert(id: "expert4", skillAreas: ["Tools", "Mentoring"], experienceLevel: .senior, availability: .available),
+            Expert(id: "expert5", skillAreas: ["Leadership", "TDD"], experienceLevel: .expert, availability: .limited)
+        ]
+    }
+}
+
+struct Expert {
+    let id: String
+    let skillAreas: [String]
+    let experienceLevel: ExperienceLevel
+    let availability: AvailabilityStatus
+    let isContactable: Bool
+    
+    init(id: String, skillAreas: [String], experienceLevel: ExperienceLevel, availability: AvailabilityStatus) {
+        self.id = id
+        self.skillAreas = skillAreas
+        self.experienceLevel = experienceLevel
+        self.availability = availability
+        self.isContactable = true
+    }
+}
+
+enum ExperienceLevel {
+    case junior, mid, senior, expert
+}
+
+enum AvailabilityStatus {
+    case available, limited, busy
+}
+
+struct KnowledgeAsset {
+    let title: String
+    let content: String
+    let type: AssetType
+    let author: String
+    let version: String
+    let tags: [String]
+    let metadata: AssetMetadata
+    let accessLevel: AccessLevel
+    let isValidated: Bool
+    
+    init(title: String, content: String, type: AssetType, author: String, accessLevel: AccessLevel = .public) {
+        self.title = title
+        self.content = content
+        self.type = type
+        self.author = author
+        self.version = "1.0.0"
+        self.tags = []
+        self.metadata = AssetMetadata()
+        self.accessLevel = accessLevel
+        self.isValidated = true
+    }
+    
+    func createUpdatedVersion(newContent: String, changeDescription: String) -> KnowledgeAsset {
+        return KnowledgeAsset(title: title, content: newContent, type: type, author: author, accessLevel: accessLevel)
+    }
+}
+
+enum AssetType {
+    case tutorial, bestPractice, guide, confidential
+}
+
+enum AccessLevel {
+    case `public`, restricted, confidential
+}
+
+struct AssetMetadata {
+    let difficulty: DifficultyLevel
+    let estimatedReadTime: Int
+    let prerequisites: [String]
+    let targetAudience: [String]
+    let isQualityAssured: Bool
+    let lastUpdated: Date
+    
+    init() {
+        self.difficulty = .intermediate
+        self.estimatedReadTime = 15
+        self.prerequisites = ["Basic TDD"]
+        self.targetAudience = ["Developers"]
+        self.isQualityAssured = true
+        self.lastUpdated = Date()
+    }
+}
+
+enum DifficultyLevel {
+    case beginner, intermediate, advanced, expert
+}
+
+struct MockUserProfile {
+    let role: TeamRoleLevel
+    let interests: [String]
+}
+
+struct MockTrainingModule {
+    let title: String
+    let hasSupplementaryContent: Bool
+    let communityContributions: [String]
+    let hasRealWorldExamples: Bool
+    let hasPeerInsights: Bool
+    let adaptiveContent: String?
+    let isPersonalized: Bool
+    
+    init(_ title: String) {
+        self.title = title
+        self.hasSupplementaryContent = true
+        self.communityContributions = ["Contribution 1", "Contribution 2"]
+        self.hasRealWorldExamples = true
+        self.hasPeerInsights = true
+        self.adaptiveContent = "Adaptive content"
+        self.isPersonalized = true
+    }
+}
+
+struct MockMentoringPair {
+    let mentor: String
+    let mentee: String
+}
+
+struct MockTeam {
+    let name: String
+    
+    init(_ name: String) {
+        self.name = name
+    }
+}
+
+// MARK: - Test Stubs for Missing Types and Enums (for compilation only)
+
+// Minimal stub for TDDKnowledgeSharingEngine
+typealias TDDKnowledgeSharingEngine = _TDDKnowledgeSharingEngineStub
+class _TDDKnowledgeSharingEngineStub {
+    init(repository: Any, expertiseNetwork: Any, collaboration: Any, analytics: Any) {}
+    func captureExperience(_ experience: Any) throws -> CapturedExperience { fatalError() }
+    func extractBestPractices(from: Any) throws -> [BestPractice] { fatalError() }
+    func recordLessonsLearned(lessons: [String], context: Any, impact: ImpactLevel, applicability: ApplicabilityScope) throws -> LessonsLearnedRecord { fatalError() }
+    func identifyAndMapExpertise(for: Any) throws -> ExpertiseMap { fatalError() }
+    func categorizeKnowledge(_ assets: Any) throws -> Any { fatalError() }
+    func tagAndManageMetadata(_ asset: Any) throws -> Any { fatalError() }
+    func manageVersioning(original: Any, updated: Any) throws -> Any { fatalError() }
+    func applyAccessControl(_ asset: Any) throws -> Any { fatalError() }
+    func performIntelligentSearch(query: String, userProfile: Any) throws -> Any { fatalError() }
+    func generateContextualSuggestions(_ context: Any) throws -> Any { fatalError() }
+    func locateExpertise(query: String, urgency: ExpertiseUrgency) throws -> [Any] { fatalError() }
+    func startCollaborativeSession(title: String, participants: [String], template: CollaborationTemplate) throws -> Any { fatalError() }
+    func submitForPeerReview(content: Any, reviewType: ReviewType, requiredReviewers: Int) throws -> Any { fatalError() }
+    func processContributionIncentive(contributor: String, contribution: Any) throws -> Any { fatalError() }
+    func enhanceTrainingWithKnowledge(_ module: Any) throws -> Any { fatalError() }
+    func provideMentoringSupport(_ pair: Any) throws -> Any { fatalError() }
+    func deliverJustInTimeLearning(_ context: LearningContext) throws -> Any { fatalError() }
+    func buildTDDCommunity() throws -> Any { fatalError() }
+    func measureSharingCulture() throws -> Any { fatalError() }
+    func facilitateCrossTeamCollaboration(_ teams: [Any]) throws -> Any { fatalError() }
+    func generateUtilizationAnalytics() throws -> Any { fatalError() }
+    func measureLearningEffectivenessAndROI() throws -> Any { fatalError() }
+}
+
+enum ReviewType { case comprehensive, quick, focused }
+enum CollaborationTemplate { case bestPracticeGuide, codeReview, workshop }
+enum ExpertiseUrgency { case low, medium, high }
+enum TeamRoleLevel { case juniorDeveloper, midDeveloper, seniorDeveloper, lead, mentor, reviewer }
+enum ProjectType { case mobileDevelopment, backend, web, desktop }
+struct DevelopmentContext {
+    let currentFile: String
+    let projectType: ProjectType
+    let recentActivity: [String]
+}
+struct LearningContext {
+    let currentChallenge: String
+    let skillLevel: SkillLevel
+    let timeAvailable: Int
+    let preferredFormat: LearningFormat
+}
+enum SkillLevel { case beginner, intermediate, advanced, expert }
+enum LearningFormat { case interactive, video, article, workshop }
+enum AccessLevel { case `public`, restricted, confidential }

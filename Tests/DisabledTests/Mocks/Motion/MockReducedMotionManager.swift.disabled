@@ -1,0 +1,165 @@
+import Foundation
+import SwiftUI
+import XCTest
+@testable import SiriMacApp
+
+/// Mock implementation of ReducedMotionManaging protocol for testing
+class MockReducedMotionManager: ReducedMotionManaging {
+    
+    // MARK: - Properties
+    var shouldFail = false
+    var errorHandled = false
+    var detectionCalled = false
+    var alternativeRequested = false
+    var animationApplied = false
+    var preferenceRespected = false
+    
+    // MARK: - Reduced Motion State
+    var isReducedMotionEnabled: Bool = false
+    
+    // MARK: - Mock Data
+    var detectedReducedMotion = false
+    var requestedAnimations: [Animation] = []
+    var appliedAnimations: [Animation] = []
+    var respectedViews: [any Sendable] = []
+    var alternativeAnimations: [Animation] = []
+    var lastRequestedAnimation: Animation?
+    var lastAppliedView: (any Sendable)?
+    var lastAppliedAnimation: Animation?
+    var lastRespectedView: (any Sendable)?
+    
+    // MARK: - Protocol Implementation
+    
+    @MainActor
+    func detectReducedMotion() async -> Bool {
+        if shouldFail {
+            errorHandled = true
+            return false
+        }
+        detectionCalled = true
+        // Use isReducedMotionEnabled for test expectations
+        return isReducedMotionEnabled
+    }
+    
+    @MainActor
+    func getAlternative(for animation: Animation) async -> Animation? {
+        alternativeRequested = true
+        lastRequestedAnimation = animation
+        return alternativeAnimations.first
+    }
+    
+    @MainActor
+    func getAnimationAlternative(_ animation: Animation) async -> Animation {
+        alternativeRequested = true
+        lastRequestedAnimation = animation
+        return alternativeAnimations.first ?? animation
+    }
+    
+    @MainActor
+    func applyAnimation(_ animation: Animation, to view: any Sendable) async -> Bool {
+        if shouldFail {
+            errorHandled = true
+            return false
+        }
+        animationApplied = true
+        appliedAnimations.append(animation)
+        return true
+    }
+    
+    @MainActor
+    func respectPreference(for view: any Sendable) async -> Bool {
+        if shouldFail {
+            errorHandled = true
+            return false
+        }
+        preferenceRespected = true
+        respectedViews.append(view)
+        return true
+    }
+    
+    @MainActor
+    func validateCompliance(for view: any Sendable) async -> Bool {
+        if shouldFail {
+            errorHandled = true
+            return false
+        }
+        return true
+    }
+    
+    // MARK: - Helper Methods for Tests
+    func enableReducedMotion() {
+        isReducedMotionEnabled = true
+        detectedReducedMotion = true
+    }
+    
+    func disableReducedMotion() {
+        isReducedMotionEnabled = false
+        detectedReducedMotion = false
+    }
+    
+    func createTestAnimation() -> Animation {
+        // Return a standard test animation
+        return Animation.easeInOut(duration: 0.5)
+    }
+    
+    func createReducedMotionAnimation() -> Animation {
+        // Return a reduced motion (faster/shorter) animation
+        return Animation.easeInOut(duration: 0.1)
+    }
+    
+    // MARK: - Reset Method
+    func reset() {
+        shouldFail = false
+        errorHandled = false
+        detectionCalled = false
+        alternativeRequested = false
+        animationApplied = false
+        preferenceRespected = false
+        detectedReducedMotion = false
+        isReducedMotionEnabled = false
+        requestedAnimations.removeAll()
+        appliedAnimations.removeAll()
+        respectedViews.removeAll()
+        alternativeAnimations.removeAll()
+    }
+}
+
+// MARK: - Test Extensions
+
+extension MockReducedMotionManager {
+    
+    /// Verify that reduced motion detection was called
+    var wasDetectionCalled: Bool {
+        return detectionCalled
+    }
+    
+    /// Verify that alternative was requested
+    var wasAlternativeRequested: Bool {
+        return alternativeRequested
+    }
+    
+    /// Verify that animation was applied
+    var wasAnimationApplied: Bool {
+        return animationApplied
+    }
+    
+    /// Verify that preference was respected
+    var wasPreferenceRespected: Bool {
+        return preferenceRespected
+    }
+    
+    /// Get the number of requested animations
+    var requestedAnimationsCount: Int {
+        return requestedAnimations.count
+    }
+    
+    /// Get the number of applied animations
+    var appliedAnimationsCount: Int {
+        return appliedAnimations.count
+    }
+    
+    /// Get the number of respected views
+    var respectedViewsCount: Int {
+        return respectedViews.count
+    }
+} 

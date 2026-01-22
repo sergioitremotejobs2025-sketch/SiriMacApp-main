@@ -1,0 +1,461 @@
+import XCTest
+@testable import SiriMacApp
+
+@MainActor
+final class TDDTroubleshootingGuideTests: XCTestCase {
+    
+    var troubleshootingManager: TDDTroubleshootingGuideManager!
+    
+    override func setUp() {
+        super.setUp()
+        troubleshootingManager = TDDTroubleshootingGuideManager()
+    }
+    
+    override func tearDown() {
+        troubleshootingManager = nil
+        super.tearDown()
+    }
+    
+    // MARK: - Troubleshooting Guide Generation Tests
+    
+    func testTroubleshootingGuideGeneration() throws {
+        // Test basic troubleshooting guide generation for different TDD problems
+        let problemCode = """
+        func calculate() -> Int {
+            return 42
+        }
+        // No tests found
+        """
+        
+        let guide = try troubleshootingManager.generateTroubleshootingGuide(for: problemCode, problemType: .missingTests)
+        
+        XCTAssertNotNil(guide, "Troubleshooting guide should be generated for valid problem")
+        XCTAssertFalse(guide.problems.isEmpty, "Guide should contain identified problems")
+        XCTAssertFalse(guide.solutions.isEmpty, "Guide should contain solution recommendations")
+        XCTAssertNotNil(guide.metadata, "Guide should have metadata")
+        XCTAssertGreaterThan(guide.solutions.count, 0, "Should provide at least one solution")
+    }
+    
+    func testScenarioBasedGuides() throws {
+        // Test context-specific troubleshooting guides for various scenarios
+        let scenarios = [
+            TroubleshootingScenario(
+                code: "func test() { XCTAssertTrue(false) }",
+                problemType: .failingTest,
+                context: .unitTesting
+            ),
+            TroubleshootingScenario(
+                code: "func calculate() -> Int { return 0 }; func testCalculate() { XCTAssertEqual(calculate(), 42) }",
+                problemType: .greenPhaseViolation,
+                context: .tddCycle
+            )
+        ]
+        
+        for scenario in scenarios {
+            let guide = try troubleshootingManager.generateScenarioGuide(for: scenario)
+            
+            XCTAssertNotNil(guide, "Should generate guide for scenario \(scenario.problemType)")
+            XCTAssertEqual(guide.context, scenario.context, "Guide should match scenario context")
+            XCTAssertTrue(guide.isContextSpecific, "Guide should be context-specific")
+            XCTAssertGreaterThan(guide.stepByStepInstructions.count, 0, "Should provide step-by-step instructions")
+        }
+    }
+    
+    func testGuideVersioning() throws {
+        // Test guide versioning and update management with backward compatibility
+        let guide = try troubleshootingManager.generateTroubleshootingGuide(for: "test code", problemType: .missingTests)
+        let currentVersion = troubleshootingManager.getCurrentGuideVersion()
+        
+        XCTAssertNotNil(currentVersion, "Should have current guide version")
+        XCTAssertEqual(guide.version, currentVersion, "Generated guide should use current version")
+        
+        // Test version compatibility
+        let isCompatible = troubleshootingManager.isVersionCompatible(guide.version, with: currentVersion)
+        XCTAssertTrue(isCompatible, "Current version should be compatible with itself")
+        
+        // Test version upgrade path
+        let upgradeInfo = troubleshootingManager.getUpgradeInfo(from: "1.0.0", to: currentVersion)
+        XCTAssertNotNil(upgradeInfo, "Should provide upgrade information")
+    }
+    
+    // MARK: - Diagnostic Algorithm Tests
+    
+    func testProblemDetection() throws {
+        // Test automated detection of TDD implementation issues in code
+        let problematicCode = """
+        class Calculator {
+            func add(a: Int, b: Int) -> Int {
+                return a + b
+            }
+            
+            func multiply(a: Int, b: Int) -> Int {
+                return a * b
+            }
+        }
+        // Implementation exists but no tests found
+        """
+        
+        let detectedProblems = try troubleshootingManager.detectProblems(in: problematicCode)
+        
+        XCTAssertFalse(detectedProblems.isEmpty, "Should detect problems in problematic code")
+        XCTAssertTrue(detectedProblems.contains { $0.type == .missingTests }, "Should detect missing tests")
+        XCTAssertTrue(detectedProblems.contains { $0.type == .implementationBeforeTests }, "Should detect implementation-first anti-pattern")
+        
+        for problem in detectedProblems {
+            XCTAssertNotNil(problem.description, "Each problem should have description")
+            XCTAssertNotNil(problem.severity, "Each problem should have severity level")
+            XCTAssertGreaterThan(problem.confidence, 0.0, "Problem detection should have confidence score")
+        }
+    }
+    
+    func testRootCauseAnalysis() throws {
+        // Test deep analysis of underlying TDD problems and failure patterns
+        let complexProblem = TroubleshootingProblem(
+            type: .failingTest,
+            description: "Test fails intermittently",
+            code: "func testAsyncOperation() { expectation(...); waitForExpectations(timeout: 0.1) }",
+            context: .asyncTesting
+        )
+        
+        let rootCauses = try troubleshootingManager.analyzeRootCauses(for: complexProblem)
+        
+        XCTAssertFalse(rootCauses.isEmpty, "Should identify root causes")
+        XCTAssertTrue(rootCauses.contains { $0.category == .timingIssues }, "Should identify timing issues")
+        XCTAssertTrue(rootCauses.contains { $0.category == .asyncPatterns }, "Should identify async pattern issues")
+        
+        for rootCause in rootCauses {
+            XCTAssertNotNil(rootCause.explanation, "Root cause should have explanation")
+            XCTAssertGreaterThan(rootCause.likelihood, 0.0, "Root cause should have likelihood score")
+            XCTAssertFalse(rootCause.relatedPatterns.isEmpty, "Should identify related patterns")
+        }
+    }
+    
+    func testDiagnosticAccuracy() throws {
+        // Test validation of diagnostic algorithm accuracy with known problem sets
+        let knownProblems = [
+            ("func test() { }", .incompleteTest),
+            ("func calculate() -> Int { return 42 }; func testCalculate() { XCTAssertEqual(calculate(), 0) }", .wrongExpectation),
+            ("func testSomething() { XCTAssertTrue(true) }", .meaninglessTest)
+        ]
+        
+        for (code, expectedProblem) in knownProblems {
+            let detectedProblems = try troubleshootingManager.detectProblems(in: code)
+            
+            XCTAssertTrue(detectedProblems.contains { $0.type == expectedProblem }, 
+                         "Should detect \(expectedProblem) in code: \(code)")
+        }
+        
+        // Test diagnostic accuracy metrics
+        let accuracy = troubleshootingManager.getDiagnosticAccuracy()
+        XCTAssertGreaterThan(accuracy.truePositiveRate, 0.85, "True positive rate should be > 85%")
+        XCTAssertLessThan(accuracy.falsePositiveRate, 0.15, "False positive rate should be < 15%")
+        XCTAssertGreaterThan(accuracy.precision, 0.80, "Precision should be > 80%")
+        XCTAssertGreaterThan(accuracy.recall, 0.80, "Recall should be > 80%")
+    }
+    
+    // MARK: - Solution Recommendation Tests
+    
+    func testSolutionGeneration() throws {
+        // Test generation of targeted solution recommendations based on problem analysis
+        let problem = TroubleshootingProblem(
+            type: .missingTests,
+            description: "No tests found for Calculator class",
+            code: "class Calculator { func add(a: Int, b: Int) -> Int { return a + b } }",
+            context: .unitTesting
+        )
+        
+        let solutions = try troubleshootingManager.generateSolutions(for: problem)
+        
+        XCTAssertFalse(solutions.isEmpty, "Should generate solutions for identified problem")
+        XCTAssertTrue(solutions.contains { $0.type == .createUnitTests }, "Should suggest creating unit tests")
+        XCTAssertTrue(solutions.contains { $0.type == .followTDDCycle }, "Should suggest following TDD cycle")
+        
+        for solution in solutions {
+            XCTAssertNotNil(solution.title, "Solution should have title")
+            XCTAssertNotNil(solution.description, "Solution should have description")
+            XCTAssertFalse(solution.steps.isEmpty, "Solution should have implementation steps")
+            XCTAssertGreaterThan(solution.estimatedEffort, 0, "Solution should have effort estimate")
+        }
+    }
+    
+    func testSolutionPrioritization() throws {
+        // Test prioritization of solutions by impact, effort, and success probability
+        let problem = TroubleshootingProblem(
+            type: .failingTest,
+            description: "Multiple test failures",
+            code: "func testMultipleScenarios() { /* complex test */ }",
+            context: .integrationTesting
+        )
+        
+        let solutions = try troubleshootingManager.generateSolutions(for: problem)
+        let prioritizedSolutions = troubleshootingManager.prioritizeSolutions(solutions, for: problem)
+        
+        XCTAssertFalse(prioritizedSolutions.isEmpty, "Should prioritize solutions")
+        XCTAssertEqual(prioritizedSolutions.count, solutions.count, "Should maintain all solutions")
+        
+        // Verify prioritization logic
+        for i in 0..<(prioritizedSolutions.count - 1) {
+            let current = prioritizedSolutions[i]
+            let next = prioritizedSolutions[i + 1]
+            
+            let currentScore = current.impact * current.successProbability / current.effort
+            let nextScore = next.impact * next.successProbability / next.effort
+            
+            XCTAssertGreaterThanOrEqual(currentScore, nextScore, "Solutions should be prioritized by score")
+        }
+        
+        // Test prioritization metadata
+        let topSolution = prioritizedSolutions.first!
+        XCTAssertNotNil(topSolution.priorityReason, "Top solution should have priority reason")
+        XCTAssertGreaterThan(topSolution.impact, 0.0, "Should have positive impact score")
+        XCTAssertGreaterThan(topSolution.successProbability, 0.0, "Should have success probability")
+    }
+    
+    func testStepByStepGuidance() throws {
+        // Test detailed step-by-step solution guidance with verification checkpoints
+        let solution = TroubleshootingSolution(
+            type: .createUnitTests,
+            title: "Create Unit Tests",
+            description: "Add comprehensive unit tests for Calculator class",
+            priority: .high
+        )
+        
+        let guidance = try troubleshootingManager.generateStepByStepGuidance(for: solution)
+        
+        XCTAssertFalse(guidance.steps.isEmpty, "Should provide step-by-step guidance")
+        XCTAssertGreaterThan(guidance.steps.count, 3, "Should have multiple detailed steps")
+        
+        for (index, step) in guidance.steps.enumerated() {
+            XCTAssertNotNil(step.instruction, "Step should have instruction")
+            XCTAssertNotNil(step.verification, "Step should have verification checkpoint")
+            XCTAssertEqual(step.order, index + 1, "Steps should be properly ordered")
+            
+            if step.hasCodeExample {
+                XCTAssertNotNil(step.codeExample, "Step with code should have example")
+                XCTAssertNotNil(step.expectedOutcome, "Code step should have expected outcome")
+            }
+        }
+        
+        // Test guidance completeness
+        XCTAssertNotNil(guidance.prerequisites, "Guidance should list prerequisites")
+        XCTAssertNotNil(guidance.estimatedTime, "Guidance should have time estimate")
+        XCTAssertNotNil(guidance.successCriteria, "Guidance should define success criteria")
+    }
+    
+    // MARK: - Problem Pattern Recognition Tests
+    
+    func testCommonTDDProblems() throws {
+        // Test recognition of common TDD implementation issues and anti-patterns
+        let commonProblems = [
+            "func calculate() -> Int { return 42 }",  // Implementation without tests
+            "func test() { }",  // Empty test
+            "func testEverything() { /* tests multiple things */ }",  // Unfocused test
+            "func testCalculate() { XCTAssertTrue(true) }"  // Meaningless assertion
+        ]
+        
+        for problemCode in commonProblems {
+            let recognizedPatterns = try troubleshootingManager.recognizeCommonPatterns(in: problemCode)
+            
+            XCTAssertFalse(recognizedPatterns.isEmpty, "Should recognize patterns in: \(problemCode)")
+            
+            for pattern in recognizedPatterns {
+                XCTAssertNotNil(pattern.name, "Pattern should have name")
+                XCTAssertNotNil(pattern.description, "Pattern should have description")
+                XCTAssertGreaterThan(pattern.confidence, 0.5, "Pattern recognition should have reasonable confidence")
+                XCTAssertFalse(pattern.relatedProblems.isEmpty, "Pattern should identify related problems")
+            }
+        }
+        
+        // Test pattern frequency tracking
+        let patternStats = troubleshootingManager.getPatternStatistics()
+        XCTAssertNotNil(patternStats, "Should track pattern statistics")
+        XCTAssertGreaterThan(patternStats.totalPatternsRecognized, 0, "Should have pattern recognition data")
+    }
+    
+    func testAntiPatternDetection() throws {
+        // Test detection of TDD anti-patterns and code smell violations
+        let antiPatternCode = """
+        // Anti-pattern: Implementation first, then tests
+        class OrderProcessor {
+            func processOrder() -> Bool {
+                // Complex implementation
+                return true
+            }
+        }
+        
+        // Tests added afterwards
+        func testProcessOrder() {
+            let processor = OrderProcessor()
+            XCTAssertTrue(processor.processOrder())
+        }
+        """
+        
+        let antiPatterns = try troubleshootingManager.detectAntiPatterns(in: antiPatternCode)
+        
+        XCTAssertFalse(antiPatterns.isEmpty, "Should detect anti-patterns")
+        XCTAssertTrue(antiPatterns.contains { $0.type == .implementationBeforeTests }, "Should detect implementation-first anti-pattern")
+        XCTAssertTrue(antiPatterns.contains { $0.type == .complexImplementation }, "Should detect overly complex implementation")
+        
+        for antiPattern in antiPatterns {
+            XCTAssertNotNil(antiPattern.explanation, "Anti-pattern should have explanation")
+            XCTAssertNotNil(antiPattern.refactoringAdvice, "Anti-pattern should have refactoring advice")
+            XCTAssertGreaterThan(antiPattern.severity, 0.0, "Anti-pattern should have severity score")
+            XCTAssertFalse(antiPattern.alternatives.isEmpty, "Should suggest alternatives")
+        }
+    }
+    
+    func testPatternLearning() throws {
+        // Test machine learning-based pattern recognition improvement over time
+        let learningData = [
+            PatternLearningData(code: "example1", actualPattern: .missingTests, confidence: 0.9),
+            PatternLearningData(code: "example2", actualPattern: .meaninglessTest, confidence: 0.8),
+            PatternLearningData(code: "example3", actualPattern: .complexImplementation, confidence: 0.7)
+        ]
+        
+        try troubleshootingManager.updatePatternLearning(with: learningData)
+        
+        let learningStats = troubleshootingManager.getPatternLearningStatistics()
+        XCTAssertNotNil(learningStats, "Should track learning statistics")
+        XCTAssertGreaterThan(learningStats.trainingDataPoints, 0, "Should accumulate training data")
+        XCTAssertGreaterThan(learningStats.modelAccuracy, 0.0, "Should track model accuracy")
+        
+        // Test pattern recognition improvement
+        let newCode = "func newExample() { return 42 }"
+        let patterns = try troubleshootingManager.recognizeCommonPatterns(in: newCode)
+        
+        XCTAssertFalse(patterns.isEmpty, "Learning should improve pattern recognition")
+        XCTAssertTrue(patterns.allSatisfy { $0.confidence > 0.6 }, "Learning should improve confidence scores")
+    }
+    
+    // MARK: - Integration & Context Tests
+    
+    func testWorkflowIntegration() throws {
+        // Test integration with existing TDD workflow guides and training materials
+        let problem = TroubleshootingProblem(
+            type: .redPhaseViolation,
+            description: "Test doesn't fail first",
+            code: "func testCalculate() { XCTAssertEqual(calculate(), 42) }",
+            context: .tddCycle
+        )
+        
+        let workflowIntegration = try troubleshootingManager.integrateWithWorkflows(for: problem)
+        
+        XCTAssertTrue(workflowIntegration.hasWorkflowReferences, "Should reference workflow guides")
+        XCTAssertFalse(workflowIntegration.relatedWorkflows.isEmpty, "Should link to related workflows")
+        XCTAssertNotNil(workflowIntegration.contextualGuidance, "Should provide contextual guidance")
+        
+        // Test cross-referencing with training materials
+        XCTAssertFalse(workflowIntegration.trainingReferences.isEmpty, "Should reference training materials")
+        XCTAssertFalse(workflowIntegration.bestPracticeLinks.isEmpty, "Should link to best practices")
+        
+        // Test workflow-specific solutions
+        let workflowSolutions = workflowIntegration.contextualSolutions
+        XCTAssertFalse(workflowSolutions.isEmpty, "Should provide workflow-specific solutions")
+        XCTAssertTrue(workflowSolutions.allSatisfy { $0.isWorkflowAligned }, "Solutions should align with workflows")
+    }
+    
+    func testContextualDiagnostics() throws {
+        // Test context-aware diagnostics based on codebase characteristics
+        let contexts = [
+            CodebaseContext(type: .legacy, characteristics: ["large codebase", "low test coverage"]),
+            CodebaseContext(type: .greenfield, characteristics: ["new project", "TDD focused"]),
+            CodebaseContext(type: .microservice, characteristics: ["distributed", "API focused"])
+        ]
+        
+        for context in contexts {
+            let diagnostics = try troubleshootingManager.performContextualDiagnostics(
+                code: "func process() { return result }",
+                context: context
+            )
+            
+            XCTAssertNotNil(diagnostics, "Should perform contextual diagnostics")
+            XCTAssertEqual(diagnostics.context, context.type, "Diagnostics should match context")
+            XCTAssertTrue(diagnostics.isContextSpecific, "Diagnostics should be context-specific")
+            
+            // Verify context-specific recommendations
+            XCTAssertFalse(diagnostics.contextualRecommendations.isEmpty, "Should provide contextual recommendations")
+            XCTAssertTrue(diagnostics.considersConstraints, "Should consider context constraints")
+        }
+    }
+    
+    // MARK: - Performance & Scalability Tests
+    
+    func testDiagnosticPerformance() throws {
+        // Test performance with large codebases and complex problem scenarios
+        let largeCodebase = String(repeating: "func method\(UUID().uuidString.prefix(5))() { return 42 }\n", count: 1000)
+        
+        let startTime = Date()
+        let problems = try troubleshootingManager.detectProblems(in: largeCodebase)
+        let analysisTime = Date().timeIntervalSince(startTime)
+        
+        XCTAssertNotNil(problems, "Should handle large codebase analysis")
+        XCTAssertLessThan(analysisTime, 2.0, "Large codebase analysis should complete within 2 seconds")
+        XCTAssertGreaterThan(problems.count, 0, "Should detect problems in large codebase")
+        
+        // Test performance with complex nested scenarios
+        let complexCode = """
+        class ComplexClass {
+            func method1() -> String { return method2() + method3() }
+            func method2() -> String { return "complex" }
+            func method3() -> String { return "logic" }
+        }
+        """
+        
+        let complexStartTime = Date()
+        let complexProblems = try troubleshootingManager.detectProblems(in: complexCode)
+        let complexAnalysisTime = Date().timeIntervalSince(complexStartTime)
+        
+        XCTAssertLessThan(complexAnalysisTime, 0.5, "Complex analysis should be under 500ms")
+        XCTAssertNotNil(complexProblems, "Should handle complex code analysis")
+    }
+    
+    func testRealTimeTroubleshooting() throws {
+        // Test real-time troubleshooting during development with <500ms response
+        let realTimeCode = "func quickTest() { XCTAssertTrue(false) }"
+        
+        let startTime = Date()
+        let realTimeResult = try troubleshootingManager.performRealTimeTroubleshooting(code: realTimeCode)
+        let responseTime = Date().timeIntervalSince(startTime)
+        
+        XCTAssertNotNil(realTimeResult, "Real-time troubleshooting should provide results")
+        XCTAssertLessThan(responseTime, 0.5, "Real-time response should be under 500ms")
+        XCTAssertLessThan(realTimeResult.responseTime, 0.5, "Recorded response time should be under 500ms")
+        
+        XCTAssertFalse(realTimeResult.quickFixes.isEmpty, "Should provide quick fixes")
+        XCTAssertNotNil(realTimeResult.immediateGuidance, "Should provide immediate guidance")
+        XCTAssertTrue(realTimeResult.isRealTimeCapable, "Should be real-time capable")
+        
+        // Test real-time caching
+        let cachedStartTime = Date()
+        let cachedResult = try troubleshootingManager.performRealTimeTroubleshooting(code: realTimeCode)
+        let cachedResponseTime = Date().timeIntervalSince(cachedStartTime)
+        
+        XCTAssertLessThan(cachedResponseTime, 0.1, "Cached response should be under 100ms")
+        XCTAssertEqual(realTimeResult.problems.count, cachedResult.problems.count, "Cached result should match original")
+    }
+    
+    // MARK: - Error Handling Tests
+    
+    func testInvalidCodeHandling() throws {
+        // Test handling of invalid or malformed code
+        let invalidCode = "this is not valid swift code { func incomplete"
+        
+        XCTAssertThrowsError(try troubleshootingManager.generateTroubleshootingGuide(for: invalidCode, problemType: .missingTests)) { error in
+            XCTAssertTrue(error is TroubleshootingError, "Should throw TroubleshootingError")
+            XCTAssertEqual(error as? TroubleshootingError, .invalidCodeInput, "Should be invalid code input error")
+        }
+    }
+    
+    func testUnknownProblemHandling() throws {
+        // Test handling of unknown or unrecognized problems
+        let unknownProblemCode = "func mysteriousFunction() { /* unknown pattern */ }"
+        
+        let result = try troubleshootingManager.handleUnknownProblem(code: unknownProblemCode)
+        
+        XCTAssertNotNil(result, "Should handle unknown problems gracefully")
+        XCTAssertEqual(result.problemType, .unknown, "Should classify as unknown problem")
+        XCTAssertFalse(result.fallbackSolutions.isEmpty, "Should provide fallback solutions")
+        XCTAssertNotNil(result.learningOpportunity, "Should identify learning opportunity")
+        XCTAssertTrue(result.requiresHumanReview, "Should flag for human review")
+    }
+}

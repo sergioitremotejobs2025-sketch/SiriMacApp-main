@@ -1,0 +1,263 @@
+import XCTest
+@testable import SiriMacApp
+
+// Task 5.6.3: TDD Workflow Documentation Tests
+// This file contains tests to validate TDD workflow documentation quality and completeness.
+// All tests are expected to fail initially (Red phase).
+
+final class TDDWorkflowDocumentationTests: XCTestCase {
+    
+    // MARK: - Test Infrastructure
+    var workflowDocumentationValidator: TDDWorkflowDocumentationValidator!
+    
+    override func setUp() async throws {
+        try await super.setUp()
+        workflowDocumentationValidator = TDDWorkflowDocumentationValidator()
+    }
+    
+    override func tearDown() async throws {
+        workflowDocumentationValidator = nil
+        try await super.tearDown()
+    }
+    
+    // MARK: - Red Phase Tests
+    
+    func testAllTDDPhasesDocumented() async throws {
+        let missingPhases = await workflowDocumentationValidator.getMissingTDDPhases()
+        XCTAssertTrue(missingPhases.isEmpty, "All TDD phases (Red, Green, Refactor) should be documented.")
+    }
+    
+    func testSetupInstructionsAreComplete() async throws {
+        let missingSteps = await workflowDocumentationValidator.getMissingSetupSteps()
+        XCTAssertTrue(missingSteps.isEmpty, "All setup steps should be documented.")
+    }
+    
+    func testConfigurationDocsArePresent() async throws {
+        let missingConfig = await workflowDocumentationValidator.getMissingConfigurationDocs()
+        XCTAssertTrue(missingConfig.isEmpty, "All configuration docs should be present.")
+    }
+    
+    func testTroubleshootingGuidesExist() async throws {
+        let missingGuides = await workflowDocumentationValidator.getMissingTroubleshootingGuides()
+        XCTAssertTrue(missingGuides.isEmpty, "Troubleshooting guides for common issues should exist.")
+    }
+    
+    func testCIIntegrationDocsAreComplete() async throws {
+        let missingCI = await workflowDocumentationValidator.getMissingCIDocs()
+        XCTAssertTrue(missingCI.isEmpty, "CI/CD integration documentation should be complete.")
+    }
+    
+    func testDocumentationIsAccessible() async throws {
+        let accessibilityIssues = await workflowDocumentationValidator.getAccessibilityIssues()
+        XCTAssertTrue(accessibilityIssues.isEmpty, "Documentation should be accessible and well-structured.")
+    }
+    
+    func testExamplesAndSnippetsArePresent() async throws {
+        let missingExamples = await workflowDocumentationValidator.getMissingExamplesAndSnippets()
+        XCTAssertTrue(missingExamples.isEmpty, "Documentation should include examples and code snippets.")
+    }
+    
+    func testEdgeCasesAndErrorsAreDocumented() async throws {
+        let missingEdgeCases = await workflowDocumentationValidator.getMissingEdgeCaseDocs()
+        XCTAssertTrue(missingEdgeCases.isEmpty, "Documentation should cover edge cases and error scenarios.")
+    }
+    
+    func testDocumentationQualityScore() async throws {
+        let qualityScore = await workflowDocumentationValidator.getDocumentationQualityScore()
+        XCTAssertGreaterThanOrEqual(qualityScore, 0.9, "Documentation quality score should be at least 0.9.")
+    }
+    
+    // MARK: - Documentation Completeness Tests
+    
+    func testConfigurationDocumentationAvailable() async throws {
+        // Given: TDD workflow documentation
+        
+        // When: Validating configuration documentation
+        let missingConfigDocs = await workflowDocumentationValidator.getMissingConfigurationDocs()
+        
+        // Then: Configuration documentation should be complete
+        XCTAssertTrue(missingConfigDocs.isEmpty, "All configuration options should be documented")
+    }
+    
+    func testTroubleshootingGuidesComprehensive() async throws {
+        // Given: TDD workflow documentation
+        
+        // When: Checking troubleshooting guides
+        let missingTroubleshooting = await workflowDocumentationValidator.getMissingTroubleshootingGuides()
+        
+        // Then: Troubleshooting guides should be comprehensive
+        XCTAssertTrue(missingTroubleshooting.isEmpty, "All common issues should have troubleshooting guides")
+    }
+    
+    // MARK: - Documentation Quality Tests
+    
+    func testDocumentationLanguageClear() async throws {
+        // Given: TDD workflow documentation
+        
+        // When: Analyzing documentation language
+        let unclearSections = await workflowDocumentationValidator.getUnclearDocumentationSections()
+        
+        // Then: Documentation should be clear and readable
+        XCTAssertTrue(unclearSections.isEmpty, "All documentation sections should be clear and readable")
+    }
+    
+    func testDocumentationFormattingProper() async throws {
+        // Given: TDD workflow documentation
+        
+        // When: Checking documentation formatting
+        let formattingIssues = await workflowDocumentationValidator.getFormattingIssues()
+        
+        // Then: Documentation should be properly formatted
+        XCTAssertTrue(formattingIssues.isEmpty, "Documentation should have proper formatting and structure")
+    }
+    
+    func testCodeExamplesValid() async throws {
+        // Given: TDD workflow documentation
+        
+        // When: Validating code examples
+        let invalidExamples = await workflowDocumentationValidator.getInvalidCodeExamples()
+        
+        // Then: All code examples should be valid and runnable
+        XCTAssertTrue(invalidExamples.isEmpty, "All code examples should be valid and runnable")
+    }
+    
+    func testLinksAndReferencesWorking() async throws {
+        // Given: TDD workflow documentation
+        
+        // When: Checking links and references
+        let brokenLinks = await workflowDocumentationValidator.getBrokenLinks()
+        
+        // Then: All links and references should be working
+        XCTAssertTrue(brokenLinks.isEmpty, "All links and references should be working")
+    }
+    
+    // MARK: - Integration Documentation Tests
+    
+    func testToolConfigurationGuidesPresent() async throws {
+        // Given: TDD workflow documentation
+        
+        // When: Validating tool configuration guides
+        let missingToolGuides = await workflowDocumentationValidator.getMissingToolConfigurationGuides()
+        
+        // Then: All tool configuration guides should be present
+        XCTAssertTrue(missingToolGuides.isEmpty, "All tool configuration guides should be present")
+    }
+    
+    func testEnvironmentSetupInstructionsClear() async throws {
+        // Given: TDD workflow documentation
+        
+        // When: Checking environment setup instructions
+        let unclearSetupInstructions = await workflowDocumentationValidator.getUnclearEnvironmentSetupInstructions()
+        
+        // Then: Environment setup instructions should be clear
+        XCTAssertTrue(unclearSetupInstructions.isEmpty, "Environment setup instructions should be clear")
+    }
+    
+    func testDeploymentProceduresDocumented() async throws {
+        // Given: TDD workflow documentation
+        
+        // When: Validating deployment procedures
+        let missingDeploymentDocs = await workflowDocumentationValidator.getMissingDeploymentProcedures()
+        
+        // Then: Deployment procedures should be documented
+        XCTAssertTrue(missingDeploymentDocs.isEmpty, "Deployment procedures should be documented")
+    }
+    
+    // MARK: - Accessibility and Usability Tests
+    
+    func testDocumentationSearchable() async throws {
+        // Given: TDD workflow documentation
+        
+        // When: Checking documentation searchability
+        let searchabilityIssues = await workflowDocumentationValidator.getSearchabilityIssues()
+        
+        // Then: Documentation should be searchable
+        XCTAssertTrue(searchabilityIssues.isEmpty, "Documentation should be searchable and well-indexed")
+    }
+    
+    func testTableOfContentsPresent() async throws {
+        // Given: TDD workflow documentation
+        
+        // When: Checking for table of contents
+        let hasTableOfContents = await workflowDocumentationValidator.hasTableOfContents()
+        
+        // Then: Table of contents should be present
+        XCTAssertTrue(hasTableOfContents, "Documentation should have a table of contents")
+    }
+    
+    func testIndexAndGlossaryAvailable() async throws {
+        // Given: TDD workflow documentation
+        
+        // When: Checking for index and glossary
+        let hasIndex = await workflowDocumentationValidator.hasIndex()
+        let hasGlossary = await workflowDocumentationValidator.hasGlossary()
+        
+        // Then: Index and glossary should be available
+        XCTAssertTrue(hasIndex, "Documentation should have an index")
+        XCTAssertTrue(hasGlossary, "Documentation should have a glossary")
+    }
+    
+    func testMultipleFormatsSupported() async throws {
+        // Given: TDD workflow documentation
+        
+        // When: Checking for multiple format support
+        let supportedFormats = await workflowDocumentationValidator.getSupportedFormats()
+        
+        // Then: Multiple formats should be supported
+        XCTAssertGreaterThan(supportedFormats.count, 1, "Documentation should support multiple formats")
+    }
+    
+    // MARK: - Edge Cases and Error Scenarios Tests
+    
+    func testErrorScenariosDocumented() async throws {
+        // Given: TDD workflow documentation
+        
+        // When: Checking for error scenario documentation
+        let missingErrorScenarios = await workflowDocumentationValidator.getMissingErrorScenarios()
+        
+        // Then: Common error scenarios should be documented
+        XCTAssertTrue(missingErrorScenarios.isEmpty, "Common error scenarios should be documented")
+    }
+    
+    func testEdgeCasesCovered() async throws {
+        // Given: TDD workflow documentation
+        
+        // When: Checking for edge case coverage
+        let missingEdgeCases = await workflowDocumentationValidator.getMissingEdgeCases()
+        
+        // Then: Edge cases should be covered
+        XCTAssertTrue(missingEdgeCases.isEmpty, "Edge cases should be covered in documentation")
+    }
+    
+    func testBestPracticesDocumented() async throws {
+        // Given: TDD workflow documentation
+        
+        // When: Checking for best practices documentation
+        let missingBestPractices = await workflowDocumentationValidator.getMissingBestPractices()
+        
+        // Then: Best practices should be documented
+        XCTAssertTrue(missingBestPractices.isEmpty, "TDD best practices should be documented")
+    }
+    
+    // MARK: - Overall Documentation Quality Tests
+    
+    func testDocumentationCompletenessScore() async throws {
+        // Given: TDD workflow documentation
+        
+        // When: Calculating completeness score
+        let completenessScore = await workflowDocumentationValidator.getCompletenessScore()
+        
+        // Then: Documentation should have high completeness score
+        XCTAssertGreaterThanOrEqual(completenessScore, 0.9, "Documentation should have high completeness score")
+    }
+    
+    func testDocumentationAccessibilityScore() async throws {
+        // Given: TDD workflow documentation
+        
+        // When: Calculating accessibility score
+        let accessibilityScore = await workflowDocumentationValidator.getAccessibilityScore()
+        
+        // Then: Documentation should have high accessibility score
+        XCTAssertGreaterThanOrEqual(accessibilityScore, 0.8, "Documentation should have high accessibility score")
+    }
+} 

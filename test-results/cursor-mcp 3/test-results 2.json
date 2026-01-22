@@ -1,0 +1,11 @@
+{
+  "timestamp": "2025-11-01T22:04:13Z",
+  "duration_seconds": 4,
+  "test_category": "all",
+  "total_tests": 4,
+  "passed": 1,
+  "failed": 0
+0,
+  "exit_code": 1,
+  "success": false
+}

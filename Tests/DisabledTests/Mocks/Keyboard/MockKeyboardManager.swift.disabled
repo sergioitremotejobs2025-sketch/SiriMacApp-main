@@ -1,0 +1,175 @@
+import Foundation
+import SwiftUI
+import XCTest
+@testable import SiriMacApp
+
+/// Mock implementation of KeyboardManaging protocol for testing
+class MockKeyboardManager: KeyboardManaging {
+    
+    // MARK: - Properties
+    var shouldFail = false
+    var errorHandled = false
+    var navigationSetupCalled = false
+    var tabOrderConfigured = false
+    var focusSet = false
+    var validationCalled = false
+    var shortcutAssigned = false
+    var stateUpdated = false
+    
+    // MARK: - Mock Data
+    var assignedShortcuts: [KeyboardShortcut] = []
+    var configuredViews: [any Sendable] = []
+    var focusedView: (any Sendable)?
+    var validationResults: [Bool] = []
+    var lastSetupView: (any Sendable)?
+    var configuredTabOrder: [any Sendable] = []
+    var lastAssignedShortcut: KeyboardShortcut?
+    
+    // MARK: - Protocol Implementation
+    
+    @MainActor
+    func setupNavigation(for view: any Sendable) async -> Bool {
+        if shouldFail {
+            errorHandled = true
+            return false
+        }
+        navigationSetupCalled = true
+        lastSetupView = view
+        configuredViews.append(view)
+        return true
+    }
+    
+    @MainActor
+    func configureTabOrder(for views: [any Sendable]) async -> Bool {
+        if shouldFail {
+            errorHandled = true
+            return false
+        }
+        tabOrderConfigured = true
+        configuredTabOrder = views
+        configuredViews.append(contentsOf: views)
+        return true
+    }
+    
+    @MainActor
+    func assignShortcut(_ shortcut: KeyboardShortcut, to view: any Sendable) async -> Bool {
+        if shouldFail {
+            errorHandled = true
+            return false
+        }
+        shortcutAssigned = true
+        lastAssignedShortcut = shortcut
+        assignedShortcuts.append(shortcut)
+        configuredViews.append(view)
+        return true
+    }
+    
+    @MainActor
+    func setFocus(to view: any Sendable) async -> Bool {
+        if shouldFail {
+            errorHandled = true
+            return false
+        }
+        focusSet = true
+        focusedView = view
+        return true
+    }
+    
+    @MainActor
+    func validateAccessibility(for view: any Sendable) async -> Bool {
+        if shouldFail {
+            errorHandled = true
+            return false
+        }
+        validationCalled = true
+        let result = !shouldFail
+        validationResults.append(result)
+        return result
+    }
+    
+    @MainActor
+    func validateCompliance(for view: any Sendable) async -> Bool {
+        if shouldFail {
+            errorHandled = true
+            return false
+        }
+        return true
+    }
+    
+    @MainActor
+    func updateState(for view: any Sendable, isEnabled: Bool) async {
+        // Mock implementation: record state update
+        stateUpdated = true
+        configuredViews.append(view)
+    }
+
+    @MainActor
+    func applyGracefulDegradation(for view: any Sendable) async {
+        // Mock implementation: record degradation applied
+        configuredViews.append(view)
+    }
+    
+    // MARK: - Test Configuration
+    func configureToFail() {
+        shouldFail = true
+    }
+    
+    // MARK: - Reset Method
+    func reset() {
+        shouldFail = false
+        errorHandled = false
+        navigationSetupCalled = false
+        tabOrderConfigured = false
+        focusSet = false
+        validationCalled = false
+        shortcutAssigned = false
+        stateUpdated = false
+        assignedShortcuts.removeAll()
+        configuredViews.removeAll()
+        focusedView = nil
+        validationResults.removeAll()
+        lastSetupView = nil
+        configuredTabOrder.removeAll()
+        lastAssignedShortcut = nil
+    }
+}
+
+// MARK: - Test Extensions
+
+extension MockKeyboardManager {
+    
+    /// Verify that navigation setup was called
+    var wasNavigationSetupCalled: Bool {
+        return navigationSetupCalled
+    }
+    
+    /// Verify that tab order configuration was called
+    var wasTabOrderConfigured: Bool {
+        return tabOrderConfigured
+    }
+    
+    /// Verify that focus was set
+    var wasFocusSet: Bool {
+        return focusSet
+    }
+    
+    /// Verify that validation was called
+    var wasValidationCalled: Bool {
+        return validationCalled
+    }
+    
+    /// Verify that shortcut was assigned
+    var wasShortcutAssigned: Bool {
+        return shortcutAssigned
+    }
+    
+    /// Get the number of configured views
+    var configuredViewsCount: Int {
+        return configuredViews.count
+    }
+    
+    /// Get the number of assigned shortcuts
+    var assignedShortcutsCount: Int {
+        return assignedShortcuts.count
+    }
+} 

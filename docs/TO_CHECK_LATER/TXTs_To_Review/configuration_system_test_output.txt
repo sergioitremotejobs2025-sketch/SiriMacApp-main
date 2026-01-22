@@ -1,0 +1,72 @@
+Test Suite 'Selected tests' started at 2025-07-03 23:40:23.094.
+Test Suite 'SiriMacAppPackageTests.xctest' started at 2025-07-03 23:40:23.097.
+Test Suite 'ConfigurationSystemTests' started at 2025-07-03 23:40:23.097.
+Test Case '-[SiriMacAppTests.ConfigurationSystemTests testConfigurationIntegration_ShouldMaintainConsistencyAcrossAppRestarts]' started.
+Test Case '-[SiriMacAppTests.ConfigurationSystemTests testConfigurationIntegration_ShouldMaintainConsistencyAcrossAppRestarts]' passed (0.017 seconds).
+Test Case '-[SiriMacAppTests.ConfigurationSystemTests testConfigurationIntegration_ShouldNotifyObserversOfChanges]' started.
+Test Case '-[SiriMacAppTests.ConfigurationSystemTests testConfigurationIntegration_ShouldNotifyObserversOfChanges]' passed (0.012 seconds).
+Test Case '-[SiriMacAppTests.ConfigurationSystemTests testConfigurationPerformance_LoadSettings_ShouldCompleteWithinTimeLimit]' started.
+/Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/Tests/SiriMacAppTests/ConfigurationSystemTests.swift:414: Test Case '-[SiriMacAppTests.ConfigurationSystemTests testConfigurationPerformance_LoadSettings_ShouldCompleteWithinTimeLimit]' measured [Time, seconds] average: 0.000, relative standard deviation: 36.846%, values: [0.000443, 0.000195, 0.000186, 0.000184, 0.000183, 0.000182, 0.000182, 0.000180, 0.000183, 0.000186], performanceMetricID:com.apple.XCTPerformanceMetric_WallClockTime, baselineName: "", baselineAverage: , polarity: prefers smaller, maxPercentRegression: 10.000%, maxPercentRelativeStandardDeviation: 10.000%, maxRegression: 0.100, maxStandardDeviation: 0.100
+Test Case '-[SiriMacAppTests.ConfigurationSystemTests testConfigurationPerformance_LoadSettings_ShouldCompleteWithinTimeLimit]' passed (0.323 seconds).
+Test Case '-[SiriMacAppTests.ConfigurationSystemTests testConfigurationPerformance_ResetToDefaults_ShouldCompleteWithinTimeLimit]' started.
+/Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/Tests/SiriMacAppTests/ConfigurationSystemTests.swift:429: Test Case '-[SiriMacAppTests.ConfigurationSystemTests testConfigurationPerformance_ResetToDefaults_ShouldCompleteWithinTimeLimit]' measured [Time, seconds] average: 0.001, relative standard deviation: 181.436%, values: [0.007021, 0.000678, 0.000630, 0.000628, 0.000576, 0.000314, 0.000276, 0.000271, 0.000268, 0.000268], performanceMetricID:com.apple.XCTPerformanceMetric_WallClockTime, baselineName: "", baselineAverage: , polarity: prefers smaller, maxPercentRegression: 10.000%, maxPercentRelativeStandardDeviation: 10.000%, maxRegression: 0.100, maxStandardDeviation: 0.100
+Test Case '-[SiriMacAppTests.ConfigurationSystemTests testConfigurationPerformance_ResetToDefaults_ShouldCompleteWithinTimeLimit]' passed (0.269 seconds).
+Test Case '-[SiriMacAppTests.ConfigurationSystemTests testConfigurationPerformance_SaveSettings_ShouldCompleteWithinTimeLimit]' started.
+/Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/Tests/SiriMacAppTests/ConfigurationSystemTests.swift:399: Test Case '-[SiriMacAppTests.ConfigurationSystemTests testConfigurationPerformance_SaveSettings_ShouldCompleteWithinTimeLimit]' measured [Time, seconds] average: 0.001, relative standard deviation: 217.542%, values: [0.008336, 0.000582, 0.000542, 0.000522, 0.000196, 0.000182, 0.000178, 0.000180, 0.000186, 0.000192], performanceMetricID:com.apple.XCTPerformanceMetric_WallClockTime, baselineName: "", baselineAverage: , polarity: prefers smaller, maxPercentRegression: 10.000%, maxPercentRelativeStandardDeviation: 10.000%, maxRegression: 0.100, maxStandardDeviation: 0.100
+Test Case '-[SiriMacAppTests.ConfigurationSystemTests testConfigurationPerformance_SaveSettings_ShouldCompleteWithinTimeLimit]' passed (0.272 seconds).
+Test Case '-[SiriMacAppTests.ConfigurationSystemTests testConfigurationPersistence_ShouldHandleCorruptedDataGracefully]' started.
+Test Case '-[SiriMacAppTests.ConfigurationSystemTests testConfigurationPersistence_ShouldHandleCorruptedDataGracefully]' passed (0.006 seconds).
+Test Case '-[SiriMacAppTests.ConfigurationSystemTests testConfigurationPersistence_ShouldHandleLegacyKeysAndMigration]' started.
+Test Case '-[SiriMacAppTests.ConfigurationSystemTests testConfigurationPersistence_ShouldHandleLegacyKeysAndMigration]' passed (0.005 seconds).
+Test Case '-[SiriMacAppTests.ConfigurationSystemTests testConfigurationPersistence_ShouldHandleMissingSettingsGracefully]' started.
+Test Case '-[SiriMacAppTests.ConfigurationSystemTests testConfigurationPersistence_ShouldHandleMissingSettingsGracefully]' passed (0.005 seconds).
+Test Case '-[SiriMacAppTests.ConfigurationSystemTests testConfigurationPersistence_ShouldHandlePartialCorruption]' started.
+Test Case '-[SiriMacAppTests.ConfigurationSystemTests testConfigurationPersistence_ShouldHandlePartialCorruption]' passed (0.006 seconds).
+Test Case '-[SiriMacAppTests.ConfigurationSystemTests testConfigurationPersistence_ShouldHandleUnknownEnumValues]' started.
+Test Case '-[SiriMacAppTests.ConfigurationSystemTests testConfigurationPersistence_ShouldHandleUnknownEnumValues]' passed (0.005 seconds).
+Test Case '-[SiriMacAppTests.ConfigurationSystemTests testConfigurationPersistence_ShouldSaveAndLoadAllSettings]' started.
+Test Case '-[SiriMacAppTests.ConfigurationSystemTests testConfigurationPersistence_ShouldSaveAndLoadAllSettings]' passed (0.012 seconds).
+Test Case '-[SiriMacAppTests.ConfigurationSystemTests testConfigurationReset_ShouldPersistResetValues]' started.
+Test Case '-[SiriMacAppTests.ConfigurationSystemTests testConfigurationReset_ShouldPersistResetValues]' passed (0.017 seconds).
+Test Case '-[SiriMacAppTests.ConfigurationSystemTests testConfigurationReset_ShouldRestoreAllDefaultValues]' started.
+Test Case '-[SiriMacAppTests.ConfigurationSystemTests testConfigurationReset_ShouldRestoreAllDefaultValues]' passed (0.010 seconds).
+Test Case '-[SiriMacAppTests.ConfigurationSystemTests testConfigurationSecurity_ShouldNotExposeSensitiveDataInLogs]' started.
+Test Case '-[SiriMacAppTests.ConfigurationSystemTests testConfigurationSecurity_ShouldNotExposeSensitiveDataInLogs]' passed (0.007 seconds).
+Test Case '-[SiriMacAppTests.ConfigurationSystemTests testConfigurationSecurity_ShouldValidateInputData]' started.
+Test Case '-[SiriMacAppTests.ConfigurationSystemTests testConfigurationSecurity_ShouldValidateInputData]' passed (0.006 seconds).
+Test Case '-[SiriMacAppTests.ConfigurationSystemTests testConfigurationSystem_ShouldInitializeWithDefaultValues]' started.
+Test Case '-[SiriMacAppTests.ConfigurationSystemTests testConfigurationSystem_ShouldInitializeWithDefaultValues]' passed (0.005 seconds).
+Test Case '-[SiriMacAppTests.ConfigurationSystemTests testConfigurationSystem_ShouldSupportAllAccentColors]' started.
+Test Case '-[SiriMacAppTests.ConfigurationSystemTests testConfigurationSystem_ShouldSupportAllAccentColors]' passed (0.004 seconds).
+Test Case '-[SiriMacAppTests.ConfigurationSystemTests testConfigurationSystem_ShouldSupportAllAppThemes]' started.
+Test Case '-[SiriMacAppTests.ConfigurationSystemTests testConfigurationSystem_ShouldSupportAllAppThemes]' passed (0.004 seconds).
+Test Case '-[SiriMacAppTests.ConfigurationSystemTests testConfigurationSystem_ShouldSupportAllPermissionStatuses]' started.
+Test Case '-[SiriMacAppTests.ConfigurationSystemTests testConfigurationSystem_ShouldSupportAllPermissionStatuses]' passed (0.015 seconds).
+Test Case '-[SiriMacAppTests.ConfigurationSystemTests testConfigurationValidation_MenuAnimationDuration_ShouldEnforceMaximumValue]' started.
+Test Case '-[SiriMacAppTests.ConfigurationSystemTests testConfigurationValidation_MenuAnimationDuration_ShouldEnforceMaximumValue]' passed (0.004 seconds).
+Test Case '-[SiriMacAppTests.ConfigurationSystemTests testConfigurationValidation_MenuAnimationDuration_ShouldEnforceMinimumValue]' started.
+Test Case '-[SiriMacAppTests.ConfigurationSystemTests testConfigurationValidation_MenuAnimationDuration_ShouldEnforceMinimumValue]' passed (0.004 seconds).
+Test Case '-[SiriMacAppTests.ConfigurationSystemTests testConfigurationValidation_MenuAutoHideDelay_ShouldEnforceMaximumValue]' started.
+Test Case '-[SiriMacAppTests.ConfigurationSystemTests testConfigurationValidation_MenuAutoHideDelay_ShouldEnforceMaximumValue]' passed (0.005 seconds).
+Test Case '-[SiriMacAppTests.ConfigurationSystemTests testConfigurationValidation_MenuAutoHideDelay_ShouldEnforceMinimumValue]' started.
+Test Case '-[SiriMacAppTests.ConfigurationSystemTests testConfigurationValidation_MenuAutoHideDelay_ShouldEnforceMinimumValue]' passed (0.004 seconds).
+Test Case '-[SiriMacAppTests.ConfigurationSystemTests testConfigurationValidation_PermissionCheckInterval_ShouldEnforceMaximumValue]' started.
+Test Case '-[SiriMacAppTests.ConfigurationSystemTests testConfigurationValidation_PermissionCheckInterval_ShouldEnforceMaximumValue]' passed (0.004 seconds).
+Test Case '-[SiriMacAppTests.ConfigurationSystemTests testConfigurationValidation_PermissionCheckInterval_ShouldEnforceMinimumValue]' started.
+Test Case '-[SiriMacAppTests.ConfigurationSystemTests testConfigurationValidation_PermissionCheckInterval_ShouldEnforceMinimumValue]' passed (0.005 seconds).
+Test Case '-[SiriMacAppTests.ConfigurationSystemTests testConfigurationValidation_ShouldHandleBoundaryValues]' started.
+Test Case '-[SiriMacAppTests.ConfigurationSystemTests testConfigurationValidation_ShouldHandleBoundaryValues]' passed (0.005 seconds).
+Test Case '-[SiriMacAppTests.ConfigurationSystemTests testConfigurationValidation_WindowOpacity_ShouldEnforceMaximumValue]' started.
+Test Case '-[SiriMacAppTests.ConfigurationSystemTests testConfigurationValidation_WindowOpacity_ShouldEnforceMaximumValue]' passed (0.004 seconds).
+Test Case '-[SiriMacAppTests.ConfigurationSystemTests testConfigurationValidation_WindowOpacity_ShouldEnforceMinimumValue]' started.
+Test Case '-[SiriMacAppTests.ConfigurationSystemTests testConfigurationValidation_WindowOpacity_ShouldEnforceMinimumValue]' passed (0.005 seconds).
+Test Suite 'ConfigurationSystemTests' passed at 2025-07-03 23:40:24.138.
+	 Executed 28 tests, with 0 failures (0 unexpected) in 1.038 (1.041) seconds
+Test Suite 'SiriMacAppPackageTests.xctest' passed at 2025-07-03 23:40:24.138.
+	 Executed 28 tests, with 0 failures (0 unexpected) in 1.038 (1.041) seconds
+Test Suite 'Selected tests' passed at 2025-07-03 23:40:24.138.
+	 Executed 28 tests, with 0 failures (0 unexpected) in 1.038 (1.044) seconds
+◇ Test run started.
+↳ Testing Library Version: 124.4
+↳ Target Platform: x86_64-apple-macos14.0
+✔ Test run with 0 tests passed after 0.001 seconds.

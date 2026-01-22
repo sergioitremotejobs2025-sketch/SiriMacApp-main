@@ -1,0 +1,412 @@
+import XCTest
+@testable import SiriMacApp
+
+// Task 5.6.1: TDD Training Materials Tests
+// This file contains comprehensive tests for TDD training materials validation
+// including completeness, accuracy, structure, accessibility, and versioning.
+
+final class TDDTrainingMaterialsTests: XCTestCase {
+    
+    // MARK: - Test Infrastructure Components
+    
+    var tddTrainingMaterials: TDDTrainingMaterials!
+    var mockTrainingEnvironment: MockTDDTrainingEnvironment!
+    
+    override func setUp() async throws {
+        try await super.setUp()
+        mockTrainingEnvironment = MockTDDTrainingEnvironment()
+        tddTrainingMaterials = TDDTrainingMaterials(trainingEnvironment: mockTrainingEnvironment)
+    }
+    
+    override func tearDown() async throws {
+        tddTrainingMaterials = nil
+        mockTrainingEnvironment = nil
+        try await super.tearDown()
+    }
+    
+    // MARK: - Task 5.6.1.1: Training Material Completeness Tests
+    
+    func testTrainingMaterialCompleteness_ShouldValidateAllRequiredSections() async throws {
+        // Given: TDD training materials
+        // When: Validating completeness
+        let completeness = await tddTrainingMaterials.validateCompleteness()
+        
+        // Then: Should have all required sections
+        XCTAssertTrue(completeness.hasRedGreenRefactorSection, "Should have Red-Green-Refactor section")
+        XCTAssertTrue(completeness.hasTestFirstSection, "Should have Test-First Development section")
+        XCTAssertTrue(completeness.hasCodeCoverageSection, "Should have Code Coverage section")
+        XCTAssertTrue(completeness.hasMockObjectsSection, "Should have Mock Objects section")
+        XCTAssertTrue(completeness.hasIntegrationTestingSection, "Should have Integration Testing section")
+        XCTAssertTrue(completeness.hasRefactoringSection, "Should have Refactoring section")
+        XCTAssertTrue(completeness.hasBestPracticesSection, "Should have Best Practices section")
+        XCTAssertTrue(completeness.hasCommonPitfallsSection, "Should have Common Pitfalls section")
+        XCTAssertTrue(completeness.hasToolsAndResourcesSection, "Should have Tools and Resources section")
+        XCTAssertTrue(completeness.hasExercisesSection, "Should have Exercises section")
+    }
+    
+    func testTrainingMaterialCompleteness_ShouldReportMissingSections() async throws {
+        // Given: Incomplete training materials
+        mockTrainingEnvironment.simulateIncompleteMaterials = true
+        
+        // When: Validating completeness
+        let completeness = await tddTrainingMaterials.validateCompleteness()
+        
+        // Then: Should report missing sections
+        XCTAssertFalse(completeness.hasRedGreenRefactorSection, "Should report missing Red-Green-Refactor section")
+        XCTAssertTrue(completeness.missingSections.contains("Red-Green-Refactor"), "Should identify missing section")
+        XCTAssertGreaterThan(completeness.missingSections.count, 0, "Should have missing sections")
+        XCTAssertLessThan(completeness.completenessScore, 1.0, "Should have incomplete score")
+    }
+    
+    func testTrainingMaterialCompleteness_ShouldCalculateCompletenessScore() async throws {
+        // Given: Training materials with known completeness
+        mockTrainingEnvironment.simulatePartialCompleteness = true
+        
+        // When: Validating completeness
+        let completeness = await tddTrainingMaterials.validateCompleteness()
+        
+        // Then: Should calculate accurate completeness score
+        XCTAssertGreaterThan(completeness.completenessScore, 0.0, "Should have positive completeness score")
+        XCTAssertLessThanOrEqual(completeness.completenessScore, 1.0, "Should have valid completeness score")
+        XCTAssertEqual(completeness.completenessScore, 0.7, accuracy: 0.1, "Should have expected completeness score")
+    }
+    
+    // MARK: - Task 5.6.1.2: Training Material Accuracy Tests
+    
+    func testTrainingMaterialAccuracy_ShouldValidateContentAccuracy() async throws {
+        // Given: TDD training materials
+        // When: Validating accuracy
+        let accuracy = await tddTrainingMaterials.validateAccuracy()
+        
+        // Then: Should have accurate content
+        XCTAssertTrue(accuracy.hasAccurateRedPhaseDescription, "Should have accurate Red phase description")
+        XCTAssertTrue(accuracy.hasAccurateGreenPhaseDescription, "Should have accurate Green phase description")
+        XCTAssertTrue(accuracy.hasAccurateRefactorPhaseDescription, "Should have accurate Refactor phase description")
+        XCTAssertTrue(accuracy.hasAccurateTestFirstPrinciples, "Should have accurate Test-First principles")
+        XCTAssertTrue(accuracy.hasAccurateCodeCoverageGuidelines, "Should have accurate code coverage guidelines")
+        XCTAssertTrue(accuracy.hasAccurateMockObjectExamples, "Should have accurate mock object examples")
+        XCTAssertTrue(accuracy.hasAccurateIntegrationTestingGuidelines, "Should have accurate integration testing guidelines")
+        XCTAssertTrue(accuracy.hasAccurateRefactoringTechniques, "Should have accurate refactoring techniques")
+        XCTAssertTrue(accuracy.hasAccurateBestPractices, "Should have accurate best practices")
+        XCTAssertTrue(accuracy.hasAccurateCommonPitfalls, "Should have accurate common pitfalls")
+    }
+    
+    func testTrainingMaterialAccuracy_ShouldReportInaccuracies() async throws {
+        // Given: Training materials with inaccuracies
+        mockTrainingEnvironment.simulateInaccurateContent = true
+        
+        // When: Validating accuracy
+        let accuracy = await tddTrainingMaterials.validateAccuracy()
+        
+        // Then: Should report inaccuracies
+        XCTAssertFalse(accuracy.hasAccurateRedPhaseDescription, "Should report inaccurate Red phase description")
+        XCTAssertTrue(accuracy.inaccuracies.contains("Red phase description"), "Should identify inaccuracy")
+        XCTAssertGreaterThan(accuracy.inaccuracies.count, 0, "Should have inaccuracies")
+        XCTAssertLessThan(accuracy.accuracyScore, 1.0, "Should have incomplete accuracy score")
+    }
+    
+    func testTrainingMaterialAccuracy_ShouldCalculateAccuracyScore() async throws {
+        // Given: Training materials with known accuracy
+        mockTrainingEnvironment.simulatePartialAccuracy = true
+        
+        // When: Validating accuracy
+        let accuracy = await tddTrainingMaterials.validateAccuracy()
+        
+        // Then: Should calculate accurate accuracy score
+        XCTAssertGreaterThan(accuracy.accuracyScore, 0.0, "Should have positive accuracy score")
+        XCTAssertLessThanOrEqual(accuracy.accuracyScore, 1.0, "Should have valid accuracy score")
+        XCTAssertEqual(accuracy.accuracyScore, 0.8, accuracy: 0.1, "Should have expected accuracy score")
+    }
+    
+    // MARK: - Task 5.6.1.3: Training Material Structure Tests
+    
+    func testTrainingMaterialStructure_ShouldValidateLogicalOrganization() async throws {
+        // Given: TDD training materials
+        // When: Validating structure
+        let structure = await tddTrainingMaterials.validateStructure()
+        
+        // Then: Should have logical organization
+        XCTAssertTrue(structure.hasLogicalFlow, "Should have logical flow")
+        XCTAssertTrue(structure.hasProgressiveDifficulty, "Should have progressive difficulty")
+        XCTAssertTrue(structure.hasClearPrerequisites, "Should have clear prerequisites")
+        XCTAssertTrue(structure.hasConsistentFormatting, "Should have consistent formatting")
+        XCTAssertTrue(structure.hasProperHeadings, "Should have proper headings")
+        XCTAssertTrue(structure.hasTableOfContents, "Should have table of contents")
+        XCTAssertTrue(structure.hasIndex, "Should have index")
+        XCTAssertTrue(structure.hasCrossReferences, "Should have cross references")
+        XCTAssertTrue(structure.hasGlossary, "Should have glossary")
+        XCTAssertTrue(structure.hasAppendices, "Should have appendices")
+    }
+    
+    func testTrainingMaterialStructure_ShouldReportStructuralIssues() async throws {
+        // Given: Training materials with structural issues
+        mockTrainingEnvironment.simulateStructuralIssues = true
+        
+        // When: Validating structure
+        let structure = await tddTrainingMaterials.validateStructure()
+        
+        // Then: Should report structural issues
+        XCTAssertFalse(structure.hasLogicalFlow, "Should report lack of logical flow")
+        XCTAssertTrue(structure.structuralIssues.contains("Logical flow"), "Should identify structural issue")
+        XCTAssertGreaterThan(structure.structuralIssues.count, 0, "Should have structural issues")
+        XCTAssertLessThan(structure.structureScore, 1.0, "Should have incomplete structure score")
+    }
+    
+    func testTrainingMaterialStructure_ShouldCalculateStructureScore() async throws {
+        // Given: Training materials with known structure quality
+        mockTrainingEnvironment.simulatePartialStructure = true
+        
+        // When: Validating structure
+        let structure = await tddTrainingMaterials.validateStructure()
+        
+        // Then: Should calculate accurate structure score
+        XCTAssertGreaterThan(structure.structureScore, 0.0, "Should have positive structure score")
+        XCTAssertLessThanOrEqual(structure.structureScore, 1.0, "Should have valid structure score")
+        XCTAssertEqual(structure.structureScore, 0.75, accuracy: 0.1, "Should have expected structure score")
+    }
+    
+    // MARK: - Task 5.6.1.4: Training Material Accessibility Tests
+    
+    func testTrainingMaterialAccessibility_ShouldValidateAccessibilityFeatures() async throws {
+        // Given: TDD training materials
+        // When: Validating accessibility
+        let accessibility = await tddTrainingMaterials.validateAccessibility()
+        
+        // Then: Should have accessibility features
+        XCTAssertTrue(accessibility.hasClearLanguage, "Should have clear language")
+        XCTAssertTrue(accessibility.hasReadableFont, "Should have readable font")
+        XCTAssertTrue(accessibility.hasProperContrast, "Should have proper contrast")
+        XCTAssertTrue(accessibility.hasAltTextForImages, "Should have alt text for images")
+        XCTAssertTrue(accessibility.hasKeyboardNavigation, "Should have keyboard navigation")
+        XCTAssertTrue(accessibility.hasScreenReaderSupport, "Should have screen reader support")
+        XCTAssertTrue(accessibility.hasCaptionsForVideos, "Should have captions for videos")
+        XCTAssertTrue(accessibility.hasTranscriptsForAudio, "Should have transcripts for audio")
+        XCTAssertTrue(accessibility.hasResizableText, "Should have resizable text")
+        XCTAssertTrue(accessibility.hasColorBlindFriendlyDesign, "Should have color blind friendly design")
+    }
+    
+    func testTrainingMaterialAccessibility_ShouldReportAccessibilityIssues() async throws {
+        // Given: Training materials with accessibility issues
+        mockTrainingEnvironment.simulateAccessibilityIssues = true
+        
+        // When: Validating accessibility
+        let accessibility = await tddTrainingMaterials.validateAccessibility()
+        
+        // Then: Should report accessibility issues
+        XCTAssertFalse(accessibility.hasClearLanguage, "Should report unclear language")
+        XCTAssertTrue(accessibility.accessibilityIssues.contains("Clear language"), "Should identify accessibility issue")
+        XCTAssertGreaterThan(accessibility.accessibilityIssues.count, 0, "Should have accessibility issues")
+        XCTAssertLessThan(accessibility.accessibilityScore, 1.0, "Should have incomplete accessibility score")
+    }
+    
+    func testTrainingMaterialAccessibility_ShouldCalculateAccessibilityScore() async throws {
+        // Given: Training materials with known accessibility quality
+        mockTrainingEnvironment.simulatePartialAccessibility = true
+        
+        // When: Validating accessibility
+        let accessibility = await tddTrainingMaterials.validateAccessibility()
+        
+        // Then: Should calculate accurate accessibility score
+        XCTAssertGreaterThan(accessibility.accessibilityScore, 0.0, "Should have positive accessibility score")
+        XCTAssertLessThanOrEqual(accessibility.accessibilityScore, 1.0, "Should have valid accessibility score")
+        XCTAssertEqual(accessibility.accessibilityScore, 0.85, accuracy: 0.1, "Should have expected accessibility score")
+    }
+    
+    // MARK: - Task 5.6.1.5: Training Material Versioning Tests
+    
+    func testTrainingMaterialVersioning_ShouldValidateVersioningSystem() async throws {
+        // Given: TDD training materials
+        // When: Validating versioning
+        let versioning = await tddTrainingMaterials.validateVersioning()
+        
+        // Then: Should have proper versioning
+        XCTAssertTrue(versioning.hasVersionNumber, "Should have version number")
+        XCTAssertTrue(versioning.hasChangeLog, "Should have change log")
+        XCTAssertTrue(versioning.hasLastUpdatedDate, "Should have last updated date")
+        XCTAssertTrue(versioning.hasAuthorInformation, "Should have author information")
+        XCTAssertTrue(versioning.hasReviewHistory, "Should have review history")
+        XCTAssertTrue(versioning.hasApprovalStatus, "Should have approval status")
+        XCTAssertTrue(versioning.hasCompatibilityNotes, "Should have compatibility notes")
+        XCTAssertTrue(versioning.hasMigrationGuide, "Should have migration guide")
+        XCTAssertTrue(versioning.hasDeprecationNotices, "Should have deprecation notices")
+        XCTAssertTrue(versioning.hasFuturePlans, "Should have future plans")
+    }
+    
+    func testTrainingMaterialVersioning_ShouldReportVersioningIssues() async throws {
+        // Given: Training materials with versioning issues
+        mockTrainingEnvironment.simulateVersioningIssues = true
+        
+        // When: Validating versioning
+        let versioning = await tddTrainingMaterials.validateVersioning()
+        
+        // Then: Should report versioning issues
+        XCTAssertFalse(versioning.hasVersionNumber, "Should report missing version number")
+        XCTAssertTrue(versioning.versioningIssues.contains("Version number"), "Should identify versioning issue")
+        XCTAssertGreaterThan(versioning.versioningIssues.count, 0, "Should have versioning issues")
+        XCTAssertLessThan(versioning.versioningScore, 1.0, "Should have incomplete versioning score")
+    }
+    
+    func testTrainingMaterialVersioning_ShouldCalculateVersioningScore() async throws {
+        // Given: Training materials with known versioning quality
+        mockTrainingEnvironment.simulatePartialVersioning = true
+        
+        // When: Validating versioning
+        let versioning = await tddTrainingMaterials.validateVersioning()
+        
+        // Then: Should calculate accurate versioning score
+        XCTAssertGreaterThan(versioning.versioningScore, 0.0, "Should have positive versioning score")
+        XCTAssertLessThanOrEqual(versioning.versioningScore, 1.0, "Should have valid versioning score")
+        XCTAssertEqual(versioning.versioningScore, 0.9, accuracy: 0.1, "Should have expected versioning score")
+    }
+    
+    // MARK: - Task 5.6.1.6: Integration Tests
+    
+    func testTrainingMaterialIntegration_ShouldValidateOverallQuality() async throws {
+        // Given: TDD training materials
+        // When: Validating overall quality
+        let quality = await tddTrainingMaterials.validateOverallQuality()
+        
+        // Then: Should have high overall quality
+        XCTAssertGreaterThan(quality.overallScore, 0.8, "Should have high overall quality score")
+        XCTAssertTrue(quality.isReadyForUse, "Should be ready for use")
+        XCTAssertTrue(quality.meetsStandards, "Should meet quality standards")
+        XCTAssertTrue(quality.hasNoCriticalIssues, "Should have no critical issues")
+        XCTAssertTrue(quality.hasMinimalIssues, "Should have minimal issues")
+        XCTAssertTrue(quality.isWellDocumented, "Should be well documented")
+        XCTAssertTrue(quality.isUserFriendly, "Should be user friendly")
+        XCTAssertTrue(quality.isMaintainable, "Should be maintainable")
+        XCTAssertTrue(quality.isScalable, "Should be scalable")
+        XCTAssertTrue(quality.isFutureProof, "Should be future proof")
+    }
+    
+    func testTrainingMaterialIntegration_ShouldGenerateQualityReport() async throws {
+        // Given: TDD training materials
+        // When: Generating quality report
+        let report = await tddTrainingMaterials.generateQualityReport()
+        
+        // Then: Should generate comprehensive report
+        XCTAssertNotNil(report, "Should generate quality report")
+        XCTAssertFalse(report.summary.isEmpty, "Should have summary")
+        XCTAssertFalse(report.details.isEmpty, "Should have details")
+        XCTAssertFalse(report.recommendations.isEmpty, "Should have recommendations")
+        XCTAssertNotNil(report.timestamp, "Should have timestamp")
+        XCTAssertNotNil(report.version, "Should have version")
+        XCTAssertFalse(report.metrics.isEmpty, "Should have metrics")
+        XCTAssertFalse(report.issues.isEmpty, "Should have issues")
+        XCTAssertFalse(report.strengths.isEmpty, "Should have strengths")
+        XCTAssertFalse(report.improvements.isEmpty, "Should have improvements")
+    }
+    
+    // MARK: - Task 5.6.1.7: Performance Tests
+    
+    func testTrainingMaterialPerformance_ShouldValidatePerformanceMetrics() async throws {
+        // Given: TDD training materials
+        // When: Validating performance
+        let performance = await tddTrainingMaterials.validatePerformance()
+        
+        // Then: Should meet performance requirements
+        XCTAssertLessThan(performance.loadTime, 2.0, "Should load within 2 seconds")
+        XCTAssertLessThan(performance.searchTime, 1.0, "Should search within 1 second")
+        XCTAssertLessThan(performance.renderTime, 0.5, "Should render within 0.5 seconds")
+        XCTAssertLessThan(performance.memoryUsage, 50.0, "Should use less than 50MB")
+        XCTAssertLessThan(performance.cpuUsage, 10.0, "Should use less than 10% CPU")
+        XCTAssertGreaterThan(performance.responsiveness, 0.9, "Should have high responsiveness")
+        XCTAssertGreaterThan(performance.reliability, 0.95, "Should have high reliability")
+        XCTAssertGreaterThan(performance.scalability, 0.8, "Should have good scalability")
+        XCTAssertGreaterThan(performance.maintainability, 0.85, "Should have good maintainability")
+        XCTAssertGreaterThan(performance.usability, 0.9, "Should have high usability")
+    }
+    
+    // MARK: - Task 5.6.1.8: Error Handling Tests
+    
+    func testTrainingMaterialErrorHandling_ShouldHandleInvalidContent() async throws {
+        // Given: Invalid training content
+        mockTrainingEnvironment.simulateInvalidContent = true
+        
+        // When: Validating content
+        let result = await tddTrainingMaterials.validateContent()
+        
+        // Then: Should handle invalid content gracefully
+        XCTAssertFalse(result.isValid, "Should identify invalid content")
+        XCTAssertGreaterThan(result.errors.count, 0, "Should report errors")
+        XCTAssertTrue(result.errors.contains("Invalid format"), "Should report format error")
+        XCTAssertTrue(result.errors.contains("Missing content"), "Should report missing content error")
+        XCTAssertTrue(result.errors.contains("Corrupted data"), "Should report corrupted data error")
+    }
+    
+    func testTrainingMaterialErrorHandling_ShouldHandleNetworkIssues() async throws {
+        // Given: Network issues
+        mockTrainingEnvironment.simulateNetworkIssues = true
+        
+        // When: Loading training materials
+        let result = await tddTrainingMaterials.loadTrainingMaterials()
+        
+        // Then: Should handle network issues gracefully
+        XCTAssertFalse(result.isSuccess, "Should report network failure")
+        XCTAssertNotNil(result.error, "Should have error information")
+        XCTAssertTrue(result.error?.contains("Network") == true, "Should report network error")
+        XCTAssertTrue(result.retryCount > 0, "Should attempt retries")
+    }
+    
+    // MARK: - Task 5.6.1.9: Edge Case Tests
+    
+    func testTrainingMaterialEdgeCases_ShouldHandleEmptyContent() async throws {
+        // Given: Empty training content
+        mockTrainingEnvironment.simulateEmptyContent = true
+        
+        // When: Validating empty content
+        let result = await tddTrainingMaterials.validateContent()
+        
+        // Then: Should handle empty content
+        XCTAssertFalse(result.isValid, "Should identify empty content as invalid")
+        XCTAssertTrue(result.errors.contains("Empty content"), "Should report empty content error")
+        XCTAssertEqual(result.contentSize, 0, "Should have zero content size")
+    }
+    
+    func testTrainingMaterialEdgeCases_ShouldHandleExtremelyLargeContent() async throws {
+        // Given: Extremely large training content
+        mockTrainingEnvironment.simulateExtremelyLargeContent = true
+        
+        // When: Validating large content
+        let result = await tddTrainingMaterials.validateContent()
+        
+        // Then: Should handle large content
+        XCTAssertTrue(result.isValid, "Should handle large content")
+        XCTAssertGreaterThan(result.contentSize, 1000000, "Should have large content size")
+        XCTAssertLessThan(result.processingTime, 5.0, "Should process within reasonable time")
+    }
+    
+    // MARK: - Task 5.6.1.10: Workflow Tests
+    
+    func testTrainingMaterialWorkflow_ShouldCompleteFullValidationWorkflow() async throws {
+        // Given: TDD training materials
+        // When: Running complete validation workflow
+        let workflow = await tddTrainingMaterials.runCompleteValidationWorkflow()
+        
+        // Then: Should complete workflow successfully
+        XCTAssertTrue(workflow.isCompleted, "Should complete workflow")
+        XCTAssertTrue(workflow.allStepsPassed, "Should pass all steps")
+        XCTAssertNotNil(workflow.startTime, "Should have start time")
+        XCTAssertNotNil(workflow.endTime, "Should have end time")
+        XCTAssertGreaterThan(workflow.duration, 0, "Should have positive duration")
+        XCTAssertGreaterThan(workflow.stepResults.count, 0, "Should have step results")
+        XCTAssertGreaterThan(workflow.metrics.count, 0, "Should have metrics")
+        XCTAssertNotNil(workflow.report, "Should have final report")
+        XCTAssertTrue(workflow.isSuccessful, "Should be successful")
+    }
+    
+    func testTrainingMaterialWorkflow_ShouldHandleWorkflowInterruption() async throws {
+        // Given: Workflow interruption
+        mockTrainingEnvironment.simulateWorkflowInterruption = true
+        
+        // When: Running validation workflow
+        let workflow = await tddTrainingMaterials.runCompleteValidationWorkflow()
+        
+        // Then: Should handle interruption gracefully
+        XCTAssertFalse(workflow.isCompleted, "Should report incomplete workflow")
+        XCTAssertFalse(workflow.allStepsPassed, "Should report failed steps")
+        XCTAssertNotNil(workflow.interruptionReason, "Should have interruption reason")
+        XCTAssertTrue(workflow.canResume, "Should be resumable")
+        XCTAssertGreaterThan(workflow.partialResults.count, 0, "Should have partial results")
+    }
+} 

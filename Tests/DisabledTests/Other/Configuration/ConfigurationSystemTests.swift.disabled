@@ -1,0 +1,737 @@
+import XCTest
+@testable import SiriMacApp
+
+fileprivate func makeTestUserDefaults() -> UserDefaults {
+    let suiteName = "test_configuration_system_\(UUID().uuidString)"
+    let ud = UserDefaults(suiteName: suiteName)!
+    ud.removePersistentDomain(forName: suiteName)
+    return ud
+}
+
+class ConfigurationSystemTests: XCTestCase {
+    // MARK: - Configuration System Foundation Tests
+
+    @MainActor
+    func testConfigurationSystem_ShouldInitializeWithDefaultValues() {
+        let userDefaults = makeTestUserDefaults()
+        let appSettings = AppSettings(userDefaults: userDefaults)
+        // Then - Verify default values are set correctly
+        XCTAssertEqual(appSettings.accessibilityPermissionStatus, .notDetermined)
+        XCTAssertTrue(appSettings.showPermissionStatusInSettings)
+        XCTAssertTrue(appSettings.autoCheckPermissionsOnLaunch)
+        XCTAssertEqual(appSettings.permissionCheckInterval, 5.0)
+        XCTAssertTrue(appSettings.showPermissionNotifications)
+        XCTAssertTrue(appSettings.globalHotkeyEnabled)
+        XCTAssertTrue(appSettings.floatingMenuEnabled)
+        XCTAssertEqual(appSettings.menuAnimationDuration, 0.2)
+        XCTAssertEqual(appSettings.menuAutoHideDelay, 3.0)
+        XCTAssertEqual(appSettings.theme, .system)
+        XCTAssertEqual(appSettings.accentColor, .blue)
+        XCTAssertTrue(appSettings.showStatusBar)
+        XCTAssertEqual(appSettings.windowOpacity, 1.0)
+        XCTAssertTrue(appSettings.enableAnimations)
+        XCTAssertFalse(appSettings.allowAnalytics)
+        XCTAssertFalse(appSettings.allowCrashReporting)
+        XCTAssertFalse(appSettings.allowUsageStatistics)
+    }
+
+    @MainActor
+    func testConfigurationSystem_ShouldSupportAllPermissionStatuses() {
+        let userDefaults = makeTestUserDefaults()
+        let appSettings = AppSettings(userDefaults: userDefaults)
+        let allStatuses: [PermissionStatus] = [.granted, .denied, .notDetermined, .error]
+        for status in allStatuses {
+            appSettings.updatePermissionStatus(status)
+            XCTAssertEqual(appSettings.accessibilityPermissionStatus, status)
+        }
+    }
+
+    @MainActor
+    func testConfigurationSystem_ShouldSupportAllAppThemes() {
+        let userDefaults = makeTestUserDefaults()
+        let appSettings = AppSettings(userDefaults: userDefaults)
+        let allThemes: [AppTheme] = [.light, .dark, .system]
+        for theme in allThemes {
+            appSettings.theme = theme
+            XCTAssertEqual(appSettings.theme, theme)
+        }
+    }
+
+    @MainActor
+    func testConfigurationSystem_ShouldSupportAllAccentColors() {
+        let userDefaults = makeTestUserDefaults()
+        let appSettings = AppSettings(userDefaults: userDefaults)
+        let allColors: [AccentColor] = [.blue, .green, .orange, .red, .purple, .pink]
+        for color in allColors {
+            appSettings.accentColor = color
+            XCTAssertEqual(appSettings.accentColor, color)
+        }
+    }
+
+    // MARK: - Configuration Validation Tests
+    
+    @MainActor
+    func testConfigurationValidation_PermissionCheckInterval_ShouldEnforceMinimumValue() {
+        let userDefaults = makeTestUserDefaults()
+        let appSettings = AppSettings(userDefaults: userDefaults)
+        // Given
+        let minimumInterval: TimeInterval = 1.0
+        
+        // When
+        appSettings.permissionCheckInterval = 0.5 // Below minimum
+        
+        // Then
+        XCTAssertGreaterThanOrEqual(appSettings.permissionCheckInterval, minimumInterval)
+    }
+    
+    @MainActor
+    func testConfigurationValidation_PermissionCheckInterval_ShouldEnforceMaximumValue() {
+        let userDefaults = makeTestUserDefaults()
+        let appSettings = AppSettings(userDefaults: userDefaults)
+        // Given
+        let maximumInterval: TimeInterval = 30.0
+        
+        // When
+        appSettings.permissionCheckInterval = 50.0 // Above maximum
+        
+        // Then
+        XCTAssertLessThanOrEqual(appSettings.permissionCheckInterval, maximumInterval)
+    }
+    
+    @MainActor
+    func testConfigurationValidation_MenuAnimationDuration_ShouldEnforceMinimumValue() {
+        let userDefaults = makeTestUserDefaults()
+        let appSettings = AppSettings(userDefaults: userDefaults)
+        // Given
+        let minimumDuration: Double = 0.1
+        
+        // When
+        appSettings.menuAnimationDuration = 0.05 // Below minimum
+        
+        // Then
+        XCTAssertGreaterThanOrEqual(appSettings.menuAnimationDuration, minimumDuration)
+    }
+    
+    @MainActor
+    func testConfigurationValidation_MenuAnimationDuration_ShouldEnforceMaximumValue() {
+        let userDefaults = makeTestUserDefaults()
+        let appSettings = AppSettings(userDefaults: userDefaults)
+        // Given
+        let maximumDuration: Double = 1.0
+        
+        // When
+        appSettings.menuAnimationDuration = 2.0 // Above maximum
+        
+        // Then
+        XCTAssertLessThanOrEqual(appSettings.menuAnimationDuration, maximumDuration)
+    }
+    
+    @MainActor
+    func testConfigurationValidation_MenuAutoHideDelay_ShouldEnforceMinimumValue() {
+        let userDefaults = makeTestUserDefaults()
+        let appSettings = AppSettings(userDefaults: userDefaults)
+        // Given
+        let minimumDelay: TimeInterval = 1.0
+        
+        // When
+        appSettings.menuAutoHideDelay = 0.5 // Below minimum
+        
+        // Then
+        XCTAssertGreaterThanOrEqual(appSettings.menuAutoHideDelay, minimumDelay)
+    }
+    
+    @MainActor
+    func testConfigurationValidation_MenuAutoHideDelay_ShouldEnforceMaximumValue() {
+        let userDefaults = makeTestUserDefaults()
+        let appSettings = AppSettings(userDefaults: userDefaults)
+        // Given
+        let maximumDelay: TimeInterval = 10.0
+        
+        // When
+        appSettings.menuAutoHideDelay = 15.0 // Above maximum
+        
+        // Then
+        XCTAssertLessThanOrEqual(appSettings.menuAutoHideDelay, maximumDelay)
+    }
+    
+    @MainActor
+    func testConfigurationValidation_WindowOpacity_ShouldEnforceMinimumValue() {
+        let userDefaults = makeTestUserDefaults()
+        let appSettings = AppSettings(userDefaults: userDefaults)
+        // Given
+        let minimumOpacity: Double = 0.5
+        
+        // When
+        appSettings.windowOpacity = 0.3 // Below minimum
+        
+        // Then
+        XCTAssertGreaterThanOrEqual(appSettings.windowOpacity, minimumOpacity)
+    }
+    
+    @MainActor
+    func testConfigurationValidation_WindowOpacity_ShouldEnforceMaximumValue() {
+        let userDefaults = makeTestUserDefaults()
+        let appSettings = AppSettings(userDefaults: userDefaults)
+        // Given
+        let maximumOpacity: Double = 1.0
+        
+        // When
+        appSettings.windowOpacity = 1.2 // Above maximum
+        
+        // Then
+        XCTAssertLessThanOrEqual(appSettings.windowOpacity, maximumOpacity)
+    }
+    
+    // MARK: - Configuration Persistence Tests
+    
+    @MainActor
+    func testConfigurationPersistence_ShouldSaveAndLoadAllSettings() {
+        let userDefaults = makeTestUserDefaults()
+        let appSettings = AppSettings(userDefaults: userDefaults)
+        let testSettings = createTestConfiguration()
+        applyTestConfiguration(appSettings, testSettings)
+        appSettings.saveSettings()
+        // Create new instance with SAME userDefaults to test loading
+        let newAppSettings = AppSettings(userDefaults: userDefaults)
+        newAppSettings.loadSettings()
+        verifyTestConfiguration(newAppSettings, expected: testSettings)
+    }
+    
+    @MainActor
+    func testConfigurationPersistence_ShouldHandleMissingSettingsGracefully() {
+        let userDefaults = makeTestUserDefaults()
+        let appSettings = AppSettings(userDefaults: userDefaults)
+        // Given - Clear all settings
+        userDefaults.removePersistentDomain(forName: "test_configuration_system")
+        // When - Load settings with no saved data
+        appSettings.loadSettings()
+        // Then - Should use default values
+        XCTAssertEqual(appSettings.accessibilityPermissionStatus, .notDetermined)
+        XCTAssertTrue(appSettings.showPermissionStatusInSettings)
+        XCTAssertTrue(appSettings.autoCheckPermissionsOnLaunch)
+        XCTAssertEqual(appSettings.permissionCheckInterval, 5.0)
+        XCTAssertTrue(appSettings.showPermissionNotifications)
+        XCTAssertTrue(appSettings.globalHotkeyEnabled)
+        XCTAssertTrue(appSettings.floatingMenuEnabled)
+        XCTAssertEqual(appSettings.menuAnimationDuration, 0.2)
+        XCTAssertEqual(appSettings.menuAutoHideDelay, 3.0)
+        XCTAssertEqual(appSettings.theme, .system)
+        XCTAssertEqual(appSettings.accentColor, .blue)
+        XCTAssertTrue(appSettings.showStatusBar)
+        XCTAssertEqual(appSettings.windowOpacity, 1.0)
+        XCTAssertTrue(appSettings.enableAnimations)
+        XCTAssertFalse(appSettings.allowAnalytics)
+        XCTAssertFalse(appSettings.allowCrashReporting)
+        XCTAssertFalse(appSettings.allowUsageStatistics)
+    }
+    
+    @MainActor
+    func testConfigurationPersistence_ShouldHandleCorruptedDataGracefully() {
+        let userDefaults = makeTestUserDefaults()
+        let appSettings = AppSettings(userDefaults: userDefaults)
+        // Given - Set invalid data
+        userDefaults.set("invalid_status", forKey: "accessibility_permission_status")
+        userDefaults.set("invalid_theme", forKey: "app_theme")
+        userDefaults.set("invalid_color", forKey: "accent_color")
+        // When - Load settings with corrupted data
+        appSettings.loadSettings()
+        // Then - Should use default values for corrupted data
+        XCTAssertEqual(appSettings.accessibilityPermissionStatus, .notDetermined)
+        XCTAssertEqual(appSettings.theme, .system)
+        XCTAssertEqual(appSettings.accentColor, .blue)
+    }
+    
+    @MainActor
+    func testConfigurationPersistence_ShouldHandleLegacyKeysAndMigration() {
+        let userDefaults = makeTestUserDefaults()
+        let appSettings = AppSettings(userDefaults: userDefaults)
+        // Given - Simulate legacy keys from an old app version
+        userDefaults.set("granted", forKey: "old_accessibility_status")
+        userDefaults.set("dark", forKey: "old_theme")
+        userDefaults.set("red", forKey: "old_accent")
+        // When - Load settings (should migrate or fallback)
+        appSettings.loadSettings()
+        // Then - Should fallback to defaults if migration is not supported
+        XCTAssertEqual(appSettings.accessibilityPermissionStatus, .notDetermined)
+        XCTAssertEqual(appSettings.theme, .system)
+        XCTAssertEqual(appSettings.accentColor, .blue)
+    }
+
+    @MainActor
+    func testConfigurationPersistence_ShouldHandleUnknownEnumValues() {
+        let userDefaults = makeTestUserDefaults()
+        let appSettings = AppSettings(userDefaults: userDefaults)
+        // Given - Set unknown/future enum values
+        userDefaults.set("future_status", forKey: "accessibility_permission_status")
+        userDefaults.set("ultra_dark", forKey: "app_theme")
+        userDefaults.set("teal", forKey: "accent_color")
+        // When
+        appSettings.loadSettings()
+        // Then - Should fallback to defaults for unknown values
+        XCTAssertEqual(appSettings.accessibilityPermissionStatus, .notDetermined)
+        XCTAssertEqual(appSettings.theme, .system)
+        XCTAssertEqual(appSettings.accentColor, .blue)
+    }
+
+    @MainActor
+    func testConfigurationPersistence_ShouldHandlePartialCorruption() {
+        let userDefaults = makeTestUserDefaults()
+        let appSettings = AppSettings(userDefaults: userDefaults)
+        // Given - Only some settings are corrupted
+        userDefaults.set("granted", forKey: "accessibility_permission_status")
+        userDefaults.set("invalid_theme", forKey: "app_theme")
+        userDefaults.set("blue", forKey: "accent_color")
+        // When
+        appSettings.loadSettings()
+        // Then
+        XCTAssertEqual(appSettings.accessibilityPermissionStatus, .granted)
+        XCTAssertEqual(appSettings.theme, .system) // fallback
+        XCTAssertEqual(appSettings.accentColor, .blue)
+    }
+
+    @MainActor
+    func testConfigurationValidation_ShouldHandleBoundaryValues() {
+        let userDefaults = makeTestUserDefaults()
+        let appSettings = AppSettings(userDefaults: userDefaults)
+        // Given/When
+        appSettings.permissionCheckInterval = 1.0 // min
+        XCTAssertEqual(appSettings.permissionCheckInterval, 1.0)
+        appSettings.permissionCheckInterval = 30.0 // max
+        XCTAssertEqual(appSettings.permissionCheckInterval, 30.0)
+        appSettings.menuAnimationDuration = 0.1 // min
+        XCTAssertEqual(appSettings.menuAnimationDuration, 0.1)
+        appSettings.menuAnimationDuration = 1.0 // max
+        XCTAssertEqual(appSettings.menuAnimationDuration, 1.0)
+        appSettings.menuAutoHideDelay = 1.0 // min
+        XCTAssertEqual(appSettings.menuAutoHideDelay, 1.0)
+        appSettings.menuAutoHideDelay = 10.0 // max
+        XCTAssertEqual(appSettings.menuAutoHideDelay, 10.0)
+        appSettings.windowOpacity = 0.5 // min
+        XCTAssertEqual(appSettings.windowOpacity, 0.5)
+        appSettings.windowOpacity = 1.0 // max
+        XCTAssertEqual(appSettings.windowOpacity, 1.0)
+    }
+    
+    // MARK: - Configuration Reset Tests
+    
+    @MainActor
+    func testConfigurationReset_ShouldRestoreAllDefaultValues() {
+        let userDefaults = makeTestUserDefaults()
+        let appSettings = AppSettings(userDefaults: userDefaults)
+        // Given - Set custom values
+        applyTestConfiguration(appSettings, createTestConfiguration())
+        
+        // When
+        appSettings.resetToDefaults()
+        
+        // Then - All values should be reset to defaults
+        XCTAssertEqual(appSettings.accessibilityPermissionStatus, .notDetermined)
+        XCTAssertTrue(appSettings.showPermissionStatusInSettings)
+        XCTAssertTrue(appSettings.autoCheckPermissionsOnLaunch)
+        XCTAssertEqual(appSettings.permissionCheckInterval, 5.0)
+        XCTAssertTrue(appSettings.showPermissionNotifications)
+        XCTAssertNil(appSettings.lastPermissionCheckDate)
+        XCTAssertEqual(appSettings.permissionRequestCount, 0)
+        XCTAssertEqual(appSettings.permissionDeniedCount, 0)
+        XCTAssertEqual(appSettings.permissionGrantedCount, 0)
+        XCTAssertTrue(appSettings.globalHotkeyEnabled)
+        XCTAssertEqual(appSettings.defaultHotkey.keyCode, 49)
+        XCTAssertEqual(appSettings.defaultHotkey.modifierFlags, [.command, .shift])
+        XCTAssertEqual(appSettings.defaultHotkey.identifier, "CMD_SHIFT_SPACE")
+        XCTAssertTrue(appSettings.floatingMenuEnabled)
+        XCTAssertEqual(appSettings.menuAnimationDuration, 0.2)
+        XCTAssertEqual(appSettings.menuAutoHideDelay, 3.0)
+        XCTAssertEqual(appSettings.theme, .system)
+        XCTAssertEqual(appSettings.accentColor, .blue)
+        XCTAssertTrue(appSettings.showStatusBar)
+        XCTAssertEqual(appSettings.windowOpacity, 1.0)
+        XCTAssertTrue(appSettings.enableAnimations)
+        XCTAssertFalse(appSettings.allowAnalytics)
+        XCTAssertFalse(appSettings.allowCrashReporting)
+        XCTAssertFalse(appSettings.allowUsageStatistics)
+    }
+    
+    @MainActor
+    func testConfigurationReset_ShouldPersistResetValues() {
+        let userDefaults = makeTestUserDefaults()
+        let appSettings = AppSettings(userDefaults: userDefaults)
+        applyTestConfiguration(appSettings, createTestConfiguration())
+        appSettings.saveSettings()
+        // When - Reset and save
+        appSettings.resetToDefaults()
+        appSettings.saveSettings()
+        // Then - Reset values should be persisted
+        let newAppSettings = AppSettings(userDefaults: userDefaults)
+        newAppSettings.loadSettings()
+        // All values should be reset to defaults
+        XCTAssertEqual(newAppSettings.accessibilityPermissionStatus, .notDetermined)
+        XCTAssertTrue(newAppSettings.showPermissionStatusInSettings)
+        XCTAssertTrue(newAppSettings.autoCheckPermissionsOnLaunch)
+        XCTAssertEqual(newAppSettings.permissionCheckInterval, 5.0)
+        XCTAssertTrue(newAppSettings.showPermissionNotifications)
+        XCTAssertEqual(newAppSettings.permissionRequestCount, 0)
+        XCTAssertEqual(newAppSettings.permissionDeniedCount, 0)
+        XCTAssertEqual(newAppSettings.permissionGrantedCount, 0)
+        XCTAssertTrue(newAppSettings.globalHotkeyEnabled)
+        XCTAssertTrue(newAppSettings.floatingMenuEnabled)
+        XCTAssertEqual(newAppSettings.menuAnimationDuration, 0.2)
+        XCTAssertEqual(newAppSettings.menuAutoHideDelay, 3.0)
+        XCTAssertEqual(newAppSettings.theme, .system)
+        XCTAssertEqual(newAppSettings.accentColor, .blue)
+        XCTAssertTrue(newAppSettings.showStatusBar)
+        XCTAssertEqual(newAppSettings.windowOpacity, 1.0)
+        XCTAssertTrue(newAppSettings.enableAnimations)
+        XCTAssertFalse(newAppSettings.allowAnalytics)
+        XCTAssertFalse(newAppSettings.allowCrashReporting)
+        XCTAssertFalse(newAppSettings.allowUsageStatistics)
+    }
+    
+    // MARK: - Configuration Performance Tests
+    
+    @MainActor
+    func testConfigurationPerformance_SaveSettings_ShouldCompleteWithinTimeLimit() {
+        let userDefaults = makeTestUserDefaults()
+        let appSettings = AppSettings(userDefaults: userDefaults)
+        // Given
+        // Removed unused: let timeLimit: TimeInterval = 0.1
+        
+        // When & Then
+        measure {
+            appSettings.saveSettings()
+        }
+        
+        // Note: measure block automatically validates performance
+    }
+    
+    @MainActor
+    func testConfigurationPerformance_LoadSettings_ShouldCompleteWithinTimeLimit() {
+        let userDefaults = makeTestUserDefaults()
+        let appSettings = AppSettings(userDefaults: userDefaults)
+        // Given
+        // Removed unused: let timeLimit: TimeInterval = 0.1
+        
+        // When & Then
+        measure {
+            appSettings.loadSettings()
+        }
+        
+        // Note: measure block automatically validates performance
+    }
+    
+    @MainActor
+    func testConfigurationPerformance_ResetToDefaults_ShouldCompleteWithinTimeLimit() {
+        let userDefaults = makeTestUserDefaults()
+        let appSettings = AppSettings(userDefaults: userDefaults)
+        // Given
+        // Removed unused: let timeLimit: TimeInterval = 0.1
+        
+        // When & Then
+        measure {
+            appSettings.resetToDefaults()
+        }
+        
+        // Note: measure block automatically validates performance
+    }
+    
+    // MARK: - Configuration Integration Tests
+    
+    @MainActor
+    func testConfigurationIntegration_ShouldNotifyObserversOfChanges() {
+        let userDefaults = makeTestUserDefaults()
+        let appSettings = AppSettings(userDefaults: userDefaults)
+        // Given
+        let expectation = XCTestExpectation(description: "Settings change notification")
+        var receivedNotification = false
+        
+        NotificationCenter.default.addObserver(
+            forName: .appSettingsChanged,
+            object: nil,
+            queue: .main
+        ) { _ in
+            // Fixed concurrency warning by using MainActor.run
+            Task { @MainActor in
+            receivedNotification = true
+            expectation.fulfill()
+            }
+        }
+        
+        // When - Use a property that actually sends notifications
+        appSettings.windowOpacity = 0.8
+        appSettings.saveSettings()
+        
+        // Then
+        wait(for: [expectation], timeout: 1.0)
+        XCTAssertTrue(receivedNotification)
+    }
+    
+    @MainActor
+    func testConfigurationIntegration_ShouldMaintainConsistencyAcrossAppRestarts() {
+        let userDefaults = makeTestUserDefaults()
+        let appSettings = AppSettings(userDefaults: userDefaults)
+        let testSettings = createTestConfiguration()
+        applyTestConfiguration(appSettings, testSettings)
+        appSettings.saveSettings()
+        // Simulate app restart by creating a new AppSettings instance with the same UserDefaults
+        let newAppSettings = AppSettings(userDefaults: userDefaults)
+        newAppSettings.loadSettings()
+        verifyTestConfiguration(newAppSettings, expected: testSettings)
+    }
+    
+    // MARK: - Configuration Security Tests
+    
+    @MainActor
+    func testConfigurationSecurity_ShouldNotExposeSensitiveDataInLogs() {
+        let userDefaults = makeTestUserDefaults()
+        let appSettings = AppSettings(userDefaults: userDefaults)
+        // Given
+        let sensitiveSettings = [
+            "allowAnalytics": true,
+            "allowCrashReporting": true,
+            "allowUsageStatistics": true
+        ]
+        
+        // When - Apply sensitive settings
+        appSettings.allowAnalytics = sensitiveSettings["allowAnalytics"] ?? false
+        appSettings.allowCrashReporting = sensitiveSettings["allowCrashReporting"] ?? false
+        appSettings.allowUsageStatistics = sensitiveSettings["allowUsageStatistics"] ?? false
+        
+        // Then - Settings should be applied but not logged
+        XCTAssertEqual(appSettings.allowAnalytics, sensitiveSettings["allowAnalytics"])
+        XCTAssertEqual(appSettings.allowCrashReporting, sensitiveSettings["allowCrashReporting"])
+        XCTAssertEqual(appSettings.allowUsageStatistics, sensitiveSettings["allowUsageStatistics"])
+    }
+    
+    @MainActor
+    func testConfigurationSecurity_ShouldValidateInputData() {
+        let userDefaults = makeTestUserDefaults()
+        let appSettings = AppSettings(userDefaults: userDefaults)
+        // Given - Invalid data types
+        let invalidData: [String: Any] = [
+            "accessibility_permission_status": 123, // Should be string
+            "app_theme": true, // Should be string
+            "accent_color": 456 // Should be string
+        ]
+        // When - Set invalid data directly in UserDefaults
+        for (key, value) in invalidData {
+            userDefaults.set(value, forKey: key)
+        }
+        // Then - Should handle invalid data gracefully
+        appSettings.loadSettings()
+        XCTAssertEqual(appSettings.accessibilityPermissionStatus, .notDetermined)
+        XCTAssertEqual(appSettings.theme, .system)
+        XCTAssertEqual(appSettings.accentColor, .blue)
+    }
+    
+    // MARK: - Helper Methods
+    
+    private func createTestConfiguration() -> [String: Any] {
+        return [
+            "accessibilityPermissionStatus": PermissionStatus.granted,
+            "showPermissionStatusInSettings": false,
+            "autoCheckPermissionsOnLaunch": false,
+            "permissionCheckInterval": 10.0,
+            "showPermissionNotifications": false,
+            "lastPermissionCheckDate": Date(),
+            "permissionRequestCount": 5,
+            "permissionDeniedCount": 2,
+            "permissionGrantedCount": 3,
+            "globalHotkeyEnabled": false,
+            "defaultHotkey": GlobalHotkey(keyCode: 50, modifierFlags: [.command, .option], identifier: "CMD_OPTION_SPACE"),
+            "floatingMenuEnabled": false,
+            "menuAnimationDuration": 0.5,
+            "menuAutoHideDelay": 5.0,
+            "theme": AppTheme.dark,
+            "accentColor": AccentColor.red,
+            "showStatusBar": false,
+            "windowOpacity": 0.8,
+            "enableAnimations": false,
+            "allowAnalytics": true,
+            "allowCrashReporting": true,
+            "allowUsageStatistics": true
+        ]
+    }
+    
+    @MainActor
+    private func applyTestConfiguration(_ appSettings: AppSettings, _ config: [String: Any]) {
+        if let status = config["accessibilityPermissionStatus"] as? PermissionStatus {
+            appSettings.accessibilityPermissionStatus = status
+        }
+        if let showInSettings = config["showPermissionStatusInSettings"] as? Bool {
+            appSettings.showPermissionStatusInSettings = showInSettings
+        }
+        if let autoCheck = config["autoCheckPermissionsOnLaunch"] as? Bool {
+            appSettings.autoCheckPermissionsOnLaunch = autoCheck
+        }
+        if let interval = config["permissionCheckInterval"] as? TimeInterval {
+            appSettings.permissionCheckInterval = interval
+        }
+        if let showNotifications = config["showPermissionNotifications"] as? Bool {
+            appSettings.showPermissionNotifications = showNotifications
+        }
+        if let lastCheckDate = config["lastPermissionCheckDate"] as? Date {
+            appSettings.lastPermissionCheckDate = lastCheckDate
+        }
+        if let requestCount = config["permissionRequestCount"] as? Int {
+            appSettings.permissionRequestCount = requestCount
+        }
+        if let deniedCount = config["permissionDeniedCount"] as? Int {
+            appSettings.permissionDeniedCount = deniedCount
+        }
+        if let grantedCount = config["permissionGrantedCount"] as? Int {
+            appSettings.permissionGrantedCount = grantedCount
+        }
+        if let hotkeyEnabled = config["globalHotkeyEnabled"] as? Bool {
+            appSettings.globalHotkeyEnabled = hotkeyEnabled
+        }
+        if let hotkey = config["defaultHotkey"] as? GlobalHotkey {
+            appSettings.defaultHotkey = hotkey
+        }
+        if let menuEnabled = config["floatingMenuEnabled"] as? Bool {
+            appSettings.floatingMenuEnabled = menuEnabled
+        }
+        if let animationDuration = config["menuAnimationDuration"] as? Double {
+            appSettings.menuAnimationDuration = animationDuration
+        }
+        if let autoHideDelay = config["menuAutoHideDelay"] as? TimeInterval {
+            appSettings.menuAutoHideDelay = autoHideDelay
+        }
+        if let theme = config["theme"] as? AppTheme {
+            appSettings.theme = theme
+        }
+        if let accentColor = config["accentColor"] as? AccentColor {
+            appSettings.accentColor = accentColor
+        }
+        if let showStatusBar = config["showStatusBar"] as? Bool {
+            appSettings.showStatusBar = showStatusBar
+        }
+        if let windowOpacity = config["windowOpacity"] as? Double {
+            appSettings.windowOpacity = windowOpacity
+        }
+        if let enableAnimations = config["enableAnimations"] as? Bool {
+            appSettings.enableAnimations = enableAnimations
+        }
+        if let allowAnalytics = config["allowAnalytics"] as? Bool {
+            appSettings.allowAnalytics = allowAnalytics
+        }
+        if let allowCrashReporting = config["allowCrashReporting"] as? Bool {
+            appSettings.allowCrashReporting = allowCrashReporting
+        }
+        if let allowUsageStatistics = config["allowUsageStatistics"] as? Bool {
+            appSettings.allowUsageStatistics = allowUsageStatistics
+        }
+    }
+    
+    @MainActor
+    private func verifyTestConfiguration(_ settings: AppSettings, expected config: [String: Any]) {
+        if let status = config["accessibilityPermissionStatus"] as? PermissionStatus {
+            XCTAssertEqual(settings.accessibilityPermissionStatus, status)
+        }
+        if let showInSettings = config["showPermissionStatusInSettings"] as? Bool {
+            XCTAssertEqual(settings.showPermissionStatusInSettings, showInSettings)
+        }
+        if let autoCheck = config["autoCheckPermissionsOnLaunch"] as? Bool {
+            XCTAssertEqual(settings.autoCheckPermissionsOnLaunch, autoCheck)
+        }
+        if let interval = config["permissionCheckInterval"] as? TimeInterval {
+            XCTAssertEqual(settings.permissionCheckInterval, interval)
+        }
+        if let showNotifications = config["showPermissionNotifications"] as? Bool {
+            XCTAssertEqual(settings.showPermissionNotifications, showNotifications)
+        }
+        if let requestCount = config["permissionRequestCount"] as? Int {
+            XCTAssertEqual(settings.permissionRequestCount, requestCount)
+        }
+        if let deniedCount = config["permissionDeniedCount"] as? Int {
+            XCTAssertEqual(settings.permissionDeniedCount, deniedCount)
+        }
+        if let grantedCount = config["permissionGrantedCount"] as? Int {
+            XCTAssertEqual(settings.permissionGrantedCount, grantedCount)
+        }
+        if let hotkeyEnabled = config["globalHotkeyEnabled"] as? Bool {
+            XCTAssertEqual(settings.globalHotkeyEnabled, hotkeyEnabled)
+        }
+        if let hotkey = config["defaultHotkey"] as? GlobalHotkey {
+            XCTAssertEqual(settings.defaultHotkey.keyCode, hotkey.keyCode)
+            XCTAssertEqual(settings.defaultHotkey.modifierFlags, hotkey.modifierFlags)
+            XCTAssertEqual(settings.defaultHotkey.identifier, hotkey.identifier)
+        }
+        if let menuEnabled = config["floatingMenuEnabled"] as? Bool {
+            XCTAssertEqual(settings.floatingMenuEnabled, menuEnabled)
+        }
+        if let animationDuration = config["menuAnimationDuration"] as? Double {
+            XCTAssertEqual(settings.menuAnimationDuration, animationDuration)
+        }
+        if let autoHideDelay = config["menuAutoHideDelay"] as? TimeInterval {
+            XCTAssertEqual(settings.menuAutoHideDelay, autoHideDelay)
+        }
+        if let theme = config["theme"] as? AppTheme {
+            XCTAssertEqual(settings.theme, theme)
+        }
+        if let accentColor = config["accentColor"] as? AccentColor {
+            XCTAssertEqual(settings.accentColor, accentColor)
+        }
+        if let showStatusBar = config["showStatusBar"] as? Bool {
+            XCTAssertEqual(settings.showStatusBar, showStatusBar)
+        }
+        if let windowOpacity = config["windowOpacity"] as? Double {
+            XCTAssertEqual(settings.windowOpacity, windowOpacity)
+        }
+        if let enableAnimations = config["enableAnimations"] as? Bool {
+            XCTAssertEqual(settings.enableAnimations, enableAnimations)
+        }
+        if let allowAnalytics = config["allowAnalytics"] as? Bool {
+            XCTAssertEqual(settings.allowAnalytics, allowAnalytics)
+        }
+        if let allowCrashReporting = config["allowCrashReporting"] as? Bool {
+            XCTAssertEqual(settings.allowCrashReporting, allowCrashReporting)
+        }
+        if let allowUsageStatistics = config["allowUsageStatistics"] as? Bool {
+            XCTAssertEqual(settings.allowUsageStatistics, allowUsageStatistics)
+        }
+    }
+
+    @MainActor
+    func testConfigurationSystem_ShouldHandleInvalidConfiguration() async {
+        // Given
+        let userDefaults = makeTestUserDefaults()
+        let appSettings = AppSettings(userDefaults: userDefaults)
+        
+        // When & Then
+        // Test with invalid configuration values - should clamp to valid range
+        appSettings.menuAnimationDuration = -1.0
+        XCTAssertEqual(appSettings.menuAnimationDuration, 0.1, "Should clamp to minimum valid value")
+        
+        appSettings.menuAutoHideDelay = -5.0
+        XCTAssertEqual(appSettings.menuAutoHideDelay, 1.0, "Should clamp to minimum valid value")
+    }
+    
+    @MainActor
+    func testConfigurationSystem_ShouldHandleEdgeCaseValues() async {
+        // Given
+        let userDefaults = makeTestUserDefaults()
+        let appSettings = AppSettings(userDefaults: userDefaults)
+        
+        // When & Then
+        // Test with edge case values - should clamp to valid range
+        appSettings.menuAnimationDuration = 0.0
+        XCTAssertEqual(appSettings.menuAnimationDuration, 0.1, "Should clamp to minimum valid value")
+        
+        appSettings.menuAutoHideDelay = 0.0
+        XCTAssertEqual(appSettings.menuAutoHideDelay, 1.0, "Should clamp to minimum valid value")
+    }
+    
+    @MainActor
+    func testConfigurationSystem_ShouldHandleExtremeValues() async {
+        // Given
+        let userDefaults = makeTestUserDefaults()
+        let appSettings = AppSettings(userDefaults: userDefaults)
+        
+        // When & Then
+        // Test with extreme values - should clamp to valid range
+        appSettings.menuAnimationDuration = Double.greatestFiniteMagnitude
+        XCTAssertEqual(appSettings.menuAnimationDuration, 1.0, "Should clamp to maximum valid value")
+        
+        appSettings.menuAutoHideDelay = Double.greatestFiniteMagnitude
+        XCTAssertEqual(appSettings.menuAutoHideDelay, 10.0, "Should clamp to maximum valid value")
+    }
+} 

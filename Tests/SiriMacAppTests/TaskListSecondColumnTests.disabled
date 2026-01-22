@@ -1,0 +1,307 @@
+import XCTest
+import SwiftUI
+@testable import SiriMacApp
+
+@MainActor
+final class TaskListSecondColumnTests: XCTestCase {
+    
+    var taskManager: TaskManager!
+    var projectManager: ProjectManager!
+    var testTask: UserTask!
+    var testProject: Project!
+    
+    override func setUpWithError() throws {
+        taskManager = TaskManager.shared
+        projectManager = ProjectManager.shared
+        
+        // Clear any existing data
+        taskManager.tasks.removeAll()
+        projectManager.projects.removeAll()
+        
+        // Create test data
+        testTask = UserTask(
+            id: "test-task-1",
+            title: "Test Task",
+            description: "Test task description",
+            priority: .high,
+            createdAt: Date(),
+            isCompleted: false
+        )
+        
+        testProject = Project(
+            id: "test-project-1",
+            name: "Test Project",
+            description: "Test project description",
+            taskIds: [testTask.id],
+            isArchived: false,
+            createdAt: Date()
+        )
+        
+        taskManager.tasks.append(testTask)
+        projectManager.projects.append(testProject)
+    }
+    
+    override func tearDownWithError() throws {
+        taskManager.tasks.removeAll()
+        projectManager.projects.removeAll()
+        taskManager = nil
+        projectManager = nil
+        testTask = nil
+        testProject = nil
+    }
+    
+    // MARK: - TaskRowMetadataView Tests
+    
+    func testTaskRowMetadataView_ShouldShowPriority() throws {
+        // Given
+        let metadataView = TaskRowMetadataView(task: testTask, project: testProject)
+        
+        // When
+        let mirror = Mirror(reflecting: metadataView)
+        
+        // Then
+        XCTAssertNotNil(metadataView, "TaskRowMetadataView should be created successfully")
+        // Note: In SwiftUI, we test the logic rather than view content directly
+        XCTAssertEqual(testTask.priority, .high, "Task priority should be high")
+    }
+    
+    func testTaskRowMetadataView_ShouldShowCreationDate() throws {
+        // Given
+        let metadataView = TaskRowMetadataView(task: testTask, project: testProject)
+        
+        // When
+        let creationDate = testTask.createdAt
+        let dateFormatter = DateFormatter()
+        dateFormatter.dateStyle = .short
+        dateFormatter.timeStyle = .none
+        
+        // Then
+        XCTAssertNotNil(creationDate, "Task should have a creation date")
+        let formattedDate = dateFormatter.string(from: creationDate)
+        XCTAssertFalse(formattedDate.isEmpty, "Formatted date should not be empty")
+    }
+    
+    func testTaskRowMetadataView_ShouldShowCompletionStatus() throws {
+        // Given
+        let metadataView = TaskRowMetadataView(task: testTask, project: testProject)
+        
+        // When
+        let isCompleted = testTask.isCompleted
+        
+        // Then
+        XCTAssertFalse(isCompleted, "Task should initially be incomplete")
+        
+        // Test completion status change
+        var completedTask = testTask!
+        completedTask.isCompleted = true
+        let completedMetadataView = TaskRowMetadataView(task: completedTask, project: testProject)
+        XCTAssertTrue(completedTask.isCompleted, "Task should be marked as completed")
+    }
+    
+    func testTaskRowMetadataView_ShouldShowProjectInfo() throws {
+        // Given
+        let metadataView = TaskRowMetadataView(task: testTask, project: testProject)
+        
+        // When
+        let projectName = testProject.name
+        
+        // Then
+        XCTAssertEqual(projectName, "Test Project", "Should show correct project name")
+    }
+    
+    func testTaskRowMetadataView_ShouldHandleNoProject() throws {
+        // Given
+        let metadataView = TaskRowMetadataView(task: testTask, project: nil)
+        
+        // When - Task has no project assigned
+        let project: Project? = nil
+        
+        // Then
+        XCTAssertNil(project, "Task should handle no project assignment")
+    }
+    
+    // MARK: - TwoColumnTaskListSection Tests
+    
+    func testTwoColumnTaskListSection_ShouldDisplayBothColumns() throws {
+        // Given
+        let taskListSection = TwoColumnTaskListSection(
+            tasks: [testTask],
+            project: testProject,
+            editingTaskId: .constant(nil),
+            editedTaskName: .constant(""),
+            taskNameError: .constant(nil),
+            onEditTapped: { _ in },
+            onEditFinished: { },
+            onCommitEdit: { _, _ in true },
+            onDelete: { _ in },
+            onMove: nil
+        )
+        
+        // When
+        let mirror = Mirror(reflecting: taskListSection)
+        
+        // Then
+        XCTAssertNotNil(taskListSection, "TwoColumnTaskListSection should be created successfully")
+    }
+    
+    func testTwoColumnTaskListSection_ShouldHandleEmptyTaskList() throws {
+        // Given
+        let emptyTaskListSection = TwoColumnTaskListSection(
+            tasks: [],
+            project: nil,
+            editingTaskId: .constant(nil),
+            editedTaskName: .constant(""),
+            taskNameError: .constant(nil),
+            onEditTapped: { _ in },
+            onEditFinished: { },
+            onCommitEdit: { _, _ in true },
+            onDelete: { _ in },
+            onMove: nil
+        )
+        
+        // When
+        let mirror = Mirror(reflecting: emptyTaskListSection)
+        
+        // Then
+        XCTAssertNotNil(emptyTaskListSection, "TwoColumnTaskListSection should handle empty task list")
+    }
+    
+    // MARK: - Task Metadata Formatting Tests
+    
+    func testTaskMetadata_PriorityFormatting() throws {
+        // Given
+        let priorities: [TaskPriority] = [.low, .medium, .high]
+        
+        for priority in priorities {
+            // When
+            let task = UserTask(title: "Test", priority: priority)
+            
+            // Then
+            XCTAssertEqual(task.priority, priority, "Task should maintain correct priority")
+            XCTAssertNotNil(task.priority.displayName, "Priority should have display name")
+        }
+    }
+    
+    func testTaskMetadata_DateFormatting() throws {
+        // Given
+        let now = Date()
+        let task = UserTask(
+            id: "test",
+            title: "Test Task",
+            description: nil,
+            priority: .medium,
+            createdAt: now,
+            isCompleted: false
+        )
+        
+        // When
+        let formatter = DateFormatter()
+        formatter.dateStyle = .short
+        formatter.timeStyle = .none
+        let formattedDate = formatter.string(from: task.createdAt)
+        
+        // Then
+        XCTAssertFalse(formattedDate.isEmpty, "Formatted date should not be empty")
+        XCTAssertEqual(task.createdAt, now, "Task creation date should match")
+    }
+    
+    func testTaskMetadata_StatusFormatting() throws {
+        // Given
+        var task = UserTask(title: "Test Task", priority: .medium)
+        
+        // When - Initially incomplete
+        XCTAssertFalse(task.isCompleted, "Task should start as incomplete")
+        
+        // When - Mark as complete
+        task.isCompleted = true
+        
+        // Then
+        XCTAssertTrue(task.isCompleted, "Task should be marked as complete")
+    }
+    
+    // MARK: - Accessibility Tests
+    
+    func testTaskRowMetadataView_ShouldHaveAccessibilityIdentifiers() throws {
+        // Given
+        let metadataView = TaskRowMetadataView(task: testTask, project: testProject)
+        
+        // When
+        let mirror = Mirror(reflecting: metadataView)
+        
+        // Then
+        XCTAssertNotNil(metadataView, "Metadata view should be accessible")
+        // Note: Accessibility identifiers are tested in UI tests
+    }
+    
+    func testTaskRowMetadataView_ShouldSupportDynamicType() throws {
+        // Given
+        let metadataView = TaskRowMetadataView(task: testTask, project: testProject)
+        
+        // When
+        let mirror = Mirror(reflecting: metadataView)
+        
+        // Then
+        XCTAssertNotNil(metadataView, "Metadata view should support dynamic type")
+        // Note: Dynamic type support is implemented through SwiftUI environment
+    }
+    
+    // MARK: - Integration Tests
+    
+    func testTwoColumnLayout_ShouldIntegrateWithTaskManager() throws {
+        // Given
+        let taskManager = self.taskManager!
+        let originalTaskCount = taskManager.tasks.count
+        
+        // When
+        let newTask = UserTask(title: "Integration Test Task", priority: .medium)
+        taskManager.tasks.append(newTask)
+        
+        // Then
+        XCTAssertEqual(taskManager.tasks.count, originalTaskCount + 1, "Task should be added to manager")
+        
+        // Create metadata view with new task
+        let metadataView = TaskRowMetadataView(task: newTask, project: nil)
+        XCTAssertNotNil(metadataView, "Metadata view should work with TaskManager tasks")
+        
+        // Cleanup
+        if let index = taskManager.tasks.firstIndex(where: { $0.id == newTask.id }) {
+            taskManager.tasks.remove(at: index)
+        }
+    }
+    
+    func testTwoColumnLayout_ShouldIntegrateWithProjectManager() throws {
+        // Given
+        let projectManager = self.projectManager!
+        let originalProjectCount = projectManager.projects.count
+        
+        // When
+        let newProject = Project(
+            id: "integration-project",
+            name: "Integration Test Project",
+            description: "Test project",
+            taskIds: [],
+            isArchived: false,
+            createdAt: Date()
+        )
+        projectManager.projects.append(newProject)
+        
+        // Then
+        XCTAssertEqual(projectManager.projects.count, originalProjectCount + 1, "Project should be added to manager")
+        
+        // Create metadata view with project
+        let metadataView = TaskRowMetadataView(task: testTask, project: newProject)
+        XCTAssertNotNil(metadataView, "Metadata view should work with ProjectManager projects")
+        
+        // Cleanup
+        if let index = projectManager.projects.firstIndex(where: { $0.id == newProject.id }) {
+            projectManager.projects.remove(at: index)
+        }
+    }
+}
+
+// MARK: - Test Helper Notes
+// 
+// The actual TaskRowMetadataView and TwoColumnTaskListSection components
+// are now implemented in the main codebase:
+// - Sources/SiriMacApp/Views/TaskRowMetadataView.swift
+// - Sources/SiriMacApp/Views/TwoColumnTaskListSection.swift

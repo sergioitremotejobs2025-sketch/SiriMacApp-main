@@ -1,0 +1,432 @@
+import Foundation
+@testable import SiriMacApp
+
+// Mock TDD Training Environment for testing TDD training materials
+// This mock provides controlled simulation of various training material scenarios
+
+final class MockTDDTrainingEnvironment: TDDTrainingEnvironmentProtocol {
+    
+    // MARK: - Simulation Flags
+    
+    var simulateIncompleteMaterials: Bool = false
+    var simulatePartialCompleteness: Bool = false
+    var simulateInaccurateContent: Bool = false
+    var simulatePartialAccuracy: Bool = false
+    var simulateStructuralIssues: Bool = false
+    var simulatePartialStructure: Bool = false
+    var simulateAccessibilityIssues: Bool = false
+    var simulatePartialAccessibility: Bool = false
+    var simulateVersioningIssues: Bool = false
+    var simulatePartialVersioning: Bool = false
+    var simulateInvalidContent: Bool = false
+    var simulateNetworkIssues: Bool = false
+    var simulateEmptyContent: Bool = false
+    var simulateExtremelyLargeContent: Bool = false
+    var simulateWorkflowInterruption: Bool = false
+    
+    // MARK: - Mock Data
+    
+    private var mockTrainingContent: TrainingContent {
+        if simulateEmptyContent {
+            return TrainingContent(sections: [], size: 0, format: .markdown)
+        } else if simulateExtremelyLargeContent {
+            return TrainingContent(sections: generateLargeSections(), size: 2000000, format: .markdown)
+        } else if simulateInvalidContent {
+            return TrainingContent(sections: generateInvalidSections(), size: 1000, format: .invalid)
+        } else {
+            return TrainingContent(sections: generateValidSections(), size: 50000, format: .markdown)
+        }
+    }
+    
+    // MARK: - TDDTrainingEnvironmentProtocol Implementation
+    
+    func loadTrainingMaterials() async -> TrainingLoadResult {
+        if simulateNetworkIssues {
+            return TrainingLoadResult(
+                isSuccess: false,
+                content: nil,
+                error: "Network connection failed",
+                retryCount: 3
+            )
+        }
+        
+        return TrainingLoadResult(
+            isSuccess: true,
+            content: mockTrainingContent,
+            error: nil,
+            retryCount: 0
+        )
+    }
+    
+    func validateContent() async -> ContentValidationResult {
+        if simulateInvalidContent {
+            return ContentValidationResult(
+                isValid: false,
+                contentSize: 1000,
+                processingTime: 0.1,
+                errors: ["Invalid format", "Missing content", "Corrupted data"]
+            )
+        } else if simulateEmptyContent {
+            return ContentValidationResult(
+                isValid: false,
+                contentSize: 0,
+                processingTime: 0.01,
+                errors: ["Empty content"]
+            )
+        } else if simulateExtremelyLargeContent {
+            return ContentValidationResult(
+                isValid: true,
+                contentSize: 2000000,
+                processingTime: 2.5,
+                errors: []
+            )
+        } else {
+            return ContentValidationResult(
+                isValid: true,
+                contentSize: 50000,
+                processingTime: 0.5,
+                errors: []
+            )
+        }
+    }
+    
+    func getCompletenessMetrics() async -> CompletenessMetrics {
+        if simulateIncompleteMaterials {
+            return CompletenessMetrics(
+                hasRedGreenRefactorSection: false,
+                hasTestFirstSection: true,
+                hasCodeCoverageSection: false,
+                hasMockObjectsSection: true,
+                hasIntegrationTestingSection: false,
+                hasRefactoringSection: true,
+                hasBestPracticesSection: false,
+                hasCommonPitfallsSection: true,
+                hasToolsAndResourcesSection: false,
+                hasExercisesSection: true,
+                missingSections: ["Red-Green-Refactor", "Code Coverage", "Integration Testing", "Best Practices", "Tools and Resources"],
+                completenessScore: 0.5
+            )
+        } else if simulatePartialCompleteness {
+            return CompletenessMetrics(
+                hasRedGreenRefactorSection: true,
+                hasTestFirstSection: true,
+                hasCodeCoverageSection: true,
+                hasMockObjectsSection: true,
+                hasIntegrationTestingSection: true,
+                hasRefactoringSection: true,
+                hasBestPracticesSection: false,
+                hasCommonPitfallsSection: true,
+                hasToolsAndResourcesSection: false,
+                hasExercisesSection: true,
+                missingSections: ["Best Practices", "Tools and Resources"],
+                completenessScore: 0.7
+            )
+        } else {
+            return CompletenessMetrics(
+                hasRedGreenRefactorSection: true,
+                hasTestFirstSection: true,
+                hasCodeCoverageSection: true,
+                hasMockObjectsSection: true,
+                hasIntegrationTestingSection: true,
+                hasRefactoringSection: true,
+                hasBestPracticesSection: true,
+                hasCommonPitfallsSection: true,
+                hasToolsAndResourcesSection: true,
+                hasExercisesSection: true,
+                missingSections: [],
+                completenessScore: 1.0
+            )
+        }
+    }
+    
+    func getAccuracyMetrics() async -> AccuracyMetrics {
+        if simulateInaccurateContent {
+            return AccuracyMetrics(
+                hasAccurateRedPhaseDescription: false,
+                hasAccurateGreenPhaseDescription: true,
+                hasAccurateRefactorPhaseDescription: true,
+                hasAccurateTestFirstPrinciples: false,
+                hasAccurateCodeCoverageGuidelines: true,
+                hasAccurateMockObjectExamples: true,
+                hasAccurateIntegrationTestingGuidelines: false,
+                hasAccurateRefactoringTechniques: true,
+                hasAccurateBestPractices: true,
+                hasAccurateCommonPitfalls: false,
+                inaccuracies: ["Red phase description", "Test-First principles", "Integration testing guidelines", "Common pitfalls"],
+                accuracyScore: 0.6
+            )
+        } else if simulatePartialAccuracy {
+            return AccuracyMetrics(
+                hasAccurateRedPhaseDescription: true,
+                hasAccurateGreenPhaseDescription: true,
+                hasAccurateRefactorPhaseDescription: true,
+                hasAccurateTestFirstPrinciples: true,
+                hasAccurateCodeCoverageGuidelines: true,
+                hasAccurateMockObjectExamples: true,
+                hasAccurateIntegrationTestingGuidelines: true,
+                hasAccurateRefactoringTechniques: false,
+                hasAccurateBestPractices: true,
+                hasAccurateCommonPitfalls: true,
+                inaccuracies: ["Refactoring techniques"],
+                accuracyScore: 0.8
+            )
+        } else {
+            return AccuracyMetrics(
+                hasAccurateRedPhaseDescription: true,
+                hasAccurateGreenPhaseDescription: true,
+                hasAccurateRefactorPhaseDescription: true,
+                hasAccurateTestFirstPrinciples: true,
+                hasAccurateCodeCoverageGuidelines: true,
+                hasAccurateMockObjectExamples: true,
+                hasAccurateIntegrationTestingGuidelines: true,
+                hasAccurateRefactoringTechniques: true,
+                hasAccurateBestPractices: true,
+                hasAccurateCommonPitfalls: true,
+                inaccuracies: [],
+                accuracyScore: 1.0
+            )
+        }
+    }
+    
+    func getStructureMetrics() async -> StructureMetrics {
+        if simulateStructuralIssues {
+            return StructureMetrics(
+                hasLogicalFlow: false,
+                hasProgressiveDifficulty: true,
+                hasClearPrerequisites: false,
+                hasConsistentFormatting: true,
+                hasProperHeadings: false,
+                hasTableOfContents: true,
+                hasIndex: false,
+                hasCrossReferences: true,
+                hasGlossary: false,
+                hasAppendices: true,
+                structuralIssues: ["Logical flow", "Clear prerequisites", "Proper headings", "Index", "Glossary"],
+                structureScore: 0.5
+            )
+        } else if simulatePartialStructure {
+            return StructureMetrics(
+                hasLogicalFlow: true,
+                hasProgressiveDifficulty: true,
+                hasClearPrerequisites: true,
+                hasConsistentFormatting: true,
+                hasProperHeadings: true,
+                hasTableOfContents: true,
+                hasIndex: false,
+                hasCrossReferences: true,
+                hasGlossary: false,
+                hasAppendices: true,
+                structuralIssues: ["Index", "Glossary"],
+                structureScore: 0.75
+            )
+        } else {
+            return StructureMetrics(
+                hasLogicalFlow: true,
+                hasProgressiveDifficulty: true,
+                hasClearPrerequisites: true,
+                hasConsistentFormatting: true,
+                hasProperHeadings: true,
+                hasTableOfContents: true,
+                hasIndex: true,
+                hasCrossReferences: true,
+                hasGlossary: true,
+                hasAppendices: true,
+                structuralIssues: [],
+                structureScore: 1.0
+            )
+        }
+    }
+    
+    func getAccessibilityMetrics() async -> TDDTrainingAccessibilityMetrics {
+        if simulateAccessibilityIssues {
+            return TDDTrainingAccessibilityMetrics(
+                hasClearLanguage: false,
+                hasReadableFont: true,
+                hasProperContrast: false,
+                hasAltTextForImages: true,
+                hasKeyboardNavigation: false,
+                hasScreenReaderSupport: true,
+                hasCaptionsForVideos: false,
+                hasTranscriptsForAudio: true,
+                hasResizableText: false,
+                hasColorBlindFriendlyDesign: true,
+                accessibilityIssues: ["Clear language", "Proper contrast", "Keyboard navigation", "Captions for videos", "Resizable text"],
+                accessibilityScore: 0.5
+            )
+        } else if simulatePartialAccessibility {
+            return TDDTrainingAccessibilityMetrics(
+                hasClearLanguage: true,
+                hasReadableFont: true,
+                hasProperContrast: true,
+                hasAltTextForImages: true,
+                hasKeyboardNavigation: true,
+                hasScreenReaderSupport: true,
+                hasCaptionsForVideos: false,
+                hasTranscriptsForAudio: true,
+                hasResizableText: true,
+                hasColorBlindFriendlyDesign: true,
+                accessibilityIssues: ["Captions for videos"],
+                accessibilityScore: 0.85
+            )
+        } else {
+            return TDDTrainingAccessibilityMetrics(
+                hasClearLanguage: true,
+                hasReadableFont: true,
+                hasProperContrast: true,
+                hasAltTextForImages: true,
+                hasKeyboardNavigation: true,
+                hasScreenReaderSupport: true,
+                hasCaptionsForVideos: true,
+                hasTranscriptsForAudio: true,
+                hasResizableText: true,
+                hasColorBlindFriendlyDesign: true,
+                accessibilityIssues: [],
+                accessibilityScore: 1.0
+            )
+        }
+    }
+    
+    func getVersioningMetrics() async -> VersioningMetrics {
+        if simulateVersioningIssues {
+            return VersioningMetrics(
+                hasVersionNumber: false,
+                hasChangeLog: true,
+                hasLastUpdatedDate: false,
+                hasAuthorInformation: true,
+                hasReviewHistory: false,
+                hasApprovalStatus: true,
+                hasCompatibilityNotes: false,
+                hasMigrationGuide: true,
+                hasDeprecationNotices: false,
+                hasFuturePlans: true,
+                versioningIssues: ["Version number", "Last updated date", "Review history", "Compatibility notes", "Deprecation notices"],
+                versioningScore: 0.5
+            )
+        } else if simulatePartialVersioning {
+            return VersioningMetrics(
+                hasVersionNumber: true,
+                hasChangeLog: true,
+                hasLastUpdatedDate: true,
+                hasAuthorInformation: true,
+                hasReviewHistory: true,
+                hasApprovalStatus: true,
+                hasCompatibilityNotes: true,
+                hasMigrationGuide: true,
+                hasDeprecationNotices: false,
+                hasFuturePlans: true,
+                versioningIssues: ["Deprecation notices"],
+                versioningScore: 0.9
+            )
+        } else {
+            return VersioningMetrics(
+                hasVersionNumber: true,
+                hasChangeLog: true,
+                hasLastUpdatedDate: true,
+                hasAuthorInformation: true,
+                hasReviewHistory: true,
+                hasApprovalStatus: true,
+                hasCompatibilityNotes: true,
+                hasMigrationGuide: true,
+                hasDeprecationNotices: true,
+                hasFuturePlans: true,
+                versioningIssues: [],
+                versioningScore: 1.0
+            )
+        }
+    }
+    
+    func getPerformanceMetrics() async -> TDDTrainingPerformanceMetrics {
+        return TDDTrainingPerformanceMetrics(
+            loadTime: 0.5,
+            searchTime: 0.2,
+            renderTime: 0.1,
+            memoryUsage: 25.0,
+            cpuUsage: 5.0,
+            responsiveness: 0.95,
+            reliability: 0.98,
+            scalability: 0.85,
+            maintainability: 0.9,
+            usability: 0.92
+        )
+    }
+    
+    func runCompleteValidationWorkflow() async -> WorkflowResult {
+        if simulateWorkflowInterruption {
+            return WorkflowResult(
+                isCompleted: false,
+                allStepsPassed: false,
+                startTime: Date(),
+                endTime: nil,
+                duration: 30.0,
+                stepResults: ["Step 1: Passed", "Step 2: Failed"],
+                metrics: ["Completeness: 0.7", "Accuracy: 0.8"],
+                report: nil,
+                isSuccessful: false,
+                interruptionReason: "System interruption",
+                canResume: true,
+                partialResults: ["Step 1 completed successfully"]
+            )
+        } else {
+            return WorkflowResult(
+                isCompleted: true,
+                allStepsPassed: true,
+                startTime: Date().addingTimeInterval(-60),
+                endTime: Date(),
+                duration: 60.0,
+                stepResults: ["Step 1: Passed", "Step 2: Passed", "Step 3: Passed"],
+                metrics: ["Completeness: 1.0", "Accuracy: 1.0", "Structure: 1.0"],
+                report: TDDTrainingQualityReport(
+                    summary: "All validation steps completed successfully",
+                    details: "Comprehensive validation of TDD training materials",
+                    recommendations: ["Continue monitoring quality metrics"],
+                    timestamp: Date(),
+                    version: "1.0.0",
+                    metrics: ["Overall Score: 1.0"],
+                    issues: [],
+                    strengths: ["Complete coverage", "High accuracy"],
+                    improvements: []
+                ),
+                isSuccessful: true,
+                interruptionReason: nil,
+                canResume: false,
+                partialResults: []
+            )
+        }
+    }
+    
+    // MARK: - Helper Methods
+    
+    private func generateValidSections() -> [TrainingSection] {
+        return [
+            TrainingSection(title: "Red-Green-Refactor", content: "Test-first development cycle", order: 1),
+            TrainingSection(title: "Test-First Development", content: "Write tests before implementation", order: 2),
+            TrainingSection(title: "Code Coverage", content: "Ensure comprehensive test coverage", order: 3),
+            TrainingSection(title: "Mock Objects", content: "Using mocks for testing", order: 4),
+            TrainingSection(title: "Integration Testing", content: "Testing component interactions", order: 5),
+            TrainingSection(title: "Refactoring", content: "Improving code without changing behavior", order: 6),
+            TrainingSection(title: "Best Practices", content: "TDD best practices and guidelines", order: 7),
+            TrainingSection(title: "Common Pitfalls", content: "Avoiding common TDD mistakes", order: 8),
+            TrainingSection(title: "Tools and Resources", content: "TDD tools and learning resources", order: 9),
+            TrainingSection(title: "Exercises", content: "Hands-on TDD exercises", order: 10)
+        ]
+    }
+    
+    private func generateInvalidSections() -> [TrainingSection] {
+        return [
+            TrainingSection(title: "", content: "", order: 1),
+            TrainingSection(title: "Invalid Section", content: nil, order: 2)
+        ]
+    }
+    
+    private func generateLargeSections() -> [TrainingSection] {
+        var sections: [TrainingSection] = []
+        for i in 1...100 {
+            sections.append(TrainingSection(
+                title: "Large Section \(i)",
+                content: String(repeating: "Large content block ", count: 100),
+                order: i
+            ))
+        }
+        return sections
+    }
+} 

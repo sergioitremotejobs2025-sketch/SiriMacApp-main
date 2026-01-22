@@ -1,0 +1,374 @@
+import XCTest
+@testable import SiriMacApp
+
+/// Comprehensive test suite for Performance Optimization system
+/// Following TDD RED PHASE - All tests designed to fail initially
+class PerformanceOptimizationTests: XCTestCase {
+    
+    var performanceOptimizer: PerformanceOptimizer!
+    var mockPerformanceMonitor: MockPerformanceMonitor!
+    var mockMemoryOptimizer: MockMemoryOptimizer!
+    var mockCPUOptimizer: MockCPUOptimizer!
+    
+    override func setUp() {
+        super.setUp()
+        mockPerformanceMonitor = MockPerformanceMonitor()
+        mockMemoryOptimizer = MockMemoryOptimizer()
+        mockCPUOptimizer = MockCPUOptimizer()
+        performanceOptimizer = PerformanceOptimizer(
+            monitor: mockPerformanceMonitor,
+            memoryOptimizer: mockMemoryOptimizer,
+            cpuOptimizer: mockCPUOptimizer
+        )
+    }
+    
+    override func tearDown() {
+        performanceOptimizer = nil
+        mockPerformanceMonitor = nil
+        mockMemoryOptimizer = nil
+        mockCPUOptimizer = nil
+        super.tearDown()
+    }
+    
+    // MARK: - Performance Benchmarking Tests
+    
+    /// Test animation response time requirement: <100ms
+    func testAnimationResponseTime_WithStandardAnimation_ShouldBeUnder100ms() {
+        // RED PHASE: This test will fail initially
+        let expectation = expectation(description: "Animation response time under 100ms")
+        
+        let startTime = Date()
+        
+        performanceOptimizer.measureAnimationResponseTime(for: .menuAppearance) { responseTime in
+            XCTAssertLessThan(responseTime, 0.1, "Animation response time should be under 100ms")
+            XCTAssertNotNil(self.mockPerformanceMonitor.lastMeasurement)
+            XCTAssertEqual(self.mockPerformanceMonitor.measurementCount, 1)
+            expectation.fulfill()
+        }
+        
+        waitForExpectations(timeout: 1.0)
+    }
+    
+    /// Test frame rate stability requirement: 60+ FPS
+    func testFrameRateStability_WithContinuousAnimation_ShouldMaintain60FPS() {
+        // RED PHASE: This test will fail initially
+        let expectation = expectation(description: "Frame rate stability at 60+ FPS")
+        
+        performanceOptimizer.startFrameRateMonitoring()
+        
+        // Simulate 1 second of animation
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
+            let frameRate = self.performanceOptimizer.getCurrentFrameRate()
+            XCTAssertGreaterThanOrEqual(frameRate, 60.0, "Frame rate should be 60 FPS or higher")
+            XCTAssertTrue(self.mockPerformanceMonitor.isMonitoringFrameRate)
+            expectation.fulfill()
+        }
+        
+        waitForExpectations(timeout: 2.0)
+    }
+    
+    /// Test concurrent animation performance
+    func testConcurrentAnimationPerformance_WithMultipleAnimations_ShouldMaintainPerformance() {
+        // RED PHASE: This test will fail initially
+        let expectation = expectation(description: "Concurrent animation performance maintained")
+        
+        let animationTypes: [AnimationType] = [.menuAppearance, .menuDisappearance, .hoverEffect, .loadingSpinner]
+        
+        performanceOptimizer.measureConcurrentAnimationPerformance(animations: animationTypes) { result in
+            XCTAssertLessThan(result.averageResponseTime, 0.1, "Average response time should be under 100ms")
+            XCTAssertGreaterThanOrEqual(result.frameRate, 60.0, "Frame rate should be maintained at 60+ FPS")
+            XCTAssertLessThan(result.memoryUsage, 10.0, "Memory usage should be under 10MB for concurrent animations")
+            expectation.fulfill()
+        }
+        
+        waitForExpectations(timeout: 3.0)
+    }
+    
+    // MARK: - Memory Optimization Tests
+    
+    /// Test memory usage monitoring and leak detection
+    func testMemoryUsageMonitoring_WithAnimationSequence_ShouldDetectLeaks() {
+        // RED PHASE: This test will fail initially
+        let expectation = expectation(description: "Memory leak detection")
+        
+        let initialMemory = performanceOptimizer.getCurrentMemoryUsage()
+        
+        // Simulate animation sequence that might cause memory leaks
+        performanceOptimizer.simulateAnimationSequence(count: 100) {
+            let finalMemory = self.performanceOptimizer.getCurrentMemoryUsage()
+            let memoryIncrease = finalMemory - initialMemory
+            
+            XCTAssertLessThan(memoryIncrease, 5.0, "Memory increase should be less than 5MB")
+            XCTAssertFalse(self.mockMemoryOptimizer.hasDetectedLeaks, "No memory leaks should be detected")
+            XCTAssertTrue(self.mockMemoryOptimizer.hasRunCleanup, "Memory cleanup should have been executed")
+            
+            expectation.fulfill()
+        }
+        
+        waitForExpectations(timeout: 5.0)
+    }
+    
+    /// Test memory pool management efficiency
+    func testMemoryPoolManagement_WithFrequentAllocations_ShouldOptimizeAllocation() {
+        // RED PHASE: This test will fail initially
+        let expectation = expectation(description: "Memory pool optimization")
+        
+        performanceOptimizer.enableMemoryPoolManagement()
+        
+        // Simulate frequent memory allocations
+        performanceOptimizer.simulateFrequentAllocations(count: 1000) { poolStats in
+            XCTAssertGreaterThan(poolStats.reuseRate, 0.8, "Memory reuse rate should be above 80%")
+            XCTAssertLessThan(poolStats.fragmentationLevel, 0.2, "Memory fragmentation should be below 20%")
+            XCTAssertTrue(self.mockMemoryOptimizer.isPoolManagementActive)
+            
+            expectation.fulfill()
+        }
+        
+        waitForExpectations(timeout: 3.0)
+    }
+    
+    /// Test garbage collection optimization
+    func testGarbageCollectionOptimization_WithMemoryPressure_ShouldMinimizeGCImpact() {
+        // RED PHASE: This test will fail initially
+        let expectation = expectation(description: "GC impact minimization")
+        
+        performanceOptimizer.enableGCOptimization()
+        
+        // Simulate memory pressure
+        performanceOptimizer.simulateMemoryPressure { gcMetrics in
+            XCTAssertLessThan(gcMetrics.pauseTime, 0.01, "GC pause time should be under 10ms")
+            XCTAssertLessThan(gcMetrics.frequency, 5.0, "GC frequency should be less than 5 collections per second")
+            XCTAssertTrue(self.mockMemoryOptimizer.hasOptimizedGC)
+            
+            expectation.fulfill()
+        }
+        
+        waitForExpectations(timeout: 2.0)
+    }
+    
+    // MARK: - CPU Utilization Tests
+    
+    /// Test CPU usage optimization during animations
+    func testCPUUsageOptimization_WithComplexAnimations_ShouldOptimizeCPUUsage() {
+        // RED PHASE: This test will fail initially
+        let expectation = expectation(description: "CPU usage optimization")
+        
+        let initialCPUUsage = performanceOptimizer.getCurrentCPUUsage()
+        
+        performanceOptimizer.runComplexAnimationSequence { finalCPUUsage in
+            let cpuIncrease = finalCPUUsage - initialCPUUsage
+            
+            XCTAssertLessThan(cpuIncrease, 0.3, "CPU usage increase should be less than 30%")
+            XCTAssertTrue(self.mockCPUOptimizer.hasOptimizedUsage)
+            XCTAssertGreaterThan(self.mockCPUOptimizer.optimizationLevel, 0.8)
+            
+            expectation.fulfill()
+        }
+        
+        waitForExpectations(timeout: 3.0)
+    }
+    
+    /// Test thread pool management efficiency
+    func testThreadPoolManagement_WithConcurrentTasks_ShouldOptimizeThreadUsage() {
+        // RED PHASE: This test will fail initially
+        let expectation = expectation(description: "Thread pool optimization")
+        
+        performanceOptimizer.configureConcurrentTasks(count: 50) { threadMetrics in
+            XCTAssertLessThanOrEqual(threadMetrics.activeThreads, 8, "Active threads should not exceed system capacity")
+            XCTAssertGreaterThan(threadMetrics.throughput, 100.0, "Thread throughput should be above 100 tasks/second")
+            XCTAssertTrue(self.mockCPUOptimizer.isThreadPoolOptimized)
+            
+            expectation.fulfill()
+        }
+        
+        waitForExpectations(timeout: 2.0)
+    }
+    
+    /// Test async operation performance
+    func testAsyncOperationOptimization_WithNestedAsyncCalls_ShouldMaintainPerformance() {
+        // RED PHASE: This test will fail initially
+        let expectation = expectation(description: "Async operation optimization")
+        
+        let startTime = Date()
+        
+        performanceOptimizer.executeNestedAsyncOperations(depth: 5) { result in
+            let executionTime = Date().timeIntervalSince(startTime)
+            
+            XCTAssertLessThan(executionTime, 0.5, "Nested async operations should complete within 500ms")
+            XCTAssertTrue(result.success, "Async operations should complete successfully")
+            XCTAssertTrue(self.mockCPUOptimizer.hasOptimizedAsyncOperations)
+            
+            expectation.fulfill()
+        }
+        
+        waitForExpectations(timeout: 1.0)
+    }
+    
+    // MARK: - Performance Regression Tests
+    
+    /// Test automated regression detection
+    func testPerformanceRegressionDetection_WithPerformanceDegradation_ShouldDetectRegression() {
+        // RED PHASE: This test will fail initially
+        
+        // Establish baseline performance
+        performanceOptimizer.establishPerformanceBaseline()
+        
+        // Simulate performance degradation
+        mockPerformanceMonitor.simulatePerformanceDegradation(factor: 1.5)
+        
+        let regressionDetected = performanceOptimizer.detectPerformanceRegression()
+        
+        XCTAssertTrue(regressionDetected, "Performance regression should be detected")
+        XCTAssertTrue(mockPerformanceMonitor.hasDetectedRegression)
+        XCTAssertNotNil(mockPerformanceMonitor.regressionReport)
+    }
+    
+    /// Test benchmark stability validation
+    func testBenchmarkStabilityValidation_WithMultipleRuns_ShouldValidateConsistency() {
+        // RED PHASE: This test will fail initially
+        let expectation = expectation(description: "Benchmark stability validation")
+        
+        performanceOptimizer.runBenchmarkStabilityTest(runs: 10) { stabilityReport in
+            XCTAssertLessThan(stabilityReport.variancePercentage, 0.05, "Performance variance should be under 5%")
+            XCTAssertGreaterThan(stabilityReport.consistency, 0.95, "Benchmark consistency should be above 95%")
+            XCTAssertTrue(stabilityReport.isStable, "Benchmark should be considered stable")
+            
+            expectation.fulfill()
+        }
+        
+        waitForExpectations(timeout: 5.0)
+    }
+    
+    /// Test performance threshold enforcement
+    func testPerformanceThresholdEnforcement_WhenThresholdExceeded_ShouldEnforceThreshold() {
+        // RED PHASE: This test will fail initially
+        
+        // Set strict performance thresholds
+        let thresholds = PerformanceThresholds(
+            maxResponseTime: 0.1,
+            minFrameRate: 60.0,
+            maxMemoryUsage: 10.0,
+            maxCPUUsage: 0.5
+        )
+        
+        performanceOptimizer.setPerformanceThresholds(thresholds)
+        
+        // Simulate threshold violation
+        mockPerformanceMonitor.simulateThresholdViolation(.responseTime)
+        
+        let violationDetected = performanceOptimizer.checkThresholdCompliance()
+        
+        XCTAssertFalse(violationDetected, "Threshold violation should be detected and prevented")
+        XCTAssertTrue(mockPerformanceMonitor.hasEnforcedThresholds)
+        XCTAssertNotNil(mockPerformanceMonitor.thresholdViolationReport)
+    }
+    
+    // MARK: - Integration Tests
+    
+    /// Test end-to-end performance optimization flow
+    func testEndToEndPerformanceOptimization_WithCompleteWorkflow_ShouldOptimizeAllAspects() {
+        // RED PHASE: This test will fail initially
+        let expectation = expectation(description: "End-to-end performance optimization")
+        
+        performanceOptimizer.runComprehensiveOptimization { optimizationResult in
+            // Verify all optimization aspects
+            XCTAssertTrue(optimizationResult.responseTimeOptimized)
+            XCTAssertTrue(optimizationResult.memoryOptimized)
+            XCTAssertTrue(optimizationResult.cpuOptimized)
+            XCTAssertTrue(optimizationResult.regressionPrevented)
+            
+            // Verify performance targets met
+            XCTAssertLessThan(optimizationResult.finalResponseTime, 0.1)
+            XCTAssertGreaterThanOrEqual(optimizationResult.finalFrameRate, 60.0)
+            XCTAssertLessThan(optimizationResult.finalMemoryUsage, 10.0)
+            
+            expectation.fulfill()
+        }
+        
+        waitForExpectations(timeout: 10.0)
+    }
+}
+
+// MARK: - Supporting Types for RED PHASE
+
+/// Animation types for performance testing
+enum AnimationType {
+    case menuAppearance
+    case menuDisappearance
+    case hoverEffect
+    case loadingSpinner
+}
+
+/// Performance measurement result structure
+struct PerformanceMeasurement {
+    let responseTime: TimeInterval
+    let frameRate: Double
+    let memoryUsage: Double
+    let cpuUsage: Double
+    let timestamp: Date
+}
+
+/// Concurrent animation performance result
+struct ConcurrentAnimationResult {
+    let averageResponseTime: TimeInterval
+    let frameRate: Double
+    let memoryUsage: Double
+}
+
+/// Memory pool statistics
+struct MemoryPoolStats {
+    let reuseRate: Double
+    let fragmentationLevel: Double
+}
+
+/// Garbage collection metrics
+struct GCMetrics {
+    let pauseTime: TimeInterval
+    let frequency: Double
+}
+
+/// Thread management metrics
+struct ThreadMetrics {
+    let activeThreads: Int
+    let throughput: Double
+}
+
+/// Async operation result
+struct AsyncOperationResult {
+    let success: Bool
+    let executionTime: TimeInterval
+}
+
+/// Performance stability report
+struct BenchmarkStabilityReport {
+    let variancePercentage: Double
+    let consistency: Double
+    let isStable: Bool
+}
+
+/// Performance thresholds configuration
+struct PerformanceThresholds {
+    let maxResponseTime: TimeInterval
+    let minFrameRate: Double
+    let maxMemoryUsage: Double
+    let maxCPUUsage: Double
+}
+
+/// Threshold violation type
+enum ThresholdViolationType {
+    case responseTime
+    case frameRate
+    case memoryUsage
+    case cpuUsage
+}
+
+/// Comprehensive optimization result
+struct OptimizationResult {
+    let responseTimeOptimized: Bool
+    let memoryOptimized: Bool
+    let cpuOptimized: Bool
+    let regressionPrevented: Bool
+    let finalResponseTime: TimeInterval
+    let finalFrameRate: Double
+    let finalMemoryUsage: Double
+}

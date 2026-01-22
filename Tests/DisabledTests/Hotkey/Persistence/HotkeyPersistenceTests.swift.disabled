@@ -1,0 +1,1173 @@
+import XCTest
+@testable import SiriMacApp
+
+/// Comprehensive test suite for Hotkey Persistence and Data Management
+/// Following TDD Red-Green-Refactor methodology
+/// 
+/// Test Categories:
+/// 1. Basic Persistence Tests (4 methods)
+/// 2. Data Format and Migration Tests (4 methods)
+/// 3. Performance and Reliability Tests (3 methods)
+/// 4. User Profile and Multi-User Tests (4 methods)
+/// 5. Integration and Sync Tests (3 methods)
+@MainActor
+final class HotkeyPersistenceTests: XCTestCase {
+    
+    var persistenceManager: HotkeyPersistenceManager!
+    var testConfigurations: [HotkeyConfiguration]!
+    var testFileURL: URL!
+    var mockUserManager: MockUserManager!
+    var mockCloudSync: MockCloudSyncManager!
+    
+    override func setUp() {
+        super.setUp()
+        persistenceManager = HotkeyPersistenceManager()
+        mockUserManager = MockUserManager()
+        mockCloudSync = MockCloudSyncManager()
+        setupTestEnvironment()
+    }
+    
+    override func tearDown() {
+        cleanupTestEnvironment()
+        persistenceManager = nil
+        mockUserManager = nil
+        mockCloudSync = nil
+        testConfigurations = nil
+        super.tearDown()
+    }
+    
+    private func setupTestEnvironment() {
+        // Create test configurations
+        testConfigurations = [
+            HotkeyConfiguration(
+                action: .toggleMenu,
+                keyCode: 17,
+                modifiers: [.command]
+            ),
+            HotkeyConfiguration(
+                action: .openPreferences,
+                keyCode: 35,
+                modifiers: [.command, .shift]
+            ),
+            HotkeyConfiguration(
+                action: .showHelp,
+                keyCode: 49,
+                modifiers: [.option]
+            )
+        ]
+        
+        // Create test file URL in temporary directory
+        let tempDir = FileManager.default.temporaryDirectory
+        testFileURL = tempDir.appendingPathComponent("test_hotkeys.json")
+    }
+    
+    private func cleanupTestEnvironment() {
+        // Clean up test files
+        try? FileManager.default.removeItem(at: testFileURL)
+    }
+    
+    // MARK: - 1. Basic Persistence Tests (4 methods)
+    
+    func testHotkeyPersistence_ShouldSaveHotkeyConfigurations() {
+        // RED PHASE: This test will fail until we implement configuration saving
+        
+        // GIVEN: Test hotkey configurations
+        let configurations = testConfigurations!
+        
+        // WHEN: Configurations are saved
+        let saveResult = persistenceManager.saveConfigurations(configurations)
+        let savedData = persistenceManager.getLastSavedData()
+        
+        // THEN: Should successfully save configurations
+        XCTAssertTrue(saveResult.isSuccess, "Should successfully save configurations")
+        XCTAssertNil(saveResult.error, "Save operation should not return errors")
+        XCTAssertNotNil(savedData, "Should have saved data available")
+        XCTAssertEqual(savedData?.configurations.count, 3, "Should save all 3 configurations")
+        
+        // Verify individual configurations
+        let savedConfig1 = savedData?.configurations.first { $0.action == .toggleMenu }
+        XCTAssertNotNil(savedConfig1, "Should save test1 configuration")
+        XCTAssertEqual(savedConfig1?.keyCode, 17, "Should preserve key code")
+        XCTAssertTrue(savedConfig1?.isEnabled ?? false, "Should preserve enabled state")
+        
+        // This assertion will fail in RED phase
+        XCTAssertTrue(persistenceManager.hasConfigurationSaving, "Should have configuration saving capability")
+    }
+    
+    func testHotkeyPersistence_ShouldLoadSavedConfigurations() {
+        // RED PHASE: This test will fail until we implement configuration loading
+        
+        // GIVEN: Previously saved configurations
+        let originalConfigurations = testConfigurations!
+        let saveResult = persistenceManager.saveConfigurations(originalConfigurations)
+        XCTAssertTrue(saveResult.isSuccess, "Prerequisite: configurations should be saved")
+        
+        // WHEN: Configurations are loaded
+        let loadResult = persistenceManager.loadConfigurations()
+        let loadedConfigurations = loadResult.configurations
+        
+        // THEN: Should successfully load saved configurations
+        XCTAssertTrue(loadResult.isSuccess, "Should successfully load configurations")
+        XCTAssertNil(loadResult.error, "Load operation should not return errors")
+        XCTAssertEqual(loadedConfigurations.count, 3, "Should load all 3 configurations")
+        
+        // Verify loaded configurations match original
+        for originalConfig in originalConfigurations {
+            let loadedConfig = loadedConfigurations.first { $0.action == originalConfig.action }
+            XCTAssertNotNil(loadedConfig, "Should load configuration with action: \(originalConfig.action)")
+            XCTAssertEqual(loadedConfig?.keyCode, originalConfig.keyCode, "Should preserve hotkey data")
+            XCTAssertEqual(loadedConfig?.action, originalConfig.action, "Should preserve action")
+            XCTAssertEqual(loadedConfig?.isEnabled, originalConfig.isEnabled, "Should preserve enabled state")
+        }
+        
+        // This assertion will fail in RED phase
+        XCTAssertTrue(persistenceManager.hasConfigurationLoading, "Should have configuration loading capability")
+    }
+    
+    func testHotkeyPersistence_ShouldHandleEmptyConfigurations() {
+        // RED PHASE: This test will fail until we implement empty configuration handling
+        
+        // GIVEN: Empty configuration list
+        let emptyConfigurations: [HotkeyConfiguration] = []
+        
+        // WHEN: Empty configurations are saved and loaded
+        let saveResult = persistenceManager.saveConfigurations(emptyConfigurations)
+        let loadResult = persistenceManager.loadConfigurations()
+        
+        // THEN: Should handle empty configurations gracefully
+        XCTAssertTrue(saveResult.isSuccess, "Should successfully save empty configurations")
+        XCTAssertTrue(loadResult.isSuccess, "Should successfully load empty configurations")
+        XCTAssertEqual(loadResult.configurations.count, 0, "Should load empty configuration list")
+        
+        // Should not create unnecessary files for empty data
+        let fileExists = persistenceManager.hasStoredData()
+        XCTAssertFalse(fileExists, "Should not create files for empty configurations")
+        
+        // This assertion will fail in RED phase
+        XCTAssertTrue(persistenceManager.hasEmptyConfigurationHandling, "Should handle empty configurations")
+    }
+    
+    func testHotkeyPersistence_ShouldValidateConfigurationIntegrity() {
+        // RED PHASE: This test will fail until we implement integrity validation
+        
+        // GIVEN: Test configurations with validation requirements
+        let configurations = testConfigurations!
+        persistenceManager.saveConfigurations(configurations)
+        
+        // WHEN: Configuration integrity is validated
+        let integrityResult = persistenceManager.validateConfigurationIntegrity()
+        let checksumValidation = persistenceManager.validateConfigurationChecksum()
+        
+        // THEN: Should validate configuration integrity
+        XCTAssertTrue(integrityResult.isValid, "Configuration integrity should be valid")
+        XCTAssertNil(integrityResult.corruptionDetails, "Should not detect corruption in valid data")
+        XCTAssertTrue(checksumValidation.isValid, "Checksum validation should pass")
+        
+        // Test with corrupted data simulation
+        persistenceManager.simulateDataCorruption()
+        let corruptedIntegrityResult = persistenceManager.validateConfigurationIntegrity()
+        
+        XCTAssertFalse(corruptedIntegrityResult.isValid, "Should detect corrupted data")
+        XCTAssertNotNil(corruptedIntegrityResult.corruptionDetails, "Should provide corruption details")
+        
+        // This assertion will fail in RED phase
+        XCTAssertTrue(persistenceManager.hasIntegrityValidation, "Should have integrity validation capability")
+    }
+    
+    // MARK: - 2. Data Format and Migration Tests (4 methods)
+    
+    func testHotkeyPersistence_ShouldHandleVersionMigration() {
+        // RED PHASE: This test will fail until we implement version migration
+        
+        // GIVEN: Legacy format data (version 1.0)
+        let legacyData = createLegacyFormatData(version: "1.0")
+        persistenceManager.setMockLegacyData(legacyData)
+        
+        // WHEN: Migration is performed
+        let migrationResult = persistenceManager.performVersionMigration()
+        let migratedConfigurations = persistenceManager.loadConfigurations()
+        
+        // THEN: Should successfully migrate legacy data
+        XCTAssertTrue(migrationResult.isSuccess, "Migration should be successful")
+        XCTAssertEqual(migrationResult.fromVersion, "1.0", "Should identify source version")
+        XCTAssertEqual(migrationResult.toVersion, "2.0", "Should migrate to current version")
+        
+        XCTAssertTrue(migratedConfigurations.isSuccess, "Should load migrated configurations")
+        XCTAssertEqual(migratedConfigurations.configurations.count, 2, "Should preserve configuration count")
+        
+        // Verify migration preserved essential data
+        let migratedConfig = migratedConfigurations.configurations.first
+        XCTAssertNotNil(migratedConfig, "Should have migrated configurations")
+        XCTAssertNotNil(migratedConfig?.hotkey, "Should preserve hotkey data")
+        XCTAssertNotNil(migratedConfig?.id, "Should generate ID for legacy data")
+        
+        // This assertion will fail in RED phase
+        XCTAssertTrue(persistenceManager.hasVersionMigration, "Should have version migration capability")
+    }
+    
+    func testHotkeyPersistence_ShouldMaintainBackwardCompatibility() {
+        // RED PHASE: This test will fail until we implement backward compatibility
+        
+        // GIVEN: Multiple legacy versions
+        let version1Data = createLegacyFormatData(version: "1.0")
+        let version1_5Data = createLegacyFormatData(version: "1.5")
+        
+        // WHEN: Different legacy versions are loaded
+        let v1Result = persistenceManager.loadLegacyData(version1Data)
+        let v1_5Result = persistenceManager.loadLegacyData(version1_5Data)
+        
+        // THEN: Should support multiple legacy versions
+        XCTAssertTrue(v1Result.isSupported, "Should support version 1.0")
+        XCTAssertTrue(v1_5Result.isSupported, "Should support version 1.5")
+        
+        XCTAssertFalse(v1Result.configurations.isEmpty, "Should load v1.0 configurations")
+        XCTAssertFalse(v1_5Result.configurations.isEmpty, "Should load v1.5 configurations")
+        
+        // Version 1.5 should have more features than 1.0
+        let v1Config = v1Result.configurations.first!
+        let v1_5Config = v1_5Result.configurations.first!
+        
+        XCTAssertNil(v1Config.metadata, "v1.0 should not have metadata")
+        XCTAssertNotNil(v1_5Config.metadata, "v1.5 should have metadata")
+        
+        // This assertion will fail in RED phase
+        XCTAssertTrue(persistenceManager.hasBackwardCompatibility, "Should have backward compatibility")
+    }
+    
+    func testHotkeyPersistence_ShouldValidateDataFormat() {
+        // RED PHASE: This test will fail until we implement format validation
+        
+        // GIVEN: Various data formats
+        let validJSONData = createValidJSONData()
+        let invalidJSONData = createInvalidJSONData()
+        let malformedData = createMalformedData()
+        
+        // WHEN: Data format validation is performed
+        let validResult = persistenceManager.validateDataFormat(validJSONData)
+        let invalidResult = persistenceManager.validateDataFormat(invalidJSONData)
+        let malformedResult = persistenceManager.validateDataFormat(malformedData)
+        
+        // THEN: Should correctly validate different formats
+        XCTAssertTrue(validResult.isValid, "Should validate correct JSON format")
+        XCTAssertNil(validResult.formatError, "Valid data should not have format errors")
+        
+        XCTAssertFalse(invalidResult.isValid, "Should reject invalid JSON structure")
+        XCTAssertNotNil(invalidResult.formatError, "Should provide format error details")
+        XCTAssertEqual(invalidResult.formatError?.type, .invalidSchema, "Should identify schema errors")
+        
+        XCTAssertFalse(malformedResult.isValid, "Should reject malformed data")
+        XCTAssertEqual(malformedResult.formatError?.type, .corruptedData, "Should identify corruption")
+        
+        // This assertion will fail in RED phase
+        XCTAssertTrue(persistenceManager.hasFormatValidation, "Should have format validation capability")
+    }
+    
+    func testHotkeyPersistence_ShouldRecoverFromCorruptedData() {
+        // RED PHASE: This test will fail until we implement corruption recovery
+        
+        // GIVEN: Corrupted configuration data
+        let configurations = testConfigurations!
+        persistenceManager.saveConfigurations(configurations)
+        
+        // Simulate data corruption
+        persistenceManager.simulateDataCorruption()
+        
+        // WHEN: Recovery is attempted
+        let recoveryResult = persistenceManager.attemptDataRecovery()
+        let recoveredConfigurations = persistenceManager.loadConfigurations()
+        
+        // THEN: Should recover from corruption
+        XCTAssertTrue(recoveryResult.recoveryAttempted, "Should attempt data recovery")
+        XCTAssertTrue(recoveryResult.partialRecoverySuccess, "Should achieve partial recovery")
+        
+        if recoveryResult.partialRecoverySuccess {
+            XCTAssertTrue(recoveredConfigurations.isSuccess, "Should load recovered configurations")
+            XCTAssertGreaterThan(recoveredConfigurations.configurations.count, 0, "Should recover some configurations")
+        }
+        
+        // Should create backup of corrupted data
+        let corruptedBackup = persistenceManager.getCorruptedDataBackup()
+        XCTAssertNotNil(corruptedBackup, "Should create backup of corrupted data")
+        
+        // This assertion will fail in RED phase
+        XCTAssertTrue(persistenceManager.hasCorruptionRecovery, "Should have corruption recovery capability")
+    }
+    
+    // MARK: - 3. Performance and Reliability Tests (3 methods)
+    
+    func testHotkeyPersistence_ShouldPerformFastSaveOperations() {
+        // RED PHASE: This test will fail until we implement performance optimization
+        
+        // GIVEN: Large set of configurations for performance testing
+        let largeConfigurationSet = createLargeConfigurationSet(count: 100)
+        
+        // WHEN: Save operation performance is measured
+        let startTime = CFAbsoluteTimeGetCurrent()
+        let saveResult = persistenceManager.saveConfigurations(largeConfigurationSet)
+        let endTime = CFAbsoluteTimeGetCurrent()
+        
+        let saveTime = (endTime - startTime) * 1000 // Convert to milliseconds
+        
+        // THEN: Should meet performance targets
+        XCTAssertTrue(saveResult.isSuccess, "Large save operation should succeed")
+        XCTAssertLessThan(saveTime, 10.0, "Save operation should complete in < 10ms")
+        
+        // Test load performance
+        let loadStartTime = CFAbsoluteTimeGetCurrent()
+        let loadResult = persistenceManager.loadConfigurations()
+        let loadEndTime = CFAbsoluteTimeGetCurrent()
+        
+        let loadTime = (loadEndTime - loadStartTime) * 1000
+        
+        XCTAssertTrue(loadResult.isSuccess, "Large load operation should succeed")
+        XCTAssertLessThan(loadTime, 10.0, "Load operation should complete in < 10ms")
+        XCTAssertEqual(loadResult.configurations.count, 100, "Should load all configurations")
+        
+        // This assertion will fail in RED phase
+        XCTAssertTrue(persistenceManager.hasPerformanceOptimization, "Should have performance optimization")
+    }
+    
+    func testHotkeyPersistence_ShouldHandleConcurrentAccess() {
+        // RED PHASE: This test will fail until we implement concurrent access handling
+        
+        // GIVEN: Concurrent access scenario
+        let configurations = testConfigurations!
+        let concurrencyExpectation = expectation(description: "Concurrent operations complete")
+        concurrencyExpectation.expectedFulfillmentCount = 5
+        
+        var concurrentResults: [PersistenceResult] = []
+        let resultsQueue = DispatchQueue(label: "results", attributes: .concurrent)
+        
+        // WHEN: Multiple concurrent save operations are performed
+        for i in 0..<5 {
+            DispatchQueue.global().async {
+                let modifiedConfigs = configurations.map { config in
+                    var modified = config
+                    modified.id = "\(config.id)_\(i)"
+                    return modified
+                }
+                
+                let result = self.persistenceManager.saveConfigurations(modifiedConfigs)
+                
+                resultsQueue.async(flags: .barrier) {
+                    concurrentResults.append(result)
+                    concurrencyExpectation.fulfill()
+                }
+            }
+        }
+        
+        // THEN: Should handle concurrent operations safely
+        waitForExpectations(timeout: 5.0)
+        
+        XCTAssertEqual(concurrentResults.count, 5, "Should complete all concurrent operations")
+        
+        for result in concurrentResults {
+            XCTAssertTrue(result.isSuccess, "Each concurrent operation should succeed")
+        }
+        
+        // Verify data integrity after concurrent operations
+        let finalResult = persistenceManager.loadConfigurations()
+        XCTAssertTrue(finalResult.isSuccess, "Should load data after concurrent operations")
+        
+        // This assertion will fail in RED phase
+        XCTAssertTrue(persistenceManager.hasConcurrentAccessHandling, "Should handle concurrent access")
+    }
+    
+    func testHotkeyPersistence_ShouldRecoverFromFailures() {
+        // RED PHASE: This test will fail until we implement failure recovery
+        
+        // GIVEN: Configurations and simulated failure scenarios
+        let configurations = testConfigurations!
+        
+        // WHEN: Various failure scenarios are tested
+        // Test disk full scenario
+        persistenceManager.simulateDiskFullError()
+        let diskFullResult = persistenceManager.saveConfigurations(configurations)
+        
+        // Test permission denied scenario
+        persistenceManager.simulatePermissionDeniedError()
+        let permissionResult = persistenceManager.saveConfigurations(configurations)
+        
+        // Test network failure (for cloud sync)
+        persistenceManager.simulateNetworkFailure()
+        let networkResult = persistenceManager.saveConfigurations(configurations)
+        
+        // THEN: Should handle failures gracefully
+        XCTAssertFalse(diskFullResult.isSuccess, "Should detect disk full error")
+        XCTAssertEqual(diskFullResult.error?.type, .diskFull, "Should identify disk full error")
+        XCTAssertNotNil(diskFullResult.recoveryOptions, "Should provide recovery options")
+        
+        XCTAssertFalse(permissionResult.isSuccess, "Should detect permission error")
+        XCTAssertEqual(permissionResult.error?.type, .permissionDenied, "Should identify permission error")
+        
+        XCTAssertFalse(networkResult.isSuccess, "Should detect network failure")
+        XCTAssertEqual(networkResult.error?.type, .networkFailure, "Should identify network failure")
+        
+        // Test automatic retry mechanism
+        persistenceManager.clearSimulatedErrors()
+        let retryResult = persistenceManager.retryFailedOperations()
+        XCTAssertTrue(retryResult.hasRetries, "Should have retry capabilities")
+        
+        // This assertion will fail in RED phase
+        XCTAssertTrue(persistenceManager.hasFailureRecovery, "Should have failure recovery capability")
+    }
+    
+    // MARK: - 4. User Profile and Multi-User Tests (4 methods)
+    
+    func testHotkeyPersistence_ShouldSupportMultipleUsers() {
+        // RED PHASE: This test will fail until we implement multi-user support
+        
+        // GIVEN: Multiple user profiles
+        let user1 = UserProfile(id: "user1", name: "Alice")
+        let user2 = UserProfile(id: "user2", name: "Bob")
+        
+        let user1Configs = [testConfigurations![0]]
+        let user2Configs = [testConfigurations![1], testConfigurations![2]]
+        
+        // WHEN: Configurations are saved for different users
+        persistenceManager.setCurrentUser(user1)
+        let user1SaveResult = persistenceManager.saveConfigurations(user1Configs)
+        
+        persistenceManager.setCurrentUser(user2)
+        let user2SaveResult = persistenceManager.saveConfigurations(user2Configs)
+        
+        // THEN: Should support multiple users independently
+        XCTAssertTrue(user1SaveResult.isSuccess, "Should save user1 configurations")
+        XCTAssertTrue(user2SaveResult.isSuccess, "Should save user2 configurations")
+        
+        // Verify user isolation
+        persistenceManager.setCurrentUser(user1)
+        let user1LoadResult = persistenceManager.loadConfigurations()
+        
+        persistenceManager.setCurrentUser(user2)
+        let user2LoadResult = persistenceManager.loadConfigurations()
+        
+        XCTAssertEqual(user1LoadResult.configurations.count, 1, "User1 should have 1 configuration")
+        XCTAssertEqual(user2LoadResult.configurations.count, 2, "User2 should have 2 configurations")
+        
+        // This assertion will fail in RED phase
+        XCTAssertTrue(persistenceManager.hasMultiUserSupport, "Should have multi-user support")
+    }
+    
+    func testHotkeyPersistence_ShouldIsolateUserConfigurations() {
+        // RED PHASE: This test will fail until we implement user isolation
+        
+        // GIVEN: Two users with potentially conflicting configurations
+        let user1 = UserProfile(id: "user1", name: "Alice")
+        let user2 = UserProfile(id: "user2", name: "Bob")
+        
+        let conflictingConfig = HotkeyConfiguration(
+            action: .toggleMenu,
+            keyCode: 17,
+            modifiers: [.command]
+        )
+        
+        // WHEN: Same configuration ID is used by different users
+        persistenceManager.setCurrentUser(user1)
+        let user1SaveResult = persistenceManager.saveConfigurations([conflictingConfig])
+        
+        persistenceManager.setCurrentUser(user2)
+        var user2Config = conflictingConfig
+        user2Config.action = .openPreferences // Different action
+        let user2SaveResult = persistenceManager.saveConfigurations([user2Config])
+        
+        // THEN: Should maintain separate user configurations
+        XCTAssertTrue(user1SaveResult.isSuccess, "Should save user1 configuration")
+        XCTAssertTrue(user2SaveResult.isSuccess, "Should save user2 configuration")
+        
+        // Verify configurations remain isolated
+        persistenceManager.setCurrentUser(user1)
+        let user1Loaded = persistenceManager.loadConfigurations()
+        
+        persistenceManager.setCurrentUser(user2)
+        let user2Loaded = persistenceManager.loadConfigurations()
+        
+        let user1Config = user1Loaded.configurations.first!
+        let user2LoadedConfig = user2Loaded.configurations.first!
+        
+        XCTAssertEqual(user1Config.action, .toggleMenu, "User1 should have original action")
+        XCTAssertEqual(user2LoadedConfig.action, .openPreferences, "User2 should have modified action")
+        
+        // This assertion will fail in RED phase
+        XCTAssertTrue(persistenceManager.hasUserIsolation, "Should have user configuration isolation")
+    }
+    
+    func testHotkeyPersistence_ShouldHandleUserSwitching() {
+        // RED PHASE: This test will fail until we implement user switching
+        
+        // GIVEN: Configured users and switching scenario
+        let user1 = UserProfile(id: "user1", name: "Alice")
+        let user2 = UserProfile(id: "user2", name: "Bob")
+        
+        // Setup initial configurations
+        persistenceManager.setCurrentUser(user1)
+        persistenceManager.saveConfigurations([testConfigurations![0]])
+        
+        persistenceManager.setCurrentUser(user2)
+        persistenceManager.saveConfigurations([testConfigurations![1]])
+        
+        // WHEN: User switching occurs rapidly
+        let switchingResult = persistenceManager.performUserSwitch(from: user2, to: user1)
+        let currentUserConfigs = persistenceManager.loadConfigurations()
+        
+        // THEN: Should handle user switching seamlessly
+        XCTAssertTrue(switchingResult.isSuccess, "User switching should succeed")
+        XCTAssertEqual(switchingResult.fromUser, user2.id, "Should track previous user")
+        XCTAssertEqual(switchingResult.toUser, user1.id, "Should track new user")
+        
+        XCTAssertEqual(currentUserConfigs.configurations.count, 1, "Should load user1 configurations")
+        XCTAssertEqual(currentUserConfigs.configurations.first?.id, "test1", "Should load correct configuration")
+        
+        // Test rapid switching
+        let rapidSwitchResult = persistenceManager.performRapidUserSwitching([user1, user2, user1])
+        XCTAssertTrue(rapidSwitchResult.allSwitchesSuccessful, "Should handle rapid switching")
+        
+        // This assertion will fail in RED phase
+        XCTAssertTrue(persistenceManager.hasUserSwitching, "Should have user switching capability")
+    }
+    
+    func testHotkeyPersistence_ShouldMaintainUserPreferences() {
+        // RED PHASE: This test will fail until we implement user preference management
+        
+        // GIVEN: User with specific preferences
+        let user = UserProfile(id: "user1", name: "Alice")
+        let preferences = UserPreferences(
+            autoSave: true,
+            syncWithCloud: false,
+            backupFrequency: .daily,
+            compressionLevel: .high
+        )
+        
+        persistenceManager.setCurrentUser(user)
+        
+        // WHEN: User preferences are applied to persistence
+        let preferencesResult = persistenceManager.applyUserPreferences(preferences)
+        let configurations = testConfigurations!
+        let saveResult = persistenceManager.saveConfigurations(configurations)
+        
+        // THEN: Should respect user preferences
+        XCTAssertTrue(preferencesResult.isSuccess, "Should apply user preferences")
+        XCTAssertTrue(saveResult.isSuccess, "Should save with user preferences")
+        
+        // Verify auto-save preference
+        XCTAssertTrue(saveResult.usedAutoSave, "Should respect auto-save preference")
+        
+        // Verify compression preference
+        let savedData = persistenceManager.getLastSavedData()!
+        XCTAssertTrue(savedData.isCompressed, "Should respect compression preference")
+        XCTAssertEqual(savedData.compressionLevel, .high, "Should use specified compression level")
+        
+        // Verify cloud sync preference
+        XCTAssertFalse(savedData.syncedToCloud, "Should respect cloud sync preference")
+        
+        // This assertion will fail in RED phase
+        XCTAssertTrue(persistenceManager.hasUserPreferences, "Should have user preference management")
+    }
+    
+    // MARK: - 5. Integration and Sync Tests (3 methods)
+    
+    func testHotkeyPersistence_ShouldIntegrateWithSystemPreferences() {
+        // RED PHASE: This test will fail until we implement system integration
+        
+        // GIVEN: System preferences integration
+        let configurations = testConfigurations!
+        
+        // WHEN: Configurations are integrated with system preferences
+        let integrationResult = persistenceManager.integrateWithSystemPreferences()
+        let saveResult = persistenceManager.saveConfigurations(configurations)
+        
+        // THEN: Should integrate with macOS preferences
+        XCTAssertTrue(integrationResult.isSuccess, "Should integrate with system preferences")
+        XCTAssertTrue(integrationResult.isCompliant, "Should be macOS compliant")
+        
+        XCTAssertTrue(saveResult.isSuccess, "Should save through system integration")
+        
+        // Verify system preference compliance
+        let systemLocation = persistenceManager.getSystemPreferenceLocation()
+        XCTAssertNotNil(systemLocation, "Should have system preference location")
+        XCTAssertTrue(systemLocation!.path.contains("Library/Preferences"), "Should use standard preference location")
+        
+        // Test preference domain registration
+        let domainResult = persistenceManager.registerPreferenceDomain()
+        XCTAssertTrue(domainResult.isRegistered, "Should register preference domain")
+        XCTAssertEqual(domainResult.domain, "com.app.siri-mac-hotkeys", "Should use proper domain name")
+        
+        // This assertion will fail in RED phase
+        XCTAssertTrue(persistenceManager.hasSystemIntegration, "Should have system preferences integration")
+    }
+    
+    func testHotkeyPersistence_ShouldSyncWithCloudStorage() {
+        // RED PHASE: This test will fail until we implement cloud synchronization
+        
+        // GIVEN: Cloud sync configuration
+        persistenceManager.setCloudSyncManager(mockCloudSync)
+        let configurations = testConfigurations!
+        
+        // WHEN: Configurations are synced to cloud
+        let syncResult = persistenceManager.syncToCloud(configurations)
+        let cloudStatus = persistenceManager.getCloudSyncStatus()
+        
+        // THEN: Should sync with cloud storage
+        XCTAssertTrue(syncResult.isSuccess, "Should sync to cloud successfully")
+        XCTAssertNotNil(syncResult.cloudReference, "Should provide cloud reference")
+        XCTAssertTrue(cloudStatus.isEnabled, "Cloud sync should be enabled")
+        
+        // Test conflict resolution
+        mockCloudSync.simulateCloudConflict()
+        let conflictResult = persistenceManager.resolveCloudConflict()
+        
+        XCTAssertTrue(conflictResult.conflictDetected, "Should detect cloud conflicts")
+        XCTAssertNotNil(conflictResult.resolutionStrategy, "Should provide resolution strategy")
+        XCTAssertTrue(conflictResult.merged, "Should merge conflicting changes")
+        
+        // Test offline sync
+        mockCloudSync.simulateOfflineMode()
+        let offlineResult = persistenceManager.saveConfigurations(configurations)
+        
+        XCTAssertTrue(offlineResult.isSuccess, "Should work offline")
+        XCTAssertTrue(offlineResult.queuedForSync, "Should queue for sync when online")
+        
+        // This assertion will fail in RED phase
+        XCTAssertTrue(persistenceManager.hasCloudSync, "Should have cloud synchronization capability")
+    }
+    
+    func testHotkeyPersistence_ShouldHandleSystemRestoration() {
+        // RED PHASE: This test will fail until we implement system restoration
+        
+        // GIVEN: System backup and restoration scenario
+        let configurations = testConfigurations!
+        persistenceManager.saveConfigurations(configurations)
+        
+        // Create system backup
+        let backupResult = persistenceManager.createSystemBackup()
+        XCTAssertTrue(backupResult.isSuccess, "Should create system backup")
+        
+        // WHEN: System restoration is performed
+        persistenceManager.simulateSystemRestore()
+        let restorationResult = persistenceManager.performSystemRestoration()
+        
+        // THEN: Should handle system restoration
+        XCTAssertTrue(restorationResult.isSuccess, "Should perform system restoration")
+        XCTAssertTrue(restorationResult.configurationRestored, "Should restore configurations")
+        
+        // Verify restored configurations
+        let restoredConfigs = persistenceManager.loadConfigurations()
+        XCTAssertTrue(restoredConfigs.isSuccess, "Should load restored configurations")
+        XCTAssertEqual(restoredConfigs.configurations.count, 3, "Should restore all configurations")
+        
+        // Verify restoration integrity
+        for originalConfig in configurations {
+            let restoredConfig = restoredConfigs.configurations.first { $0.id == originalConfig.id }
+            XCTAssertNotNil(restoredConfig, "Should restore configuration: \(originalConfig.id)")
+            XCTAssertEqual(restoredConfig?.hotkey, originalConfig.hotkey, "Should preserve hotkey data")
+        }
+        
+        // This assertion will fail in RED phase
+        XCTAssertTrue(persistenceManager.hasSystemRestoration, "Should have system restoration capability")
+    }
+    
+    // MARK: - Helper Methods for Test Data Creation
+    
+    private func createLegacyFormatData(version: String) -> Data {
+        let legacyFormat: [String: Any] = [
+            "version": version,
+            "hotkeys": [
+                [
+                    "key": "t",
+                    "modifiers": ["cmd"],
+                    "action": "toggle_menu"
+                ],
+                [
+                    "key": "space", 
+                    "modifiers": ["cmd", "shift"],
+                    "action": "open_prefs"
+                ]
+            ]
+        ]
+        return try! JSONSerialization.data(withJSONObject: legacyFormat)
+    }
+    
+    private func createValidJSONData() -> Data {
+        let validFormat: [String: Any] = [
+            "version": "2.0",
+            "configurations": [
+                [
+                    "id": "test1",
+                    "hotkey": ["keyCode": 17, "modifiers": ["command"]],
+                    "action": "toggleMenu",
+                    "isEnabled": true
+                ]
+            ]
+        ]
+        return try! JSONSerialization.data(withJSONObject: validFormat)
+    }
+    
+    private func createInvalidJSONData() -> Data {
+        let invalidFormat: [String: Any] = [
+            "invalid_structure": "missing_required_fields"
+        ]
+        return try! JSONSerialization.data(withJSONObject: invalidFormat)
+    }
+    
+    private func createMalformedData() -> Data {
+        return "{ invalid json }".data(using: .utf8)!
+    }
+    
+    private func createLargeConfigurationSet(count: Int) -> [HotkeyConfiguration] {
+        return (0..<count).map { index in
+            HotkeyConfiguration(
+                id: "config_\(index)",
+                hotkey: HotkeyInput(keyCode: UInt16(17 + index % 26), modifiers: [.command]),
+                action: .toggleMenu,
+                isEnabled: index % 2 == 0
+            )
+        }
+    }
+}
+
+// MARK: - Supporting Types and Mock Objects for Testing
+
+extension HotkeyPersistenceManager {
+    // Test support properties (will fail in RED phase until implemented)
+    var hasConfigurationSaving: Bool { false }
+    var hasConfigurationLoading: Bool { false }
+    var hasEmptyConfigurationHandling: Bool { false }
+    var hasIntegrityValidation: Bool { false }
+    var hasVersionMigration: Bool { false }
+    var hasBackwardCompatibility: Bool { false }
+    var hasFormatValidation: Bool { false }
+    var hasCorruptionRecovery: Bool { false }
+    var hasPerformanceOptimization: Bool { false }
+    var hasConcurrentAccessHandling: Bool { false }
+    var hasFailureRecovery: Bool { false }
+    var hasMultiUserSupport: Bool { false }
+    var hasUserIsolation: Bool { false }
+    var hasUserSwitching: Bool { false }
+    var hasUserPreferences: Bool { false }
+    var hasSystemIntegration: Bool { false }
+    var hasCloudSync: Bool { false }
+    var hasSystemRestoration: Bool { false }
+}
+
+// Mock classes for testing (will be replaced in GREEN phase)
+class MockUserManager {
+    var currentUser: UserProfile?
+}
+
+class MockCloudSyncManager {
+    var isOnline = true
+    var hasConflicts = false
+    
+    func simulateCloudConflict() {
+        hasConflicts = true
+    }
+    
+    func simulateOfflineMode() {
+        isOnline = false
+    }
+}
+
+// Supporting data structures (basic definitions for RED phase)
+// REMOVE struct HotkeyConfiguration and update usages to use production type
+struct UserProfile {
+    let id: String
+    let name: String
+}
+
+struct UserPreferences {
+    let autoSave: Bool
+    let syncWithCloud: Bool
+    let backupFrequency: BackupFrequency
+    let compressionLevel: CompressionLevel
+}
+
+enum BackupFrequency {
+    case daily, weekly, monthly
+}
+
+enum CompressionLevel {
+    case none, low, high
+}
+
+// Basic persistence manager structure (will fail RED phase tests)
+class HotkeyPersistenceManager {
+    
+    // MARK: - Basic Operations
+    func saveConfigurations(_ configurations: [HotkeyConfiguration]) -> PersistenceResult {
+        return PersistenceResult(isSuccess: false)
+    }
+    
+    func loadConfigurations() -> LoadResult {
+        return LoadResult(isSuccess: false, configurations: [], error: PersistenceError(type: .corruptedData))
+    }
+    
+    func getLastSavedData() -> SavedData? {
+        return nil
+    }
+    
+    func hasStoredData() -> Bool {
+        return false
+    }
+    
+    // MARK: - Integrity and Validation
+    func validateConfigurationIntegrity() -> IntegrityResult {
+        return IntegrityResult(isValid: false)
+    }
+    
+    func validateConfigurationChecksum() -> ChecksumResult {
+        return ChecksumResult(isValid: false)
+    }
+    
+    func simulateDataCorruption() {
+        // Test simulation method
+    }
+    
+    func validateDataFormat(_ data: Data) -> FormatValidationResult {
+        return FormatValidationResult(isValid: false)
+    }
+    
+    // MARK: - Migration and Compatibility
+    func setMockLegacyData(_ data: Data) {
+        // Test setup method
+    }
+    
+    func performVersionMigration() -> MigrationResult {
+        return MigrationResult(isSuccess: false, fromVersion: "", toVersion: "")
+    }
+    
+    func loadLegacyData(_ data: Data) -> LegacyLoadResult {
+        return LegacyLoadResult(isSupported: false, configurations: [])
+    }
+    
+    // MARK: - Recovery and Backup
+    func attemptDataRecovery() -> RecoveryResult {
+        return RecoveryResult(recoveryAttempted: false, partialRecoverySuccess: false)
+    }
+    
+    func getCorruptedDataBackup() -> Data? {
+        return nil
+    }
+    
+    func createSystemBackup() -> BackupResult {
+        return BackupResult(isSuccess: false)
+    }
+    
+    // MARK: - Performance and Concurrency
+    // (Methods already defined in basic operations)
+    
+    // MARK: - Error Simulation
+    func simulateDiskFullError() {
+        // Test simulation method
+    }
+    
+    func simulatePermissionDeniedError() {
+        // Test simulation method
+    }
+    
+    func simulateNetworkFailure() {
+        // Test simulation method
+    }
+    
+    func clearSimulatedErrors() {
+        // Test simulation method
+    }
+    
+    func retryFailedOperations() -> RetryResult {
+        return RetryResult(hasRetries: false)
+    }
+    
+    // MARK: - Multi-User Support
+    func setCurrentUser(_ user: UserProfile) {
+        // Test setup method
+    }
+    
+    func performUserSwitch(from: UserProfile, to: UserProfile) -> UserSwitchResult {
+        return UserSwitchResult(isSuccess: false, fromUser: "", toUser: "")
+    }
+    
+    func performRapidUserSwitching(_ users: [UserProfile]) -> RapidSwitchResult {
+        return RapidSwitchResult(allSwitchesSuccessful: false)
+    }
+    
+    func applyUserPreferences(_ preferences: UserPreferences) -> PreferencesResult {
+        return PreferencesResult(isSuccess: false)
+    }
+    
+    // MARK: - System Integration
+    func integrateWithSystemPreferences() -> SystemIntegrationResult {
+        return SystemIntegrationResult(isSuccess: false, isCompliant: false)
+    }
+    
+    func getSystemPreferenceLocation() -> URL? {
+        return nil
+    }
+    
+    func registerPreferenceDomain() -> DomainRegistrationResult {
+        return DomainRegistrationResult(isRegistered: false, domain: "")
+    }
+    
+    // MARK: - Cloud Sync
+    func setCloudSyncManager(_ manager: MockCloudSyncManager) {
+        // Test setup method
+    }
+    
+    func syncToCloud(_ configurations: [HotkeyConfiguration]) -> CloudSyncResult {
+        return CloudSyncResult(isSuccess: false)
+    }
+    
+    func getCloudSyncStatus() -> CloudSyncStatus {
+        return CloudSyncStatus(isEnabled: false)
+    }
+    
+    func resolveCloudConflict() -> ConflictResolutionResult {
+        return ConflictResolutionResult(conflictDetected: false, resolutionStrategy: nil, merged: false)
+    }
+    
+    // MARK: - System Restoration
+    func simulateSystemRestore() {
+        // Test simulation method
+    }
+    
+    func performSystemRestoration() -> SystemRestorationResult {
+        return SystemRestorationResult(isSuccess: false, configurationRestored: false)
+    }
+}
+
+// MARK: - Additional Result Types
+
+struct SavedData {
+    let configurations: [HotkeyConfiguration]
+    let isCompressed: Bool
+    let compressionLevel: CompressionLevel
+    let syncedToCloud: Bool
+    
+    init(configurations: [HotkeyConfiguration], isCompressed: Bool = false, compressionLevel: CompressionLevel = .none, syncedToCloud: Bool = false) {
+        self.configurations = configurations
+        self.isCompressed = isCompressed
+        self.compressionLevel = compressionLevel
+        self.syncedToCloud = syncedToCloud
+    }
+}
+
+struct IntegrityResult {
+    let isValid: Bool
+    let corruptionDetails: String?
+    
+    init(isValid: Bool, corruptionDetails: String? = nil) {
+        self.isValid = isValid
+        self.corruptionDetails = corruptionDetails
+    }
+}
+
+struct ChecksumResult {
+    let isValid: Bool
+    
+    init(isValid: Bool) {
+        self.isValid = isValid
+    }
+}
+
+struct FormatValidationResult {
+    let isValid: Bool
+    let formatError: FormatError?
+    
+    init(isValid: Bool, formatError: FormatError? = nil) {
+        self.isValid = isValid
+        self.formatError = formatError
+    }
+}
+
+struct FormatError {
+    let type: FormatErrorType
+    let description: String
+    
+    init(type: FormatErrorType, description: String = "") {
+        self.type = type
+        self.description = description
+    }
+}
+
+enum FormatErrorType {
+    case invalidSchema, corruptedData
+}
+
+struct MigrationResult {
+    let isSuccess: Bool
+    let fromVersion: String
+    let toVersion: String
+    
+    init(isSuccess: Bool, fromVersion: String, toVersion: String) {
+        self.isSuccess = isSuccess
+        self.fromVersion = fromVersion
+        self.toVersion = toVersion
+    }
+}
+
+struct LegacyLoadResult {
+    let isSupported: Bool
+    let configurations: [HotkeyConfiguration]
+    
+    init(isSupported: Bool, configurations: [HotkeyConfiguration]) {
+        self.isSupported = isSupported
+        self.configurations = configurations
+    }
+}
+
+struct RecoveryResult {
+    let recoveryAttempted: Bool
+    let partialRecoverySuccess: Bool
+    
+    init(recoveryAttempted: Bool, partialRecoverySuccess: Bool) {
+        self.recoveryAttempted = recoveryAttempted
+        self.partialRecoverySuccess = partialRecoverySuccess
+    }
+}
+
+struct BackupResult {
+    let isSuccess: Bool
+    
+    init(isSuccess: Bool) {
+        self.isSuccess = isSuccess
+    }
+}
+
+struct RetryResult {
+    let hasRetries: Bool
+    
+    init(hasRetries: Bool) {
+        self.hasRetries = hasRetries
+    }
+}
+
+struct UserSwitchResult {
+    let isSuccess: Bool
+    let fromUser: String
+    let toUser: String
+    
+    init(isSuccess: Bool, fromUser: String, toUser: String) {
+        self.isSuccess = isSuccess
+        self.fromUser = fromUser
+        self.toUser = toUser
+    }
+}
+
+struct RapidSwitchResult {
+    let allSwitchesSuccessful: Bool
+    
+    init(allSwitchesSuccessful: Bool) {
+        self.allSwitchesSuccessful = allSwitchesSuccessful
+    }
+}
+
+struct PreferencesResult {
+    let isSuccess: Bool
+    
+    init(isSuccess: Bool) {
+        self.isSuccess = isSuccess
+    }
+}
+
+struct SystemIntegrationResult {
+    let isSuccess: Bool
+    let isCompliant: Bool
+    
+    init(isSuccess: Bool, isCompliant: Bool) {
+        self.isSuccess = isSuccess
+        self.isCompliant = isCompliant
+    }
+}
+
+struct DomainRegistrationResult {
+    let isRegistered: Bool
+    let domain: String
+    
+    init(isRegistered: Bool, domain: String) {
+        self.isRegistered = isRegistered
+        self.domain = domain
+    }
+}
+
+struct CloudSyncResult {
+    let isSuccess: Bool
+    let cloudReference: String?
+    
+    init(isSuccess: Bool, cloudReference: String? = nil) {
+        self.isSuccess = isSuccess
+        self.cloudReference = cloudReference
+    }
+}
+
+struct CloudSyncStatus {
+    let isEnabled: Bool
+    
+    init(isEnabled: Bool) {
+        self.isEnabled = isEnabled
+    }
+}
+
+struct ConflictResolutionResult {
+    let conflictDetected: Bool
+    let resolutionStrategy: String?
+    let merged: Bool
+    
+    init(conflictDetected: Bool, resolutionStrategy: String?, merged: Bool) {
+        self.conflictDetected = conflictDetected
+        self.resolutionStrategy = resolutionStrategy
+        self.merged = merged
+    }
+}
+
+struct SystemRestorationResult {
+    let isSuccess: Bool
+    let configurationRestored: Bool
+    
+    init(isSuccess: Bool, configurationRestored: Bool) {
+        self.isSuccess = isSuccess
+        self.configurationRestored = configurationRestored
+    }
+}
+
+// Enhanced PersistenceResult with additional properties
+extension PersistenceResult {
+    var recoveryOptions: [String]? { nil }
+    var usedAutoSave: Bool { false }
+    var queuedForSync: Bool { false }
+}
+
+// MARK: - Core Result Types
+
+struct PersistenceResult {
+    let isSuccess: Bool
+    let error: PersistenceError?
+    
+    init(isSuccess: Bool, error: PersistenceError? = nil) {
+        self.isSuccess = isSuccess
+        self.error = error
+    }
+}
+
+struct LoadResult {
+    let isSuccess: Bool
+    let configurations: [HotkeyConfiguration]
+    let error: PersistenceError?
+    
+    init(isSuccess: Bool, configurations: [HotkeyConfiguration], error: PersistenceError? = nil) {
+        self.isSuccess = isSuccess
+        self.configurations = configurations
+        self.error = error
+    }
+}
+
+struct PersistenceError {
+    let type: PersistenceErrorType
+    let description: String
+    
+    init(type: PersistenceErrorType, description: String = "") {
+        self.type = type
+        self.description = description
+    }
+}
+
+enum PersistenceErrorType {
+    case diskFull, permissionDenied, networkFailure, corruptedData, invalidSchema
+}

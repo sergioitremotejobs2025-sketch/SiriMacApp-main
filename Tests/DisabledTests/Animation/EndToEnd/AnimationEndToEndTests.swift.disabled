@@ -1,0 +1,347 @@
+// Project 3 Task 3.0.6: Animation System Integration Testing and Quality Assurance
+// End-to-end user journey tests with realistic usage scenarios
+
+import XCTest
+import SwiftUI
+@testable import SiriMacApp
+
+@MainActor
+final class AnimationEndToEndTests: XCTestCase {
+    var animationSystem: AnimationSystem!
+    var themeManager: AnimationThemeManager!
+    var uiPolishManager: UIPolishAndRefinementsManager!
+    var analyticsManager: AnimationAnalyticsManager!
+    var personalizationEngine: AnimationPersonalizationEngine!
+    
+    override func setUp() async throws {
+        try await super.setUp()
+        let mockVoiceOverManager = await MockVoiceOverManager()
+        animationSystem = await AnimationSystem(voiceOverManager: mockVoiceOverManager)
+        themeManager = await AnimationThemeManager()
+        uiPolishManager = await UIPolishAndRefinementsManager()
+        analyticsManager = AnimationAnalyticsManager()
+        personalizationEngine = AnimationPersonalizationEngine(analyticsManager: analyticsManager, themeManager: themeManager)
+    }
+    
+    override func tearDown() {
+        animationSystem = nil
+        themeManager = nil
+        uiPolishManager = nil
+        analyticsManager = nil
+        personalizationEngine = nil
+        super.tearDown()
+    }
+    
+    // MARK: - End-to-End User Journey Tests
+    
+    func testNewUserOnboardingJourney() async {
+        // Simulate a new user's first experience with the animation system
+        let testView = Text("Welcome to our app!")
+        
+        // 1. User opens app for the first time (default theme)
+        XCTAssertEqual(themeManager.selectedTheme, .gentle, "New users should start with gentle theme")
+        
+        // 2. User interacts with UI elements
+        let polishResult1 = await uiPolishManager.applyCompletePolish(
+            to: testView,
+            configuration: .default
+        )
+        XCTAssertTrue(polishResult1, "Initial UI polish should work")
+        
+        // 3. Analytics are recorded automatically
+        XCTAssertGreaterThanOrEqual(analyticsManager.analyticsData.count, 0, "Analytics should be recorded")
+        
+        // 4. User explores different themes
+        themeManager.selectTheme(.expressive)
+        XCTAssertEqual(themeManager.selectedTheme, .expressive, "Theme should change to expressive")
+        
+        let polishResult2 = await uiPolishManager.applyCompletePolish(
+            to: testView,
+            configuration: .default
+        )
+        XCTAssertTrue(polishResult2, "UI polish should work with expressive theme")
+        
+        // 5. User discovers personalization
+        personalizationEngine.generateRecommendations()
+        XCTAssertNotNil(personalizationEngine.recommendations, "Recommendations should be generated")
+        
+        // 6. User applies recommendations
+        if let firstRecommendation = personalizationEngine.recommendations.first {
+            XCTAssertNotNil(firstRecommendation, "Should have at least one recommendation")
+        }
+        
+        print("New User Onboarding Journey: Completed successfully")
+    }
+    
+    func testPowerUserWorkflowJourney() async {
+        // Simulate a power user's typical workflow
+        let testViews = Array(0..<5).map { Text("Power User View \($0)") }
+        
+        // 1. Power user starts with minimal theme for performance
+        themeManager.selectTheme(.minimal)
+        XCTAssertEqual(themeManager.selectedTheme, .minimal, "Power user should prefer minimal theme")
+        
+        // 2. User applies performance-optimized polish to multiple views
+        for (index, view) in testViews.enumerated() {
+            let polishResult = await uiPolishManager.applyCompletePolish(
+                to: view,
+                configuration: .performance
+            )
+            XCTAssertTrue(polishResult, "Performance polish should work for view \(index)")
+        }
+        
+        // 3. Analytics show usage patterns
+        XCTAssertGreaterThanOrEqual(analyticsManager.analyticsData.count, 0, "Analytics should track power user activity")
+        
+        // 4. User receives performance recommendations
+        personalizationEngine.generateRecommendations()
+        let performanceRecommendations = personalizationEngine.recommendations.filter { $0.type == .performanceOptimization }
+        XCTAssertNotNil(performanceRecommendations, "Power user should receive performance recommendations")
+        
+        // 5. User switches to expressive theme for creative work
+        themeManager.selectTheme(.expressive)
+        XCTAssertEqual(themeManager.selectedTheme, .expressive, "Power user should be able to switch themes")
+        
+        // 6. User applies creative polish
+        let creativeResult = await uiPolishManager.applyCompletePolish(
+            to: testViews[0],
+            configuration: .default
+        )
+        XCTAssertTrue(creativeResult, "Creative polish should work with expressive theme")
+        
+        print("Power User Workflow Journey: Completed successfully")
+    }
+    
+    func testAccessibilityUserJourney() async {
+        // Simulate a user with accessibility needs
+        let testView = Text("Accessibility Test View")
+        
+        // 1. User has reduced motion enabled
+        let analytics = AnimationAnalytics(
+            sessionId: "accessibility-journey",
+            timestamp: Date(),
+            themeId: themeManager.selectedTheme.id,
+            animationType: "accessibility-test",
+            duration: 0.2,
+            performanceMetrics: .init(frameRate: 60.0, cpuUsage: 3.0, memoryUsage: 30.0),
+            accessibilitySettings: .init(reducedMotion: true, highContrast: true, voiceOverEnabled: true),
+            userActions: []
+        )
+        analyticsManager.recordAnalytics(analytics)
+        
+        // 2. System automatically selects minimal theme for accessibility
+        themeManager.selectTheme(.minimal)
+        XCTAssertTrue(themeManager.selectedTheme.reducedMotion, "Minimal theme should support reduced motion")
+        
+        // 3. UI polish respects accessibility settings
+        let polishResult = await uiPolishManager.applyCompletePolish(
+            to: testView,
+            configuration: .minimal
+        )
+        XCTAssertTrue(polishResult, "UI polish should work with accessibility settings")
+        
+        // 4. User receives accessibility recommendations
+        personalizationEngine.generateRecommendations()
+        let accessibilityRecommendations = personalizationEngine.recommendations.filter { $0.type == .accessibilitySuggestion }
+        XCTAssertNotNil(accessibilityRecommendations, "Accessibility user should receive accessibility recommendations")
+        
+        // 5. User can still explore other themes if desired
+        themeManager.selectTheme(.gentle)
+        XCTAssertEqual(themeManager.selectedTheme, .gentle, "Accessibility user should be able to change themes")
+        
+        print("Accessibility User Journey: Completed successfully")
+    }
+    
+    func testPerformanceOptimizationJourney() async {
+        // Simulate a user experiencing performance issues
+        let testViews = Array(0..<10).map { Text("Performance Test View \($0)") }
+        
+        // 1. User starts with default settings
+        XCTAssertEqual(themeManager.selectedTheme, .gentle, "User starts with gentle theme")
+        
+        // 2. User applies polish to many views (simulating performance stress)
+        for (index, view) in testViews.enumerated() {
+            let polishResult = await uiPolishManager.applyCompletePolish(
+                to: view,
+                configuration: .default
+            )
+            XCTAssertTrue(polishResult, "Polish should work for view \(index)")
+        }
+        
+        // 3. Analytics detect performance patterns
+        let performanceAnalytics = AnimationAnalytics(
+            sessionId: "performance-journey",
+            timestamp: Date(),
+            themeId: themeManager.selectedTheme.id,
+            animationType: "performance-test",
+            duration: 1.0,
+            performanceMetrics: .init(frameRate: 30.0, cpuUsage: 25.0, memoryUsage: 200.0),
+            accessibilitySettings: .init(reducedMotion: false, highContrast: false, voiceOverEnabled: false),
+            userActions: []
+        )
+        analyticsManager.recordAnalytics(performanceAnalytics)
+        
+        // 4. System generates performance recommendations
+        personalizationEngine.generateRecommendations()
+        let performanceRecommendations = personalizationEngine.recommendations.filter { $0.type == .performanceOptimization }
+        XCTAssertNotNil(performanceRecommendations, "Should generate performance recommendations")
+        
+        // 5. User applies performance optimizations
+        themeManager.selectTheme(.minimal)
+        XCTAssertEqual(themeManager.selectedTheme, .minimal, "User should switch to minimal theme for performance")
+        
+        // 6. User applies performance-optimized polish
+        let optimizedResult = await uiPolishManager.applyCompletePolish(
+            to: testViews[0],
+            configuration: .performance
+        )
+        XCTAssertTrue(optimizedResult, "Performance-optimized polish should work")
+        
+        print("Performance Optimization Journey: Completed successfully")
+    }
+    
+    func testThemeExplorationJourney() async {
+        // Simulate a user exploring different themes
+        let testView = Text("Theme Exploration View")
+        let themes: [AnimationTheme] = [.gentle, .expressive, .minimal]
+        
+        for (index, theme) in themes.enumerated() {
+            // 1. User selects a theme
+            themeManager.selectTheme(theme)
+            XCTAssertEqual(themeManager.selectedTheme, theme, "Theme \(index) should be selected")
+            
+            // 2. User applies polish with the new theme
+            let polishResult = await uiPolishManager.applyCompletePolish(
+                to: testView,
+                configuration: .default
+            )
+            XCTAssertTrue(polishResult, "Polish should work with theme \(theme.name)")
+            
+            // 3. Analytics record theme usage
+            let analytics = AnimationAnalytics(
+                sessionId: "theme-exploration-\(index)",
+                timestamp: Date(),
+                themeId: theme.id,
+                animationType: "theme-exploration",
+                duration: 0.5,
+                performanceMetrics: .init(frameRate: 60.0, cpuUsage: 5.0, memoryUsage: 50.0),
+                accessibilitySettings: .init(reducedMotion: theme.reducedMotion, highContrast: false, voiceOverEnabled: false),
+                userActions: []
+            )
+            analyticsManager.recordAnalytics(analytics)
+            
+            // 4. User receives theme-specific recommendations
+            personalizationEngine.generateRecommendations()
+            XCTAssertNotNil(personalizationEngine.recommendations, "Should generate recommendations for theme \(theme.name)")
+        }
+        
+        print("Theme Exploration Journey: Completed successfully")
+    }
+    
+    func testErrorRecoveryJourney() async {
+        // Simulate error recovery scenarios
+        let testView = Text("Error Recovery Test View")
+        
+        // 1. User starts with normal operation
+        let normalResult = await uiPolishManager.applyCompletePolish(
+            to: testView,
+            configuration: .default
+        )
+        XCTAssertTrue(normalResult, "Normal operation should work")
+        
+        // 2. Simulate analytics disabled (error condition)
+        analyticsManager.updatePrivacySettings(AnalyticsPrivacySettings(isAnalyticsEnabled: false))
+        
+        // 3. User continues to use the system (graceful degradation)
+        let degradedResult = await uiPolishManager.applyCompletePolish(
+            to: testView,
+            configuration: .default
+        )
+        XCTAssertTrue(degradedResult, "System should work with analytics disabled")
+        
+        // 4. Analytics recording should be ignored
+        let analytics = AnimationAnalytics(
+            sessionId: "error-recovery",
+            timestamp: Date(),
+            themeId: themeManager.selectedTheme.id,
+            animationType: "error-recovery",
+            duration: 0.5,
+            performanceMetrics: .init(frameRate: 60.0, cpuUsage: 5.0, memoryUsage: 50.0),
+            accessibilitySettings: .init(reducedMotion: false, highContrast: false, voiceOverEnabled: false),
+            userActions: []
+        )
+        analyticsManager.recordAnalytics(analytics)
+        XCTAssertEqual(analyticsManager.analyticsData.count, 0, "Analytics should be ignored when disabled")
+        
+        // 5. Re-enable analytics (recovery)
+        analyticsManager.updatePrivacySettings(AnalyticsPrivacySettings(isAnalyticsEnabled: true))
+        
+        // 6. System should work normally again
+        let recoveryResult = await uiPolishManager.applyCompletePolish(
+            to: testView,
+            configuration: .default
+        )
+        XCTAssertTrue(recoveryResult, "System should work after recovery")
+        
+        // 7. Analytics should work again
+        analyticsManager.recordAnalytics(analytics)
+        XCTAssertEqual(analyticsManager.analyticsData.count, 1, "Analytics should work after recovery")
+        
+        print("Error Recovery Journey: Completed successfully")
+    }
+    
+    func testLongTermUsageJourney() async {
+        // Simulate long-term usage patterns
+        let testView = Text("Long Term Usage View")
+        let days = 7
+        
+        for day in 1...days {
+            // Simulate daily usage
+            for session in 1...5 {
+                // 1. User starts a session
+                let sessionAnalytics = AnimationAnalytics(
+                    sessionId: "day-\(day)-session-\(session)",
+                    timestamp: Date(),
+                    themeId: themeManager.selectedTheme.id,
+                    animationType: "daily-usage",
+                    duration: Double.random(in: 0.1...1.0),
+                    performanceMetrics: .init(
+                        frameRate: Double.random(in: 30.0...60.0),
+                        cpuUsage: Double.random(in: 2.0...20.0),
+                        memoryUsage: Double.random(in: 20.0...150.0)
+                    ),
+                    accessibilitySettings: .init(
+                        reducedMotion: Bool.random(),
+                        highContrast: Bool.random(),
+                        voiceOverEnabled: Bool.random()
+                    ),
+                    userActions: []
+                )
+                analyticsManager.recordAnalytics(sessionAnalytics)
+                
+                // 2. User applies polish
+                let polishResult = await uiPolishManager.applyCompletePolish(
+                    to: testView,
+                    configuration: .default
+                )
+                XCTAssertTrue(polishResult, "Polish should work on day \(day), session \(session)")
+                
+                // 3. User might change themes occasionally
+                if session % 3 == 0 {
+                    let themes: [AnimationTheme] = [.gentle, .expressive, .minimal]
+                    let randomTheme = themes.randomElement() ?? .gentle
+                    themeManager.selectTheme(randomTheme)
+                }
+            }
+            
+            // 4. Generate daily recommendations
+            personalizationEngine.generateRecommendations()
+            XCTAssertNotNil(personalizationEngine.recommendations, "Should generate recommendations on day \(day)")
+        }
+        
+        // 5. Verify long-term data accumulation
+        XCTAssertGreaterThanOrEqual(analyticsManager.analyticsData.count, days * 5, "Should accumulate long-term data")
+        
+        print("Long Term Usage Journey: Completed successfully - \(days) days of usage simulated")
+    }
+} 

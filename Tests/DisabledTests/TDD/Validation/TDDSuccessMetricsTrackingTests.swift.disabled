@@ -1,0 +1,674 @@
+import XCTest
+@testable import SiriMacApp
+import Foundation
+
+@MainActor
+final class TDDSuccessMetricsTrackingTests: XCTestCase {
+    
+    var metricsManager: TDDSuccessMetricsManager!
+    
+    override func setUp() {
+        super.setUp()
+        metricsManager = TDDSuccessMetricsManager()
+    }
+    
+    override func tearDown() {
+        metricsManager = nil
+        super.tearDown()
+    }
+    
+    // MARK: - Metrics Collection Tests
+    
+    func testTDDMetricsCollection() throws {
+        // Test automatic data gathering from development workflows
+        let workflowData = MockWorkflowData(
+            commitCount: 50,
+            testExecutions: 200,
+            redGreenRefactorCycles: 45,
+            testCoverage: 0.85,
+            codeQualityScore: 0.78
+        )
+        
+        let metrics = try metricsManager.collectMetrics(from: workflowData)
+        
+        XCTAssertNotNil(metrics, "Metrics should be collected successfully")
+        XCTAssertEqual(metrics.totalCommits, 50, "Should track total commits")
+        XCTAssertEqual(metrics.totalTestExecutions, 200, "Should track test executions")
+        XCTAssertEqual(metrics.tddCycleCount, 45, "Should track TDD cycles")
+        XCTAssertEqual(metrics.testCoverage, 0.85, accuracy: 0.01, "Should track test coverage")
+        XCTAssertEqual(metrics.codeQualityScore, 0.78, accuracy: 0.01, "Should track code quality")
+        XCTAssertNotNil(metrics.collectionTimestamp, "Should have collection timestamp")
+    }
+    
+    func testCodeCommitMetricsTracking() throws {
+        // Test TDD cycle compliance measurement from version control
+        let commitData = [
+            MockCommitData(hash: "abc123", message: "RED: Add failing test for feature X", tddPhase: .red),
+            MockCommitData(hash: "def456", message: "GREEN: Implement feature X", tddPhase: .green),
+            MockCommitData(hash: "ghi789", message: "REFACTOR: Improve feature X code quality", tddPhase: .refactor),
+            MockCommitData(hash: "jkl012", message: "Fix bug without tests", tddPhase: .none)
+        ]
+        
+        let commitMetrics = try metricsManager.trackCommitMetrics(commitData)
+        
+        XCTAssertNotNil(commitMetrics, "Commit metrics should be tracked")
+        XCTAssertEqual(commitMetrics.totalCommits, 4, "Should count all commits")
+        XCTAssertEqual(commitMetrics.tddCompliantCommits, 3, "Should identify TDD-compliant commits")
+        XCTAssertEqual(commitMetrics.tddComplianceRate, 0.75, accuracy: 0.01, "Should calculate compliance rate")
+        XCTAssertEqual(commitMetrics.redPhaseCommits, 1, "Should count RED phase commits")
+        XCTAssertEqual(commitMetrics.greenPhaseCommits, 1, "Should count GREEN phase commits")
+        XCTAssertEqual(commitMetrics.refactorPhaseCommits, 1, "Should count REFACTOR phase commits")
+    }
+    
+    func testTestExecutionMetricsCapture() throws {
+        // Test test coverage, success rates, and execution time tracking
+        let testExecutionData = MockTestExecutionData(
+            totalTests: 150,
+            passedTests: 142,
+            failedTests: 8,
+            executionTime: 45.2,
+            codeCoverage: 0.92,
+            branchCoverage: 0.88
+        )
+        
+        let testMetrics = try metricsManager.captureTestExecutionMetrics(testExecutionData)
+        
+        XCTAssertNotNil(testMetrics, "Test execution metrics should be captured")
+        XCTAssertEqual(testMetrics.totalTests, 150, "Should track total test count")
+        XCTAssertEqual(testMetrics.passRate, 0.9467, accuracy: 0.001, "Should calculate pass rate")
+        XCTAssertEqual(testMetrics.executionTime, 45.2, accuracy: 0.1, "Should track execution time")
+        XCTAssertEqual(testMetrics.codeCoverage, 0.92, accuracy: 0.01, "Should track code coverage")
+        XCTAssertEqual(testMetrics.branchCoverage, 0.88, accuracy: 0.01, "Should track branch coverage")
+        XCTAssertTrue(testMetrics.isHealthy, "Should determine test health status")
+    }
+    
+    // MARK: - Success Measurement Tests
+    
+    func testTDDAdoptionRateCalculation() throws {
+        // Test team and individual TDD adoption measurement
+        let teamData = [
+            MockDeveloperData(name: "Alice", tddCycles: 25, totalCommits: 30, tddScore: 0.83),
+            MockDeveloperData(name: "Bob", tddCycles: 18, totalCommits: 22, tddScore: 0.82),
+            MockDeveloperData(name: "Charlie", tddCycles: 12, totalCommits: 20, tddScore: 0.60)
+        ]
+        
+        let adoptionMetrics = try metricsManager.calculateTDDAdoptionRate(for: teamData)
+        
+        XCTAssertNotNil(adoptionMetrics, "Adoption metrics should be calculated")
+        XCTAssertEqual(adoptionMetrics.teamAdoptionRate, 0.75, accuracy: 0.01, "Should calculate team adoption rate")
+        XCTAssertEqual(adoptionMetrics.averageTDDScore, 0.75, accuracy: 0.01, "Should calculate average TDD score")
+        XCTAssertEqual(adoptionMetrics.topPerformers.count, 2, "Should identify top performers")
+        XCTAssertEqual(adoptionMetrics.improvementCandidates.count, 1, "Should identify improvement candidates")
+        XCTAssertTrue(adoptionMetrics.topPerformers.contains("Alice"), "Should include Alice as top performer")
+        XCTAssertTrue(adoptionMetrics.improvementCandidates.contains("Charlie"), "Should include Charlie for improvement")
+    }
+    
+    func testQualityImprovementMetrics() throws {
+        // Test code quality improvements attributable to TDD
+        let beforeTDD = MockQualityData(
+            bugCount: 45,
+            codeSmells: 38,
+            technicalDebt: 120,
+            maintainabilityIndex: 0.65,
+            complexityScore: 7.8
+        )
+        
+        let afterTDD = MockQualityData(
+            bugCount: 18,
+            codeSmells: 15,
+            technicalDebt: 75,
+            maintainabilityIndex: 0.82,
+            complexityScore: 5.4
+        )
+        
+        let qualityMetrics = try metricsManager.measureQualityImprovement(before: beforeTDD, after: afterTDD)
+        
+        XCTAssertNotNil(qualityMetrics, "Quality improvement metrics should be calculated")
+        XCTAssertEqual(qualityMetrics.bugReduction, 0.60, accuracy: 0.01, "Should calculate bug reduction")
+        XCTAssertEqual(qualityMetrics.codeSmellReduction, 0.605, accuracy: 0.01, "Should calculate code smell reduction")
+        XCTAssertEqual(qualityMetrics.technicalDebtReduction, 0.375, accuracy: 0.01, "Should calculate technical debt reduction")
+        XCTAssertEqual(qualityMetrics.maintainabilityImprovement, 0.261, accuracy: 0.01, "Should calculate maintainability improvement")
+        XCTAssertEqual(qualityMetrics.complexityReduction, 0.308, accuracy: 0.01, "Should calculate complexity reduction")
+        XCTAssertTrue(qualityMetrics.overallImprovement > 0.4, "Should show significant overall improvement")
+    }
+    
+    func testCycleComplianceScoring() throws {
+        // Test Red-Green-Refactor adherence measurement
+        let cycleData = [
+            MockTDDCycle(redDuration: 10, greenDuration: 15, refactorDuration: 8, isComplete: true),
+            MockTDDCycle(redDuration: 5, greenDuration: 20, refactorDuration: 0, isComplete: false),
+            MockTDDCycle(redDuration: 12, greenDuration: 18, refactorDuration: 12, isComplete: true),
+            MockTDDCycle(redDuration: 8, greenDuration: 25, refactorDuration: 5, isComplete: true)
+        ]
+        
+        let complianceMetrics = try metricsManager.scoreCycleCompliance(cycleData)
+        
+        XCTAssertNotNil(complianceMetrics, "Cycle compliance metrics should be calculated")
+        XCTAssertEqual(complianceMetrics.totalCycles, 4, "Should count total cycles")
+        XCTAssertEqual(complianceMetrics.completeCycles, 3, "Should count complete cycles")
+        XCTAssertEqual(complianceMetrics.complianceRate, 0.75, accuracy: 0.01, "Should calculate compliance rate")
+        XCTAssertEqual(complianceMetrics.averageRedDuration, 8.75, accuracy: 0.1, "Should calculate average RED duration")
+        XCTAssertEqual(complianceMetrics.averageGreenDuration, 19.5, accuracy: 0.1, "Should calculate average GREEN duration")
+        XCTAssertEqual(complianceMetrics.averageRefactorDuration, 6.25, accuracy: 0.1, "Should calculate average REFACTOR duration")
+        XCTAssertTrue(complianceMetrics.isHealthy, "Should determine cycle health status")
+    }
+    
+    // MARK: - Trend Analysis Tests
+    
+    func testHistoricalDataAnalysis() throws {
+        // Test long-term TDD success trends and patterns
+        let historicalData = [
+            MockHistoricalDataPoint(date: Date().addingTimeInterval(-86400 * 30), tddScore: 0.65, qualityScore: 0.70),
+            MockHistoricalDataPoint(date: Date().addingTimeInterval(-86400 * 20), tddScore: 0.72, qualityScore: 0.75),
+            MockHistoricalDataPoint(date: Date().addingTimeInterval(-86400 * 10), tddScore: 0.78, qualityScore: 0.82),
+            MockHistoricalDataPoint(date: Date(), tddScore: 0.85, qualityScore: 0.88)
+        ]
+        
+        let trendAnalysis = try metricsManager.analyzeHistoricalTrends(historicalData)
+        
+        XCTAssertNotNil(trendAnalysis, "Historical trend analysis should be performed")
+        XCTAssertEqual(trendAnalysis.tddTrend, .improving, "Should detect improving TDD trend")
+        XCTAssertEqual(trendAnalysis.qualityTrend, .improving, "Should detect improving quality trend")
+        XCTAssertGreaterThan(trendAnalysis.tddGrowthRate, 0.0, "Should calculate positive TDD growth rate")
+        XCTAssertGreaterThan(trendAnalysis.qualityGrowthRate, 0.0, "Should calculate positive quality growth rate")
+        XCTAssertNotNil(trendAnalysis.projectedTDDScore, "Should project future TDD score")
+        XCTAssertGreaterThan(trendAnalysis.projectedTDDScore!, 0.85, "Should project continued improvement")
+    }
+    
+    func testProgressionTracking() throws {
+        // Test individual and team skill development over time
+        let progressionData = MockProgressionData(
+            developerId: "alice",
+            initialTDDLevel: .beginner,
+            currentTDDLevel: .intermediate,
+            skillProgressions: [
+                SkillProgression(skill: .redGreenRefactor, from: 0.6, to: 0.8, timeframe: 30),
+                SkillProgression(skill: .testDesign, from: 0.5, to: 0.75, timeframe: 30),
+                SkillProgression(skill: .refactoring, from: 0.4, to: 0.65, timeframe: 30)
+            ],
+            mentoringSessionsAttended: 8,
+            practiceHours: 45
+        )
+        
+        let progressMetrics = try metricsManager.trackProgression(progressionData)
+        
+        XCTAssertNotNil(progressMetrics, "Progression metrics should be tracked")
+        XCTAssertEqual(progressMetrics.skillLevelAdvancement, 1, "Should track skill level advancement")
+        XCTAssertEqual(progressMetrics.averageSkillImprovement, 0.233, accuracy: 0.01, "Should calculate average skill improvement")
+        XCTAssertEqual(progressMetrics.learningVelocity, 0.00778, accuracy: 0.001, "Should calculate learning velocity")
+        XCTAssertEqual(progressMetrics.engagementScore, 0.85, accuracy: 0.01, "Should calculate engagement score")
+        XCTAssertTrue(progressMetrics.isOnTrack, "Should determine if progression is on track")
+    }
+    
+    func testPredictiveAnalytics() throws {
+        // Test forecasting TDD adoption and impact trends
+        let currentMetrics = MockCurrentMetrics(
+            teamSize: 12,
+            currentAdoptionRate: 0.75,
+            averageSkillLevel: .intermediate,
+            qualityTrend: .improving,
+            velocityTrend: .stable
+        )
+        
+        let prediction = try metricsManager.generatePredictiveAnalytics(based: currentMetrics)
+        
+        XCTAssertNotNil(prediction, "Predictive analytics should be generated")
+        XCTAssertGreaterThan(prediction.projectedAdoptionRate, 0.75, "Should project increased adoption")
+        XCTAssertNotNil(prediction.timeToFullAdoption, "Should estimate time to full adoption")
+        XCTAssertLessThan(prediction.timeToFullAdoption!, 90, "Should project reasonable time to full adoption")
+        XCTAssertGreaterThan(prediction.qualityImpactForecast, 0.0, "Should forecast positive quality impact")
+        XCTAssertGreaterThan(prediction.productivityGainForecast, 0.0, "Should forecast productivity gains")
+        XCTAssertNotNil(prediction.riskFactors, "Should identify potential risk factors")
+        XCTAssertNotNil(prediction.recommendations, "Should provide recommendations")
+    }
+    
+    // MARK: - Team Performance Tests
+    
+    func testIndividualPerformanceMetrics() throws {
+        // Test personal TDD effectiveness tracking
+        let individualData = MockIndividualPerformanceData(
+            developerId: "bob",
+            tddCyclesCompleted: 45,
+            testCoverageAchieved: 0.88,
+            codeQualityScore: 0.82,
+            velocityPoints: 85,
+            bugCount: 3,
+            refactoringFrequency: 0.25
+        )
+        
+        let performanceMetrics = try metricsManager.assessIndividualPerformance(individualData)
+        
+        XCTAssertNotNil(performanceMetrics, "Individual performance metrics should be assessed")
+        XCTAssertEqual(performanceMetrics.tddEffectivenessScore, 0.84, accuracy: 0.01, "Should calculate TDD effectiveness score")
+        XCTAssertEqual(performanceMetrics.qualityContribution, 0.82, accuracy: 0.01, "Should measure quality contribution")
+        XCTAssertEqual(performanceMetrics.productivityScore, 0.87, accuracy: 0.01, "Should calculate productivity score")
+        XCTAssertEqual(performanceMetrics.overallPerformanceRating, .high, "Should determine overall performance rating")
+        XCTAssertNotNil(performanceMetrics.strengthAreas, "Should identify strength areas")
+        XCTAssertNotNil(performanceMetrics.improvementAreas, "Should identify improvement areas")
+        XCTAssertTrue(performanceMetrics.strengthAreas.contains(.testCoverage), "Should recognize test coverage strength")
+    }
+    
+    func testTeamEffectivenessAnalysis() throws {
+        // Test collaborative TDD success measurement
+        let teamData = MockTeamEffectivenessData(
+            teamId: "backend-team",
+            memberCount: 8,
+            collectiveTDDScore: 0.78,
+            collaborationIndex: 0.82,
+            knowledgeSharingScore: 0.75,
+            codeReviewQuality: 0.85,
+            pairProgrammingFrequency: 0.60
+        )
+        
+        let teamMetrics = try metricsManager.analyzeTeamEffectiveness(teamData)
+        
+        XCTAssertNotNil(teamMetrics, "Team effectiveness metrics should be analyzed")
+        XCTAssertEqual(teamMetrics.teamTDDMaturity, .developing, "Should assess team TDD maturity")
+        XCTAssertEqual(teamMetrics.collaborationEffectiveness, 0.82, accuracy: 0.01, "Should measure collaboration effectiveness")
+        XCTAssertEqual(teamMetrics.knowledgeSharingIndex, 0.75, accuracy: 0.01, "Should calculate knowledge sharing index")
+        XCTAssertEqual(teamMetrics.overallTeamScore, 0.76, accuracy: 0.01, "Should calculate overall team score")
+        XCTAssertNotNil(teamMetrics.teamStrengths, "Should identify team strengths")
+        XCTAssertNotNil(teamMetrics.improvementOpportunities, "Should identify improvement opportunities")
+        XCTAssertTrue(teamMetrics.teamStrengths.contains(.codeReview), "Should recognize code review strength")
+    }
+    
+    func testCrossTeamComparison() throws {
+        // Test benchmarking and best practice identification
+        let teamsData = [
+            MockTeamComparisonData(teamId: "frontend", tddScore: 0.85, velocityScore: 0.90, qualityScore: 0.88),
+            MockTeamComparisonData(teamId: "backend", tddScore: 0.78, velocityScore: 0.82, qualityScore: 0.80),
+            MockTeamComparisonData(teamId: "mobile", tddScore: 0.72, velocityScore: 0.75, qualityScore: 0.74)
+        ]
+        
+        let comparisonMetrics = try metricsManager.performCrossTeamComparison(teamsData)
+        
+        XCTAssertNotNil(comparisonMetrics, "Cross-team comparison metrics should be generated")
+        XCTAssertEqual(comparisonMetrics.topPerformingTeam, "frontend", "Should identify top performing team")
+        XCTAssertEqual(comparisonMetrics.averageTDDScore, 0.783, accuracy: 0.01, "Should calculate average TDD score")
+        XCTAssertNotNil(comparisonMetrics.benchmarks, "Should establish benchmarks")
+        XCTAssertNotNil(comparisonMetrics.bestPractices, "Should identify best practices")
+        XCTAssertTrue(comparisonMetrics.benchmarks.tddScore > 0.75, "Should set realistic TDD benchmark")
+        XCTAssertFalse(comparisonMetrics.bestPractices.isEmpty, "Should identify specific best practices")
+    }
+    
+    // MARK: - Integration & Reporting Tests
+    
+    func testMentoringProgramIntegration() throws {
+        // Test metrics from mentoring program activities
+        let mentoringData = MockMentoringMetricsData(
+            activePairs: 15,
+            completedSessions: 120,
+            averageSkillImprovement: 0.35,
+            menteeProgressionRate: 0.78,
+            mentorSatisfactionScore: 0.88
+        )
+        
+        let integrationMetrics = try metricsManager.integrateMentoringMetrics(mentoringData)
+        
+        XCTAssertNotNil(integrationMetrics, "Mentoring integration metrics should be generated")
+        XCTAssertEqual(integrationMetrics.mentoringEffectivenessScore, 0.84, accuracy: 0.01, "Should calculate mentoring effectiveness")
+        XCTAssertEqual(integrationMetrics.learningAccelerationFactor, 1.45, accuracy: 0.01, "Should measure learning acceleration")
+        XCTAssertEqual(integrationMetrics.programROI, 2.3, accuracy: 0.1, "Should calculate program ROI")
+        XCTAssertTrue(integrationMetrics.isSuccessful, "Should determine program success")
+        XCTAssertNotNil(integrationMetrics.successFactors, "Should identify success factors")
+        XCTAssertTrue(integrationMetrics.successFactors.contains(.highMentorSatisfaction), "Should recognize mentor satisfaction factor")
+    }
+    
+    func testDashboardGeneration() throws {
+        // Test real-time metrics visualization and reporting
+        let dashboardRequest = MockDashboardRequest(
+            timeframe: .last30Days,
+            metrics: [.tddAdoption, .qualityImprovement, .teamEffectiveness],
+            granularity: .daily,
+            includeComparisons: true
+        )
+        
+        let dashboard = try metricsManager.generateDashboard(dashboardRequest)
+        
+        XCTAssertNotNil(dashboard, "Dashboard should be generated")
+        XCTAssertEqual(dashboard.widgets.count, 3, "Should include requested metric widgets")
+        XCTAssertNotNil(dashboard.summary, "Should include summary statistics")
+        XCTAssertNotNil(dashboard.trends, "Should include trend analysis")
+        XCTAssertNotNil(dashboard.alerts, "Should include active alerts")
+        XCTAssertTrue(dashboard.isRealTime, "Should support real-time updates")
+        XCTAssertLessThan(dashboard.generationTime, 2.0, "Should generate within performance threshold")
+        XCTAssertNotNil(dashboard.exportOptions, "Should provide export options")
+    }
+    
+    func testAlertingSystem() throws {
+        // Test proactive notifications for metrics thresholds and trends
+        let alertingConfig = MockAlertingConfiguration(
+            tddAdoptionThreshold: 0.70,
+            qualityRegressionThreshold: -0.10,
+            velocityDeclineThreshold: -0.15,
+            alertChannels: [.email, .slack, .dashboard]
+        )
+        
+        let currentMetrics = MockCurrentMetrics(
+            teamSize: 10,
+            currentAdoptionRate: 0.65, // Below threshold
+            averageSkillLevel: .intermediate,
+            qualityTrend: .declining, // Concerning trend
+            velocityTrend: .stable
+        )
+        
+        let alerts = try metricsManager.processAlerts(config: alertingConfig, metrics: currentMetrics)
+        
+        XCTAssertNotNil(alerts, "Alerts should be processed")
+        XCTAssertGreaterThan(alerts.count, 0, "Should generate alerts for threshold violations")
+        
+        let adoptionAlert = alerts.first { $0.type == .adoptionThreshold }
+        XCTAssertNotNil(adoptionAlert, "Should generate adoption threshold alert")
+        XCTAssertEqual(adoptionAlert?.severity, .medium, "Should set appropriate severity")
+        XCTAssertNotNil(adoptionAlert?.recommendations, "Should provide recommendations")
+        XCTAssertTrue(adoptionAlert?.isActionable == true, "Should be actionable")
+    }
+    
+    // MARK: - Data Accuracy & Validation Tests
+    
+    func testMetricsCalculationAccuracy() throws {
+        // Test statistical correctness and data integrity
+        let testData = MockCalculationTestData(
+            sampleSize: 100,
+            expectedMean: 0.75,
+            expectedStdDev: 0.12,
+            expectedVariance: 0.0144,
+            confidenceLevel: 0.95
+        )
+        
+        let calculations = try metricsManager.validateCalculationAccuracy(testData)
+        
+        XCTAssertNotNil(calculations, "Calculation validation should be performed")
+        XCTAssertEqual(calculations.calculatedMean, 0.75, accuracy: 0.01, "Should calculate accurate mean")
+        XCTAssertEqual(calculations.calculatedStdDev, 0.12, accuracy: 0.01, "Should calculate accurate standard deviation")
+        XCTAssertEqual(calculations.calculatedVariance, 0.0144, accuracy: 0.001, "Should calculate accurate variance")
+        XCTAssertTrue(calculations.isStatisticallyValid, "Should validate statistical correctness")
+        XCTAssertGreaterThan(calculations.confidenceScore, 0.95, "Should meet confidence requirements")
+        XCTAssertLessThan(calculations.marginOfError, 0.05, "Should maintain low margin of error")
+    }
+    
+    func testDataSourceValidation() throws {
+        // Test multiple data source consistency and reconciliation
+        let dataSources = [
+            MockDataSource(name: "Git", tddScore: 0.78, dataQuality: 0.95),
+            MockDataSource(name: "CI/CD", tddScore: 0.76, dataQuality: 0.92),
+            MockDataSource(name: "IDE Plugin", tddScore: 0.80, dataQuality: 0.88)
+        ]
+        
+        let validation = try metricsManager.validateDataSources(dataSources)
+        
+        XCTAssertNotNil(validation, "Data source validation should be performed")
+        XCTAssertTrue(validation.isConsistent, "Data sources should be consistent")
+        XCTAssertEqual(validation.reconciledTDDScore, 0.78, accuracy: 0.01, "Should reconcile TDD scores")
+        XCTAssertLessThan(validation.variance, 0.05, "Should have low variance between sources")
+        XCTAssertGreaterThan(validation.overallDataQuality, 0.90, "Should maintain high data quality")
+        XCTAssertNotNil(validation.qualityReport, "Should provide quality report")
+        XCTAssertFalse(validation.outliers.isEmpty, "Should identify potential outliers")
+    }
+    
+    // MARK: - Scalability & Performance Tests
+    
+    func testLargeScaleMetricsProcessing() throws {
+        // Test enterprise-level data processing capabilities
+        let largeDataset = MockLargeDataset(
+            developerCount: 500,
+            commitsPerDay: 2000,
+            testExecutionsPerDay: 10000,
+            timeRange: .months(6),
+            dataPoints: 180000
+        )
+        
+        let startTime = Date()
+        let processingResult = try metricsManager.processLargeScaleMetrics(largeDataset)
+        let processingTime = Date().timeIntervalSince(startTime)
+        
+        XCTAssertNotNil(processingResult, "Large scale processing should complete")
+        XCTAssertLessThan(processingTime, 30.0, "Should process large dataset efficiently")
+        XCTAssertEqual(processingResult.processedDataPoints, 180000, "Should process all data points")
+        XCTAssertTrue(processingResult.isAccurate, "Should maintain accuracy at scale")
+        XCTAssertGreaterThan(processingResult.throughput, 5000, "Should achieve high throughput")
+        XCTAssertLessThan(processingResult.memoryUsage, 500, "Should maintain reasonable memory usage")
+    }
+    
+    func testRealTimeMetricsUpdates() throws {
+        // Test live dashboard performance and responsiveness
+        let realTimeConfig = MockRealTimeConfiguration(
+            updateInterval: .seconds(5),
+            maxLatency: 1.0,
+            batchSize: 100,
+            enablePushUpdates: true
+        )
+        
+        let startTime = Date()
+        let realTimeMetrics = try metricsManager.enableRealTimeUpdates(realTimeConfig)
+        let initializationTime = Date().timeIntervalSince(startTime)
+        
+        XCTAssertNotNil(realTimeMetrics, "Real-time metrics should be initialized")
+        XCTAssertLessThan(initializationTime, 2.0, "Should initialize quickly")
+        XCTAssertTrue(realTimeMetrics.isActive, "Should be actively updating")
+        XCTAssertEqual(realTimeMetrics.updateInterval, 5.0, "Should respect update interval")
+        XCTAssertLessThan(realTimeMetrics.averageLatency, 1.0, "Should maintain low latency")
+        XCTAssertTrue(realTimeMetrics.supportsPushUpdates, "Should support push updates")
+        XCTAssertNotNil(realTimeMetrics.connectionStatus, "Should provide connection status")
+    }
+    
+    // MARK: - Advanced Analytics Tests
+    
+    func testMachineLearningInsights() throws {
+        // Test AI-powered pattern recognition and recommendations
+        let mlData = MockMachineLearningData(
+            historicalTrends: 90,
+            featureCount: 25,
+            trainingDataPoints: 5000,
+            predictionHorizon: .days(30)
+        )
+        
+        let mlInsights = try metricsManager.generateMLInsights(mlData)
+        
+        XCTAssertNotNil(mlInsights, "ML insights should be generated")
+        XCTAssertGreaterThan(mlInsights.predictionAccuracy, 0.85, "Should achieve high prediction accuracy")
+        XCTAssertNotNil(mlInsights.patterns, "Should identify patterns")
+        XCTAssertFalse(mlInsights.patterns.isEmpty, "Should find meaningful patterns")
+        XCTAssertNotNil(mlInsights.recommendations, "Should provide recommendations")
+        XCTAssertGreaterThan(mlInsights.recommendations.count, 3, "Should provide multiple recommendations")
+        XCTAssertNotNil(mlInsights.confidenceScore, "Should provide confidence score")
+        XCTAssertGreaterThan(mlInsights.confidenceScore!, 0.80, "Should have high confidence")
+        XCTAssertNotNil(mlInsights.anomalies, "Should detect anomalies")
+    }
+}
+
+// MARK: - Mock Data Structures
+
+struct MockWorkflowData {
+    let commitCount: Int
+    let testExecutions: Int
+    let redGreenRefactorCycles: Int
+    let testCoverage: Double
+    let codeQualityScore: Double
+}
+
+struct MockCommitData {
+    let hash: String
+    let message: String
+    let tddPhase: TDDPhase
+}
+
+struct MockTestExecutionData {
+    let totalTests: Int
+    let passedTests: Int
+    let failedTests: Int
+    let executionTime: Double
+    let codeCoverage: Double
+    let branchCoverage: Double
+}
+
+struct MockDeveloperData {
+    let name: String
+    let tddCycles: Int
+    let totalCommits: Int
+    let tddScore: Double
+}
+
+struct MockQualityData {
+    let bugCount: Int
+    let codeSmells: Int
+    let technicalDebt: Int
+    let maintainabilityIndex: Double
+    let complexityScore: Double
+}
+
+struct MockTDDCycle {
+    let redDuration: Double
+    let greenDuration: Double
+    let refactorDuration: Double
+    let isComplete: Bool
+}
+
+struct MockHistoricalDataPoint {
+    let date: Date
+    let tddScore: Double
+    let qualityScore: Double
+}
+
+struct MockProgressionData {
+    let developerId: String
+    let initialTDDLevel: SkillLevel
+    let currentTDDLevel: SkillLevel
+    let skillProgressions: [SkillProgression]
+    let mentoringSessionsAttended: Int
+    let practiceHours: Int
+}
+
+struct MockCurrentMetrics {
+    let teamSize: Int
+    let currentAdoptionRate: Double
+    let averageSkillLevel: SkillLevel
+    let qualityTrend: TrendDirection
+    let velocityTrend: TrendDirection
+}
+
+struct MockIndividualPerformanceData {
+    let developerId: String
+    let tddCyclesCompleted: Int
+    let testCoverageAchieved: Double
+    let codeQualityScore: Double
+    let velocityPoints: Int
+    let bugCount: Int
+    let refactoringFrequency: Double
+}
+
+struct MockTeamEffectivenessData {
+    let teamId: String
+    let memberCount: Int
+    let collectiveTDDScore: Double
+    let collaborationIndex: Double
+    let knowledgeSharingScore: Double
+    let codeReviewQuality: Double
+    let pairProgrammingFrequency: Double
+}
+
+struct MockTeamComparisonData {
+    let teamId: String
+    let tddScore: Double
+    let velocityScore: Double
+    let qualityScore: Double
+}
+
+struct MockMentoringMetricsData {
+    let activePairs: Int
+    let completedSessions: Int
+    let averageSkillImprovement: Double
+    let menteeProgressionRate: Double
+    let mentorSatisfactionScore: Double
+}
+
+struct MockDashboardRequest {
+    let timeframe: TimeFrame
+    let metrics: [MetricType]
+    let granularity: TimeGranularity
+    let includeComparisons: Bool
+}
+
+struct MockAlertingConfiguration {
+    let tddAdoptionThreshold: Double
+    let qualityRegressionThreshold: Double
+    let velocityDeclineThreshold: Double
+    let alertChannels: [AlertChannel]
+}
+
+struct MockCalculationTestData {
+    let sampleSize: Int
+    let expectedMean: Double
+    let expectedStdDev: Double
+    let expectedVariance: Double
+    let confidenceLevel: Double
+}
+
+struct MockDataSource {
+    let name: String
+    let tddScore: Double
+    let dataQuality: Double
+}
+
+struct MockLargeDataset {
+    let developerCount: Int
+    let commitsPerDay: Int
+    let testExecutionsPerDay: Int
+    let timeRange: TimeRange
+    let dataPoints: Int
+}
+
+struct MockRealTimeConfiguration {
+    let updateInterval: TimeInterval
+    let maxLatency: Double
+    let batchSize: Int
+    let enablePushUpdates: Bool
+}
+
+struct MockMachineLearningData {
+    let historicalTrends: Int
+    let featureCount: Int
+    let trainingDataPoints: Int
+    let predictionHorizon: TimeRange
+}
+
+// MARK: - Supporting Enums
+
+enum TDDPhase {
+    case red, green, refactor, none
+}
+
+enum SkillLevel {
+    case novice, beginner, intermediate, advanced, expert
+}
+
+enum TimeFrame {
+    case last7Days, last30Days, last90Days, lastYear
+}
+
+enum MetricType {
+    case tddAdoption, qualityImprovement, teamEffectiveness
+}
+
+enum TimeGranularity {
+    case hourly, daily, weekly, monthly
+}
+
+enum AlertChannel {
+    case email, slack, dashboard, webhook
+}
+
+enum TimeRange {
+    case days(Int), months(Int), years(Int)
+}
+
+struct SkillProgression {
+    let skill: TDDSpecialization
+    let from: Double
+    let to: Double
+    let timeframe: Int
+}
+
+enum TDDSpecialization {
+    case redGreenRefactor, testDesign, refactoring
+}

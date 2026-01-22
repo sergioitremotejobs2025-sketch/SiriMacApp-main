@@ -1,0 +1,363 @@
+import XCTest
+@testable import SiriMacApp
+
+/// Comprehensive Hotkey Configuration Tests - TDD RED PHASE
+/// Tests designed to fail initially to drive implementation development
+/// Covers complete hotkey configuration workflow with validation and conflict detection
+@MainActor
+final class HotkeyConfigurationTests: XCTestCase {
+    
+    private var hotkeyManager: HotkeyManager!
+    private var mockValidator: MockHotkeyValidator!
+    private var mockConflictDetector: MockSystemConflictDetector!
+    private var mockPersistence: MockHotkeyPersistence!
+    
+    override func setUp() async throws {
+        try await super.setUp()
+        
+        // Initialize production components for GREEN PHASE testing
+        let validator = HotkeyValidator()
+        let conflictDetector = SystemConflictDetector()
+        let persistence = HotkeyPersistence(userDefaults: UserDefaults(suiteName: "test_hotkey_persistence")!)
+        
+        // Initialize mock components for test control
+        mockValidator = MockHotkeyValidator()
+        mockConflictDetector = MockSystemConflictDetector()
+        mockPersistence = MockHotkeyPersistence()
+        
+        // Create HotkeyManager with production dependencies
+        hotkeyManager = HotkeyManager(
+            validator: validator,
+            conflictDetector: conflictDetector,
+            persistence: persistence
+        )
+    }
+    
+    override func tearDown() async throws {
+        hotkeyManager = nil
+        mockValidator = nil
+        mockConflictDetector = nil
+        mockPersistence = nil
+        try await super.tearDown()
+    }
+    
+    // MARK: - Hotkey Configuration Tests
+    
+    func testConfigureValidHotkey() async throws {
+        // GREEN PHASE: Test should now pass with production implementation
+        let hotkeyInput = HotkeyInput(keyCode: 49, modifiers: [.command, .shift])
+        let hotkeyConfig = HotkeyConfiguration(
+            id: "test-hotkey-1",
+            hotkey: hotkeyInput,
+            action: .showFloatingMenu,
+            isEnabled: true,
+            metadata: nil
+        )
+        
+        let result = await hotkeyManager.configureHotkey(hotkeyConfig)
+        
+        XCTAssertTrue(result.isSuccess, "Valid hotkey configuration should succeed")
+        XCTAssertNil(result.error, "No error should be present for valid configuration")
+        
+        // Verify hotkey is active after configuration
+        let isActive = await hotkeyManager.isHotkeyActive(for: .showFloatingMenu)
+        XCTAssertTrue(isActive, "Configured hotkey should be active")
+        
+        // Verify configuration can be retrieved
+        let activeConfig = await hotkeyManager.getActiveConfiguration(for: .showFloatingMenu)
+        XCTAssertNotNil(activeConfig, "Should return active configuration")
+        XCTAssertEqual(activeConfig?.hotkey.keyCode, 49)
+        XCTAssertEqual(activeConfig?.hotkey.modifiers, Set([HotkeyModifier.command, HotkeyModifier.shift]))
+    }
+    
+    func testConfigureInvalidHotkeyFormat() async throws {
+        let hotkeyInput = HotkeyInput(keyCode: 999, modifiers: [])
+        let invalidConfig = HotkeyConfiguration(
+            id: "test-hotkey-2",
+            hotkey: hotkeyInput,
+            action: .showFloatingMenu,
+            isEnabled: true,
+            metadata: nil
+        )
+        
+        let result = await hotkeyManager.configureHotkey(invalidConfig)
+        
+        XCTAssertFalse(result.isSuccess, "Invalid hotkey should fail validation")
+        XCTAssertEqual(result.error, HotkeyError.invalidKeyCode, "Should return specific validation error")
+        
+        // Verify hotkey is not active after failed configuration
+        let isActive = await hotkeyManager.isHotkeyActive(for: .showFloatingMenu)
+        XCTAssertFalse(isActive, "Invalid hotkey should not be active")
+    }
+    
+    func testDetectSystemHotkeyConflict() async throws {
+        let hotkeyInput = HotkeyInput(keyCode: 49, modifiers: [.command])
+        let conflictingConfig = HotkeyConfiguration(
+            id: "test-hotkey-3",
+            hotkey: hotkeyInput,
+            action: .showFloatingMenu,
+            isEnabled: true,
+            metadata: nil
+        )
+        
+        let result = await hotkeyManager.configureHotkey(conflictingConfig)
+        
+        XCTAssertFalse(result.isSuccess, "Conflicting hotkey should fail")
+        XCTAssertEqual(result.error, HotkeyError.systemConflict("Spotlight"), "Should identify system conflict")
+        
+        // Verify hotkey is not active after conflict detection
+        let isActive = await hotkeyManager.isHotkeyActive(for: .showFloatingMenu)
+        XCTAssertFalse(isActive, "Conflicting hotkey should not be active")
+    }
+    
+    func testDetectApplicationHotkeyConflict() async throws {
+        let hotkeyInput1 = HotkeyInput(keyCode: 49, modifiers: [.command, .option])
+        let firstConfig = HotkeyConfiguration(
+            id: "test-hotkey-4",
+            hotkey: hotkeyInput1,
+            action: .showFloatingMenu,
+            isEnabled: true,
+            metadata: nil
+        )
+        let hotkeyInput2 = HotkeyInput(keyCode: 49, modifiers: [.command, .option])
+        let duplicateConfig = HotkeyConfiguration(
+            id: "test-hotkey-5",
+            hotkey: hotkeyInput2,
+            action: .openSettings,
+            isEnabled: true,
+            metadata: nil
+        )
+        
+        // Configure first hotkey successfully
+        mockValidator.shouldReturnValid = true
+        mockConflictDetector.hasSystemConflict = false
+        
+        let firstResult = await hotkeyManager.configureHotkey(firstConfig)
+        XCTAssertTrue(firstResult.isSuccess, "First configuration should succeed")
+        
+        // Try to configure duplicate - should fail with application conflict
+        mockConflictDetector.hasApplicationConflict = true
+        mockConflictDetector.conflictingAction = .showFloatingMenu
+        
+        let duplicateResult = await hotkeyManager.configureHotkey(duplicateConfig)
+        XCTAssertFalse(duplicateResult.isSuccess, "Duplicate hotkey should fail")
+        XCTAssertEqual(duplicateResult.error, HotkeyError.applicationConflict(.showFloatingMenu))
+    }
+    
+    func testHotkeyConfigurationPersistence() async throws {
+        let hotkeyInput = HotkeyInput(keyCode: 49, modifiers: [.command, .shift])
+        let config = HotkeyConfiguration(
+            id: "test-hotkey-6",
+            hotkey: hotkeyInput,
+            action: .showFloatingMenu,
+            isEnabled: true,
+            metadata: nil
+        )
+        
+        mockValidator.shouldReturnValid = true
+        mockConflictDetector.hasSystemConflict = false
+        
+        let result = await hotkeyManager.configureHotkey(config)
+        XCTAssertTrue(result.isSuccess, "Configuration should succeed")
+        
+        // Verify configuration was saved
+        XCTAssertTrue(mockPersistence.saveCalled, "Configuration should be saved")
+        XCTAssertEqual(mockPersistence.lastSavedConfig?.hotkey.keyCode, 49)
+        XCTAssertEqual(mockPersistence.lastSavedConfig?.hotkey.modifiers, Set([HotkeyModifier.command, HotkeyModifier.shift]))
+    }
+    
+    func testLoadExistingHotkeyConfigurations() async throws {
+        let hotkeyInput1 = HotkeyInput(keyCode: 49, modifiers: [.command, .shift])
+        let config1 = HotkeyConfiguration(
+            id: "test-hotkey-7",
+            hotkey: hotkeyInput1,
+            action: .showFloatingMenu,
+            isEnabled: true,
+            metadata: nil
+        )
+        let hotkeyInput2 = HotkeyInput(keyCode: 44, modifiers: [.command, .option])
+        let config2 = HotkeyConfiguration(
+            id: "test-hotkey-8",
+            hotkey: hotkeyInput2,
+            action: .openSettings,
+            isEnabled: true,
+            metadata: nil
+        )
+        
+        // First save some configurations
+        let saveResult1 = await hotkeyManager.configureHotkey(config1)
+        let saveResult2 = await hotkeyManager.configureHotkey(config2)
+        
+        XCTAssertTrue(saveResult1.isSuccess, "First configuration should save successfully")
+        XCTAssertTrue(saveResult2.isSuccess, "Second configuration should save successfully")
+        
+        // Then load them
+        let loadedConfigs = await hotkeyManager.loadHotkeyConfigurations()
+        
+        XCTAssertEqual(loadedConfigs.count, 2, "Should load all existing configurations")
+        
+        let actions = Set(loadedConfigs.map { $0.action })
+        XCTAssertTrue(actions.contains(.showFloatingMenu), "Should contain showFloatingMenu")
+        XCTAssertTrue(actions.contains(.openSettings), "Should contain openSettings")
+    }
+    
+    func testRemoveHotkeyConfiguration() async throws {
+        let hotkeyInput = HotkeyInput(keyCode: 49, modifiers: [.command])
+        let config = HotkeyConfiguration(
+            id: "test-hotkey-9",
+            hotkey: hotkeyInput,
+            action: .showFloatingMenu,
+            isEnabled: true,
+            metadata: nil
+        )
+        
+        // First configure a hotkey
+        mockValidator.shouldReturnValid = true
+        mockConflictDetector.hasSystemConflict = false
+        
+        let configResult = await hotkeyManager.configureHotkey(config)
+        XCTAssertTrue(configResult.isSuccess)
+        
+        // Then remove it
+        let removeResult = await hotkeyManager.removeHotkey(for: .showFloatingMenu)
+        
+        XCTAssertTrue(removeResult.isSuccess, "Hotkey removal should succeed")
+        XCTAssertTrue(mockPersistence.removeCalled, "Remove should be called on persistence")
+        XCTAssertEqual(mockPersistence.lastRemovedAction, .showFloatingMenu)
+    }
+    
+    func testHotkeyActivation() async throws {
+        let hotkeyInput = HotkeyInput(keyCode: 49, modifiers: [.command])
+        let config = HotkeyConfiguration(
+            id: "test-hotkey-10",
+            hotkey: hotkeyInput,
+            action: .showFloatingMenu,
+            isEnabled: true,
+            metadata: nil
+        )
+        
+        mockValidator.shouldReturnValid = true
+        mockConflictDetector.hasSystemConflict = false
+        
+        let configResult = await hotkeyManager.configureHotkey(config)
+        XCTAssertTrue(configResult.isSuccess)
+        
+        // Test hotkey activation
+        let activated = await hotkeyManager.isHotkeyActive(for: .showFloatingMenu)
+        XCTAssertTrue(activated, "Configured hotkey should be active")
+        
+        // Test getting active configuration
+        let activeConfig = await hotkeyManager.getActiveConfiguration(for: .showFloatingMenu)
+        XCTAssertNotNil(activeConfig, "Should return active configuration")
+        XCTAssertEqual(activeConfig?.hotkey.keyCode, 49)
+        XCTAssertEqual(activeConfig?.hotkey.modifiers, Set([HotkeyModifier.command]))
+    }
+    
+    func testPerformanceOptimization() async throws {
+        let hotkeyInput = HotkeyInput(keyCode: 45, modifiers: [.command, .shift])
+        let config = HotkeyConfiguration(
+            id: "test-hotkey-11",
+            hotkey: hotkeyInput,
+            action: .showFloatingMenu,
+            isEnabled: true,
+            metadata: nil
+        )
+        
+        let startTime = CFAbsoluteTimeGetCurrent()
+        
+        let result = await hotkeyManager.configureHotkey(config)
+        
+        let endTime = CFAbsoluteTimeGetCurrent()
+        let duration = (endTime - startTime) * 1000 // Convert to milliseconds
+        
+        XCTAssertTrue(result.isSuccess, "Configuration should succeed")
+        XCTAssertLessThan(duration, 50.0, "Configuration should complete within 50ms")
+        
+        // Verify the hotkey was actually configured
+        let isActive = await hotkeyManager.isHotkeyActive(for: .showFloatingMenu)
+        XCTAssertTrue(isActive, "Hotkey should be active after configuration")
+    }
+    
+    func testBulkHotkeyConfiguration() async throws {
+        let hotkeyInput1 = HotkeyInput(keyCode: 45, modifiers: [.command, .shift])
+        let config1 = HotkeyConfiguration(
+            id: "test-hotkey-12",
+            hotkey: hotkeyInput1,
+            action: .showFloatingMenu,
+            isEnabled: true,
+            metadata: nil
+        )
+        let hotkeyInput2 = HotkeyInput(keyCode: 46, modifiers: [.command, .option])
+        let config2 = HotkeyConfiguration(
+            id: "test-hotkey-13",
+            hotkey: hotkeyInput2,
+            action: .openSettings,
+            isEnabled: true,
+            metadata: nil
+        )
+        let hotkeyInput3 = HotkeyInput(keyCode: 47, modifiers: [.command, .control])
+        let config3 = HotkeyConfiguration(
+            id: "test-hotkey-14",
+            hotkey: hotkeyInput3,
+            action: .toggleAccessibility,
+            isEnabled: true,
+            metadata: nil
+        )
+        let configs = [config1, config2, config3]
+        
+        let results = await hotkeyManager.configureBulkHotkeys(configs)
+        
+        XCTAssertEqual(results.count, 3, "Should return result for each configuration")
+        XCTAssertTrue(results.allSatisfy { $0.isSuccess }, "All configurations should succeed")
+        
+        // Verify all hotkeys are active
+        for config in configs {
+            let isActive = await hotkeyManager.isHotkeyActive(for: config.action)
+            XCTAssertTrue(isActive, "Hotkey for \(config.action) should be active")
+        }
+    }
+    
+    // MARK: - Error Recovery Tests
+    
+    func testHotkeyConfigurationWithSystemFailure() async throws {
+        let hotkeyInput = HotkeyInput(keyCode: 49, modifiers: [.command])
+        let config = HotkeyConfiguration(
+            id: "test-hotkey-15",
+            hotkey: hotkeyInput,
+            action: .showFloatingMenu,
+            isEnabled: true,
+            metadata: nil
+        )
+        
+        mockValidator.shouldReturnValid = true
+        mockConflictDetector.hasSystemConflict = false
+        mockPersistence.shouldFailSave = true
+        mockPersistence.saveError = .persistenceFailure
+        
+        let result = await hotkeyManager.configureHotkey(config)
+        
+        XCTAssertFalse(result.isSuccess, "Should fail when persistence fails")
+        XCTAssertEqual(result.error, HotkeyError.persistenceFailure, "Should propagate persistence error")
+    }
+    
+    func testHotkeyConfigurationRetryMechanism() async throws {
+        let hotkeyInput = HotkeyInput(keyCode: 49, modifiers: [.command])
+        let config = HotkeyConfiguration(
+            id: "test-hotkey-16",
+            hotkey: hotkeyInput,
+            action: .showFloatingMenu,
+            isEnabled: true,
+            metadata: nil
+        )
+        
+        mockValidator.shouldReturnValid = true
+        mockConflictDetector.hasSystemConflict = false
+        mockPersistence.shouldFailSave = true
+        mockPersistence.retryCount = 0
+        
+        let result = await hotkeyManager.configureHotkeyWithRetry(config, maxRetries: 3)
+        
+        XCTAssertTrue(result.isSuccess, "Should succeed after retries")
+        XCTAssertEqual(mockPersistence.retryCount, 3, "Should attempt configured retry count")
+    }
+}

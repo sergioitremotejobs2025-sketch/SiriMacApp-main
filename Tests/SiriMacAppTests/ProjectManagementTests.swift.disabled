@@ -1,0 +1,337 @@
+import XCTest
+@testable import SiriMacApp
+
+final class ProjectManagementTests: XCTestCase {
+    
+    var taskManager: TaskManager!
+    var projectManager: ProjectManager!
+    
+    override func setUp() async throws {
+        try await super.setUp()
+        taskManager = await TaskManager.shared
+        projectManager = await ProjectManager.shared
+        await MainActor.run { ProjectManagementTests.clearAllDataStatic() }
+    }
+    
+    override func tearDown() async throws {
+        await MainActor.run { ProjectManagementTests.clearAllDataStatic() }
+        try await super.tearDown()
+    }
+    
+    @MainActor
+    static func clearAllDataStatic() {
+        let taskManager = TaskManager.shared
+        let projectManager = ProjectManager.shared
+        taskManager.tasks.removeAll()
+        taskManager.saveTasks()
+        projectManager.projects.removeAll()
+        projectManager.saveProjects()
+    }
+    
+    // MARK: - Project Model Tests
+    
+    func testProject_ShouldHaveValidProperties() {
+        // Given
+        let project = Project(name: "Test Project", description: "A test project")
+        // Then
+        XCTAssertFalse(project.id.isEmpty)
+        XCTAssertEqual(project.name, "Test Project")
+        XCTAssertEqual(project.description, "A test project")
+        XCTAssertEqual(project.taskIds, [])
+        XCTAssertFalse(project.isArchived)
+        XCTAssertNotNil(project.createdAt)
+    }
+    
+    func testProject_ShouldGenerateUniqueIds() {
+        // Given & When
+        let project1 = Project(name: "Project 1", description: "First project")
+        let project2 = Project(name: "Project 2", description: "Second project")
+        // Then
+        XCTAssertNotEqual(project1.id, project2.id)
+    }
+    
+    // MARK: - ProjectManager Tests
+    
+    @MainActor
+    func testCreateProject_ShouldAddProjectToList() {
+        let initialCount = projectManager.projects.count
+        let projectName = "New Project"
+        let projectDescription = "A new project description"
+        let project = projectManager.createProject(name: projectName, description: projectDescription)
+        XCTAssertEqual(projectManager.projects.count, initialCount + 1)
+        XCTAssertEqual(project.name, projectName)
+        XCTAssertEqual(project.description, projectDescription)
+        XCTAssertTrue(projectManager.projects.contains { $0.id == project.id })
+    }
+    
+    @MainActor
+    func testCreateProject_ShouldHandleEmptyDescription() {
+        let projectName = "Project Without Description"
+        let project = projectManager.createProject(name: projectName, description: "")
+        XCTAssertEqual(project.name, projectName)
+        XCTAssertEqual(project.description, "")
+        XCTAssertFalse(project.isArchived)
+    }
+    
+    @MainActor
+    func testDeleteProject_ShouldRemoveProjectFromList() {
+        let project = projectManager.createProject(name: "To Delete", description: "Will be deleted")
+        let initialCount = projectManager.projects.count
+        projectManager.deleteProject(project)
+        XCTAssertEqual(projectManager.projects.count, initialCount - 1)
+        XCTAssertFalse(projectManager.projects.contains { $0.id == project.id })
+    }
+    
+    @MainActor
+    func testDeleteProject_ShouldRemoveAllAttachedTasks() {
+        // Create a project and several tasks
+        let project = projectManager.createProject(name: "Project With Tasks", description: "Project to delete")
+        let task1 = taskManager.createTask(title: "Task 1", priority: .medium)
+        let task2 = taskManager.createTask(title: "Task 2", priority: .high)
+        let unrelatedTask = taskManager.createTask(title: "Unrelated Task", priority: .low)
+        projectManager.addTaskToProject(task1, project: project)
+        projectManager.addTaskToProject(task2, project: project)
+        
+        // Precondition: All tasks exist
+        XCTAssertTrue(taskManager.tasks.contains { $0.id == task1.id })
+        XCTAssertTrue(taskManager.tasks.contains { $0.id == task2.id })
+        XCTAssertTrue(taskManager.tasks.contains { $0.id == unrelatedTask.id })
+        XCTAssertTrue(projectManager.projects.contains { $0.id == project.id })
+        
+        // Delete the project
+        projectManager.deleteProject(project)
+        
+        // The project should be removed
+        XCTAssertFalse(projectManager.projects.contains { $0.id == project.id })
+        // All tasks attached to the project should be deleted
+        XCTAssertFalse(taskManager.tasks.contains { $0.id == task1.id })
+        XCTAssertFalse(taskManager.tasks.contains { $0.id == task2.id })
+        // Unrelated tasks should remain
+        XCTAssertTrue(taskManager.tasks.contains { $0.id == unrelatedTask.id })
+    }
+    
+    @MainActor
+    func testArchiveProject_ShouldMarkProjectAsArchived() {
+        let project = projectManager.createProject(name: "To Archive", description: "Will be archived")
+        projectManager.archiveProject(project)
+        let archivedProject = projectManager.projects.first { $0.id == project.id }
+        XCTAssertNotNil(archivedProject)
+        XCTAssertTrue(archivedProject?.isArchived == true)
+    }
+    
+    @MainActor
+    func testUnarchiveProject_ShouldMarkProjectAsActive() {
+        let project = projectManager.createProject(name: "To Unarchive", description: "Will be unarchived")
+        projectManager.archiveProject(project)
+        projectManager.unarchiveProject(project)
+        let unarchivedProject = projectManager.projects.first { $0.id == project.id }
+        XCTAssertNotNil(unarchivedProject)
+        XCTAssertFalse(unarchivedProject?.isArchived == true)
+    }
+    
+    @MainActor
+    func testGetActiveProjects_ShouldReturnOnlyNonArchivedProjects() {
+        let activeProject1 = projectManager.createProject(name: "Active 1", description: "First active")
+        let activeProject2 = projectManager.createProject(name: "Active 2", description: "Second active")
+        let archivedProject = projectManager.createProject(name: "Archived", description: "Archived project")
+        projectManager.archiveProject(archivedProject)
+        let activeProjects = projectManager.getActiveProjects()
+        XCTAssertEqual(activeProjects.count, 2)
+        XCTAssertTrue(activeProjects.contains { $0.id == activeProject1.id })
+        XCTAssertTrue(activeProjects.contains { $0.id == activeProject2.id })
+        XCTAssertFalse(activeProjects.contains { $0.id == archivedProject.id })
+    }
+    
+    @MainActor
+    func testGetArchivedProjects_ShouldReturnOnlyArchivedProjects() {
+        let activeProject = projectManager.createProject(name: "Active", description: "Active project")
+        let archivedProject1 = projectManager.createProject(name: "Archived 1", description: "First archived")
+        let archivedProject2 = projectManager.createProject(name: "Archived 2", description: "Second archived")
+        projectManager.archiveProject(archivedProject1)
+        projectManager.archiveProject(archivedProject2)
+        let archivedProjects = projectManager.getArchivedProjects()
+        XCTAssertEqual(archivedProjects.count, 2)
+        XCTAssertFalse(archivedProjects.contains { $0.id == activeProject.id })
+        XCTAssertTrue(archivedProjects.contains { $0.id == archivedProject1.id })
+        XCTAssertTrue(archivedProjects.contains { $0.id == archivedProject2.id })
+    }
+    
+    @MainActor
+    func testUpdateProject_ShouldModifyProjectProperties() {
+        let project = projectManager.createProject(name: "Original Name", description: "Original description")
+        let newName = "Updated Name"
+        let newDescription = "Updated description"
+        projectManager.updateProject(project, name: newName, description: newDescription)
+        let updatedProject = projectManager.projects.first { $0.id == project.id }
+        XCTAssertNotNil(updatedProject)
+        XCTAssertEqual(updatedProject?.name, newName)
+        XCTAssertEqual(updatedProject?.description, newDescription)
+    }
+    
+    // MARK: - Task-Project Integration Tests
+    
+    @MainActor
+    func testAddTaskToProject_ShouldAssociateTaskWithProject() {
+        let project = projectManager.createProject(name: "Test Project", description: "A test project")
+        let task = taskManager.createTask(title: "Test Task", priority: .medium)
+        projectManager.addTaskToProject(task, project: project)
+        let updatedProject = projectManager.projects.first { $0.id == project.id }
+        XCTAssertNotNil(updatedProject)
+        XCTAssertTrue(updatedProject?.taskIds.contains(task.id) == true)
+    }
+    
+    @MainActor
+    func testRemoveTaskFromProject_ShouldDisassociateTaskFromProject() {
+        let project = projectManager.createProject(name: "Test Project", description: "A test project")
+        let task = taskManager.createTask(title: "Test Task", priority: .medium)
+        projectManager.addTaskToProject(task, project: project)
+        projectManager.removeTaskFromProject(task, project: project)
+        let updatedProject = projectManager.projects.first { $0.id == project.id }
+        XCTAssertNotNil(updatedProject)
+        XCTAssertFalse(updatedProject?.taskIds.contains(task.id) == true)
+    }
+    
+    @MainActor
+    func testGetTasksForProject_ShouldReturnProjectTasks() {
+        let project = projectManager.createProject(name: "Test Project", description: "A test project")
+        let task1 = taskManager.createTask(title: "Task 1", priority: .high)
+        let task2 = taskManager.createTask(title: "Task 2", priority: .medium)
+        let task3 = taskManager.createTask(title: "Task 3", priority: .low)
+        projectManager.addTaskToProject(task1, project: project)
+        projectManager.addTaskToProject(task2, project: project)
+        let projectTasks = projectManager.getTasksForProject(project)
+        XCTAssertEqual(projectTasks.count, 2)
+        XCTAssertTrue(projectTasks.contains { $0.id == task1.id })
+        XCTAssertTrue(projectTasks.contains { $0.id == task2.id })
+        XCTAssertFalse(projectTasks.contains { $0.id == task3.id })
+    }
+    
+    @MainActor
+    func testGetProjectForTask_ShouldReturnAssociatedProject() {
+        let project = projectManager.createProject(name: "Test Project", description: "A test project")
+        let task = taskManager.createTask(title: "Test Task", priority: .medium)
+        projectManager.addTaskToProject(task, project: project)
+        let associatedProject = projectManager.getProjectForTask(task)
+        XCTAssertNotNil(associatedProject)
+        XCTAssertEqual(associatedProject?.id, project.id)
+    }
+    
+    @MainActor
+    func testGetProjectForTask_ShouldReturnNilForUnassignedTask() {
+        let task = taskManager.createTask(title: "Unassigned Task", priority: .medium)
+        let associatedProject = projectManager.getProjectForTask(task)
+        XCTAssertNil(associatedProject)
+    }
+    
+    // MARK: - Project Statistics Tests
+    
+    @MainActor
+    func testGetProjectStatistics_ShouldReturnCorrectCounts() {
+        let project = projectManager.createProject(name: "Test Project", description: "A test project")
+        let completedTask = taskManager.createTask(title: "Completed Task", priority: .high)
+        let pendingTask = taskManager.createTask(title: "Pending Task", priority: .medium)
+        let anotherPendingTask = taskManager.createTask(title: "Another Pending", priority: .low)
+        projectManager.addTaskToProject(completedTask, project: project)
+        projectManager.addTaskToProject(pendingTask, project: project)
+        projectManager.addTaskToProject(anotherPendingTask, project: project)
+        taskManager.toggleTaskCompletion(completedTask)
+        let stats = projectManager.getProjectStatistics(project)
+        XCTAssertEqual(stats.totalTasks, 3)
+        XCTAssertEqual(stats.completedTasks, 1)
+        XCTAssertEqual(stats.pendingTasks, 2)
+        XCTAssertEqual(stats.completionPercentage, 33.33, accuracy: 0.01)
+    }
+    
+    @MainActor
+    func testGetProjectStatistics_ShouldHandleEmptyProject() {
+        let project = projectManager.createProject(name: "Empty Project", description: "No tasks")
+        let stats = projectManager.getProjectStatistics(project)
+        XCTAssertEqual(stats.totalTasks, 0)
+        XCTAssertEqual(stats.completedTasks, 0)
+        XCTAssertEqual(stats.pendingTasks, 0)
+        XCTAssertEqual(stats.completionPercentage, 0.0)
+    }
+    
+    // MARK: - Data Persistence Tests
+    
+    @MainActor
+    func testProjectPersistence_ShouldSaveAndLoadProjects() {
+        let project1 = projectManager.createProject(name: "Project 1", description: "First project")
+        let project2 = projectManager.createProject(name: "Project 2", description: "Second project")
+        let newProjectManager = ProjectManager.shared
+        XCTAssertEqual(newProjectManager.projects.count, 2)
+        XCTAssertTrue(newProjectManager.projects.contains { $0.id == project1.id })
+        XCTAssertTrue(newProjectManager.projects.contains { $0.id == project2.id })
+    }
+    
+    @MainActor
+    func testProjectPersistence_ShouldMaintainTaskAssociations() {
+        let project = projectManager.createProject(name: "Test Project", description: "A test project")
+        let task = taskManager.createTask(title: "Test Task", priority: .medium)
+        projectManager.addTaskToProject(task, project: project)
+        let newProjectManager = ProjectManager.shared
+        let reloadedProject = newProjectManager.projects.first { $0.id == project.id }
+        XCTAssertNotNil(reloadedProject)
+        XCTAssertTrue(reloadedProject?.taskIds.contains(task.id) == true)
+    }
+    
+    // MARK: - Edge Cases and Error Handling
+    
+    @MainActor
+    func testCreateProject_ShouldHandleDuplicateNames() {
+        let projectName = "Duplicate Name"
+        let project1 = projectManager.createProject(name: projectName, description: "First project")
+        let project2 = projectManager.createProject(name: projectName, description: "Second project")
+        XCTAssertNotEqual(project1.id, project2.id)
+        XCTAssertEqual(project1.name, project2.name)
+        XCTAssertEqual(projectManager.projects.count, 2)
+    }
+    
+    @MainActor
+    func testAddTaskToProject_ShouldHandleDuplicateAdditions() {
+        let project = projectManager.createProject(name: "Test Project", description: "A test project")
+        let task = taskManager.createTask(title: "Test Task", priority: .medium)
+        projectManager.addTaskToProject(task, project: project)
+        projectManager.addTaskToProject(task, project: project)
+        let updatedProject = projectManager.projects.first { $0.id == project.id }
+        XCTAssertNotNil(updatedProject)
+        let taskCount = updatedProject?.taskIds.filter { $0 == task.id }.count ?? 0
+        XCTAssertEqual(taskCount, 1)
+    }
+    
+    @MainActor
+    func testRemoveTaskFromProject_ShouldHandleNonExistentTask() {
+        let project = projectManager.createProject(name: "Test Project", description: "A test project")
+        let task = taskManager.createTask(title: "Test Task", priority: .medium)
+        projectManager.removeTaskFromProject(task, project: project)
+        let updatedProject = projectManager.projects.first { $0.id == project.id }
+        XCTAssertNotNil(updatedProject)
+        XCTAssertEqual(updatedProject?.taskIds.count, 0)
+    }
+    
+    @MainActor
+    func testProjectCreationPerformance() {
+        let projectCount = 100
+        measure {
+            for i in 0..<projectCount {
+                _ = projectManager.createProject(name: "Project \(i)", description: "Description \(i)")
+            }
+        }
+    }
+    
+    @MainActor
+    func testTaskAssociationPerformance() {
+        let project = projectManager.createProject(name: "Performance Test", description: "Test project")
+        let taskCount = 50
+        var tasks: [UserTask] = []
+        for i in 0..<taskCount {
+            let task = taskManager.createTask(title: "Task \(i)", priority: .medium)
+            tasks.append(task)
+        }
+        measure {
+            for task in tasks {
+                projectManager.addTaskToProject(task, project: project)
+            }
+        }
+    }
+} 

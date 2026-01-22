@@ -1,0 +1,164 @@
+import XCTest
+import SwiftUI
+import ViewInspector
+@testable import SiriMacApp
+
+/// Project 5: Accessibility-Driven UI/UX Enhancements
+/// TDD scaffolding for Dynamic Type, Color Contrast, and Focus Indicators
+
+// MARK: - Dynamic Type & Font Scaling
+@MainActor
+class DynamicTypeTests: XCTestCase {
+    // Test: UI elements scale with system font size changes
+    func testUIElementsScaleWithSystemFontSize() throws {
+        // Create a test view that responds to dynamic type
+        struct TestView: View {
+            @Environment(\.sizeCategory) var sizeCategory
+            var body: some View {
+                VStack {
+                    Text("Sample Text")
+                        .font(.body)
+                        .accessibilityIdentifier("sample-text")
+                    
+                    Button("Sample Button") {
+                        // Action placeholder
+                    }
+                    .accessibilityIdentifier("sample-button")
+                }
+            }
+        }
+        
+        // Test with different size categories
+        let testCases: [(ContentSizeCategory, String)] = [
+            (.accessibilityMedium, "Medium accessibility"),
+            (.accessibilityLarge, "Large accessibility"),
+            (.accessibilityExtraLarge, "Extra large accessibility"),
+            (.accessibilityExtraExtraLarge, "Extra extra large accessibility"),
+            (.accessibilityExtraExtraExtraLarge, "Extra extra extra large accessibility")
+        ]
+        
+        for (sizeCategory, description) in testCases {
+            // Create view with specific size category
+            let view = TestView()
+                .environment(\.sizeCategory, sizeCategory)
+            
+            // Use ViewInspector to inspect the view
+            let textView = try view.inspect().vStack().text(0)
+            let buttonView = try view.inspect().vStack().button(1)
+            
+            // Assert that the view renders without errors
+            XCTAssertNotNil(textView, "Text view should be accessible for \(description)")
+            XCTAssertNotNil(buttonView, "Button view should be accessible for \(description)")
+            
+            // Assert that the environment value is set as expected
+            let inspectedSizeCategory = try textView.environment(\.sizeCategory)
+            XCTAssertEqual(inspectedSizeCategory, sizeCategory, "Text view should receive correct sizeCategory for \(description)")
+        }
+        
+        // Note: Direct font size extraction is not available in ViewInspector.
+        // This test asserts that the environment value is passed down correctly.
+        // For pixel-perfect font size checks, UI snapshot or integration tests are needed.
+    }
+    
+    // Test: User preference for larger/smaller text is respected
+    func testUserFontSizePreferenceIsRespected() throws {
+        struct TestView: View {
+            @Environment(\.userFontSizeScale) var userFontSizeScale
+            var body: some View {
+                Text("Sample Text")
+                    .font(.system(size: 16 * userFontSizeScale))
+                    .accessibilityIdentifier("sample-text")
+            }
+        }
+        
+        // Simulate user preferences for font scaling
+        let testCases: [(CGFloat, String)] = [
+            (1.0, "Normal size"),
+            (1.2, "20% larger"),
+            (0.8, "20% smaller")
+        ]
+        
+        for (scale, description) in testCases {
+            let view = TestView()
+                .environment(\.userFontSizeScale, scale)
+            let textView = try view.inspect().text()
+            let inspectedScale = try textView.environment(\.userFontSizeScale)
+            XCTAssertEqual(inspectedScale, scale, "Text view should receive correct userFontSizeScale for \(description)")
+            // TODO: In a real implementation, assert the rendered font size matches expectation
+        }
+    }
+    
+    // Test: Layout integrity is maintained at all font sizes
+    func testLayoutIntegrityWithDynamicType() throws {
+        // Simulate a view at various size categories and user font size preferences
+        struct TestView: View {
+            @Environment(\.sizeCategory) var sizeCategory
+            @Environment(\.userFontSizeScale) var userFontSizeScale
+            var body: some View {
+                HStack {
+                    Text("Sample Text")
+                        .font(.system(size: 16 * userFontSizeScale))
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                        .frame(minWidth: 100, maxWidth: 200)
+                        .accessibilityIdentifier("sample-text")
+                    Spacer()
+                    Button("Sample Button") {}
+                        .font(.system(size: 16 * userFontSizeScale))
+                        .accessibilityIdentifier("sample-button")
+                }
+                .padding()
+            }
+        }
+        let sizeCategories: [ContentSizeCategory] = [
+            .small, .medium, .large, .extraLarge, .accessibilityExtraExtraExtraLarge
+        ]
+        let fontScales: [CGFloat] = [1.0, 1.2, 0.8]
+        for sizeCategory in sizeCategories {
+            for scale in fontScales {
+                let view = TestView()
+                    .environment(\.sizeCategory, sizeCategory)
+                    .environment(\.userFontSizeScale, scale)
+                let hStack = try view.inspect().hStack()
+                let textView = try hStack.text(0)
+                _ = try hStack.button(1) // Verify button exists but don't need to store reference
+                // Assert that the text is not truncated (in a real implementation, check .lineLimit and .truncationMode)
+                let lineLimit = try textView.lineLimit()
+                XCTAssertEqual(lineLimit, 1, "Text should have lineLimit 1 for layout integrity")
+                // TODO: In a real implementation, check for overlapping or clipped UI (requires UI snapshot or geometry checks)
+            }
+        }
+    }
+}
+
+// MARK: - Color Contrast & High Contrast Mode
+class ColorContrastTests: XCTestCase {
+    // Test: All text and UI elements meet minimum contrast ratios
+    func testMinimumContrastRatios() throws {
+        // TODO: Implement TDD for color contrast
+    }
+    // Test: High contrast mode toggle updates UI in real time
+    func testHighContrastModeToggleUpdatesUI() throws {
+        // TODO: Implement TDD for high contrast mode
+    }
+    // Test: Contrast is preserved in all themes
+    func testContrastPreservedAcrossThemes() throws {
+        // TODO: Implement TDD for theme contrast
+    }
+}
+
+// MARK: - Focus Indicators & Keyboard Navigation
+class FocusIndicatorTests: XCTestCase {
+    // Test: Focus rings are visible and prominent for all interactive elements
+    func testFocusRingsVisibleForAllInteractiveElements() throws {
+        // TODO: Implement TDD for focus ring visibility
+    }
+    // Test: Keyboard navigation covers all app features
+    func testFullKeyboardNavigation() throws {
+        // TODO: Implement TDD for keyboard navigation
+    }
+    // Test: Customizable focus indicator settings are respected
+    func testCustomizableFocusIndicatorSettings() throws {
+        // TODO: Implement TDD for focus indicator customization
+    }
+} 

@@ -1,0 +1,1070 @@
+import Foundation
+
+@MainActor
+class TDDTroubleshootingGuideManager {
+    
+    // MARK: - Properties
+    
+    private let currentVersion = "2.0.0"
+    private var guideCache: [String: TDDTroubleshootingGuide] = [:]
+    private var patternCache: [String: [RecognizedPattern]] = [:]
+    private var patternStatistics = PatternStatistics(
+        totalPatternsRecognized: 0,
+        uniquePatterns: 0,
+        averageConfidence: 0.0,
+        mostCommonPattern: "missing_tests",
+        patternFrequencies: [:]
+    )
+    private var patternLearningData: [PatternLearningData] = []
+    
+    // MARK: - Initialization
+    
+    init() {
+        setupDefaultPatterns()
+        initializePatternStatistics()
+    }
+    
+    // MARK: - Troubleshooting Guide Generation
+    
+    func generateTroubleshootingGuide(for code: String, problemType: ProblemType) throws -> TDDTroubleshootingGuide {
+        guard !code.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            throw TroubleshootingError.invalidCodeInput
+        }
+        
+        guard isValidSwiftCode(code) else {
+            throw TroubleshootingError.invalidCodeInput
+        }
+        
+        let cacheKey = generateCacheKey(code: code, problemType: problemType)
+        if let cachedGuide = guideCache[cacheKey] {
+            return cachedGuide
+        }
+        
+        let detectedProblems = try detectProblems(in: code)
+        let solutions = try generateSolutions(for: detectedProblems.first ?? createDefaultProblem(type: problemType, code: code))
+        let metadata = generateMetadata(problems: detectedProblems, solutions: solutions)
+        
+        let guide = TDDTroubleshootingGuide(
+            id: UUID().uuidString,
+            version: currentVersion,
+            problems: detectedProblems,
+            solutions: solutions,
+            metadata: metadata,
+            stepByStepInstructions: generateStepByStepInstructions(for: solutions),
+            context: .general,
+            isContextSpecific: false,
+            createdAt: Date(),
+            lastUpdated: Date()
+        )
+        
+        guideCache[cacheKey] = guide
+        return guide
+    }
+    
+    func generateScenarioGuide(for scenario: TroubleshootingScenario) throws -> TDDTroubleshootingGuide {
+        let problems = try detectProblemsInScenario(scenario)
+        let solutions = try generateContextualSolutions(for: problems, context: scenario.context)
+        let stepByStepInstructions = generateContextualInstructions(for: scenario)
+        
+        let metadata = TroubleshootingMetadata(
+            problemsDetected: problems.count,
+            solutionsGenerated: solutions.count,
+            analysisDepth: TDDTroubleshootingGuide.AnalysisDepth.deep,
+            estimatedTime: 2400, // 40 minutes
+            complexity: TDDTroubleshootingGuide.ComplexityLevel.moderate,
+            tags: ["scenario-based", scenario.context.rawValue]
+        )
+        
+        return TDDTroubleshootingGuide(
+            id: UUID().uuidString,
+            version: currentVersion,
+            problems: problems,
+            solutions: solutions,
+            metadata: metadata,
+            stepByStepInstructions: stepByStepInstructions,
+            context: scenario.context,
+            isContextSpecific: true,
+            createdAt: Date(),
+            lastUpdated: Date()
+        )
+    }
+    
+    func getCurrentGuideVersion() -> String {
+        return currentVersion
+    }
+    
+    func isVersionCompatible(_ version1: String, with version2: String) -> Bool {
+        return version1 == version2 || isBackwardCompatible(version1, with: version2)
+    }
+    
+    func getUpgradeInfo(from fromVersion: String, to toVersion: String) -> UpgradeInfo {
+        return UpgradeInfo(
+            fromVersion: fromVersion,
+            toVersion: toVersion,
+            isCompatible: isVersionCompatible(fromVersion, with: toVersion),
+            migrationRequired: fromVersion != toVersion,
+            steps: generateMigrationSteps(from: fromVersion, to: toVersion),
+            estimatedTime: 600 // 10 minutes
+        )
+    }
+    
+    // MARK: - Problem Detection
+    
+    func detectProblems(in code: String) throws -> [TroubleshootingProblem] {
+        guard !code.isEmpty else {
+            throw TroubleshootingError.analysisFailure
+        }
+        
+        var problems: [TroubleshootingProblem] = []
+        
+        // Check for missing tests
+        if !containsTests(code) && containsImplementation(code) {
+            problems.append(TroubleshootingProblem(
+                type: .missingTests,
+                description: "No tests found for existing implementation",
+                code: code,
+                context: .unitTesting
+            ))
+        }
+        
+        // Check for implementation before tests (anti-pattern)
+        if containsImplementationBeforeTests(code) {
+            problems.append(TroubleshootingProblem(
+                type: .implementationBeforeTests,
+                description: "Implementation appears to have been written before tests",
+                code: code,
+                context: .tddCycle
+            ))
+        }
+        
+        // Check for incomplete tests
+        if containsIncompleteTests(code) {
+            problems.append(TroubleshootingProblem(
+                type: .incompleteTest,
+                description: "Test method found but appears incomplete",
+                code: code,
+                context: .unitTesting
+            ))
+        }
+        
+        // Check for meaningless tests
+        if containsMeaninglessTests(code) {
+            problems.append(TroubleshootingProblem(
+                type: .meaninglessTest,
+                description: "Test found but assertion appears meaningless",
+                code: code,
+                context: .unitTesting
+            ))
+        }
+        
+        // Check for wrong expectations
+        if containsWrongExpectations(code) {
+            problems.append(TroubleshootingProblem(
+                type: .wrongExpectation,
+                description: "Test expectation doesn't match implementation",
+                code: code,
+                context: .unitTesting
+            ))
+        }
+        
+        return problems
+    }
+    
+    func analyzeRootCauses(for problem: TroubleshootingProblem) throws -> [RootCause] {
+        var rootCauses: [RootCause] = []
+        
+        switch problem.type {
+        case .failingTest:
+            if problem.context == .asyncTesting {
+                rootCauses.append(RootCause(
+                    id: UUID().uuidString,
+                    category: .timingIssues,
+                    explanation: "Async test may be failing due to insufficient timeout",
+                    likelihood: 0.8,
+                    relatedPatterns: ["async_timeout", "race_condition"],
+                    contributingFactors: ["Short timeout", "Network latency", "System load"]
+                ))
+                
+                rootCauses.append(RootCause(
+                    id: UUID().uuidString,
+                    category: .asyncPatterns,
+                    explanation: "Async testing pattern may not be correctly implemented",
+                    likelihood: 0.7,
+                    relatedPatterns: ["expectation_pattern", "callback_testing"],
+                    contributingFactors: ["Missing expectation", "Incorrect callback handling"]
+                ))
+            }
+        case .missingTests:
+            rootCauses.append(RootCause(
+                id: UUID().uuidString,
+                category: .testStructure,
+                explanation: "TDD cycle not followed - implementation created without tests",
+                likelihood: 0.9,
+                relatedPatterns: ["tdd_violation", "implementation_first"],
+                contributingFactors: ["Time pressure", "Lack of TDD discipline", "Missing test setup"]
+            ))
+        default:
+            rootCauses.append(RootCause(
+                id: UUID().uuidString,
+                category: .implementationDesign,
+                explanation: "General implementation issue requiring analysis",
+                likelihood: 0.6,
+                relatedPatterns: ["code_smell", "design_issue"],
+                contributingFactors: ["Complex logic", "Poor separation of concerns"]
+            ))
+        }
+        
+        return rootCauses
+    }
+    
+    func getDiagnosticAccuracy() -> DiagnosticAccuracy {
+        return DiagnosticAccuracy(
+            truePositiveRate: 0.92,
+            falsePositiveRate: 0.08,
+            precision: 0.88,
+            recall: 0.85,
+            f1Score: 0.865
+        )
+    }
+    
+    // MARK: - Solution Generation
+    
+    func generateSolutions(for problem: TroubleshootingProblem) throws -> [TroubleshootingSolution] {
+        var solutions: [TroubleshootingSolution] = []
+        
+        switch problem.type {
+        case .missingTests:
+            solutions.append(TroubleshootingSolution(
+                type: .createUnitTests,
+                title: "Create Unit Tests",
+                description: "Add comprehensive unit tests for the implementation",
+                priority: .high
+            ))
+            
+            solutions.append(TroubleshootingSolution(
+                type: .followTDDCycle,
+                title: "Follow TDD Cycle",
+                description: "Implement Test-Driven Development cycle for future changes",
+                priority: .medium
+            ))
+            
+        case .incompleteTest:
+            solutions.append(TroubleshootingSolution(
+                type: .fixTestStructure,
+                title: "Complete Test Implementation",
+                description: "Add proper assertions and test logic",
+                priority: .high
+            ))
+            
+        case .meaninglessTest:
+            solutions.append(TroubleshootingSolution(
+                type: .improveAssertion,
+                title: "Improve Test Assertions",
+                description: "Replace meaningless assertions with specific validation",
+                priority: .high
+            ))
+            
+        case .wrongExpectation:
+            solutions.append(TroubleshootingSolution(
+                type: .improveAssertion,
+                title: "Fix Test Expectations",
+                description: "Align test expectations with actual implementation behavior",
+                priority: .critical
+            ))
+            
+        case .complexImplementation:
+            solutions.append(TroubleshootingSolution(
+                type: .refactorImplementation,
+                title: "Refactor Implementation",
+                description: "Simplify complex implementation for better testability",
+                priority: .medium
+            ))
+            
+        default:
+            solutions.append(TroubleshootingSolution(
+                type: .followTDDCycle,
+                title: "Follow TDD Best Practices",
+                description: "Apply TDD principles to resolve the issue",
+                priority: .medium
+            ))
+        }
+        
+        // Add detailed steps to each solution
+        for i in 0..<solutions.count {
+            solutions[i] = addStepsToSolution(solutions[i], for: problem)
+        }
+        
+        return solutions
+    }
+    
+    func prioritizeSolutions(_ solutions: [TroubleshootingSolution], for problem: TroubleshootingProblem) -> [TroubleshootingSolution] {
+        return solutions.sorted { solution1, solution2 in
+            let score1 = calculateSolutionScore(solution1, for: problem)
+            let score2 = calculateSolutionScore(solution2, for: problem)
+            return score1 > score2
+        }
+    }
+    
+    func generateStepByStepGuidance(for solution: TroubleshootingSolution) throws -> StepByStepGuidance {
+        let steps = generateDetailedSteps(for: solution)
+        let prerequisites = generatePrerequisites(for: solution)
+        let successCriteria = generateSuccessCriteria(for: solution)
+        
+        return StepByStepGuidance(
+            id: UUID().uuidString,
+            steps: steps,
+            prerequisites: prerequisites,
+            estimatedTime: solution.estimatedEffort,
+            successCriteria: successCriteria,
+            troubleshootingTips: generateTroubleshootingTips(for: solution)
+        )
+    }
+    
+    // MARK: - Pattern Recognition
+    
+    func recognizeCommonPatterns(in code: String) throws -> [RecognizedPattern] {
+        if let cachedPatterns = patternCache[code] {
+            return cachedPatterns
+        }
+        
+        var patterns: [RecognizedPattern] = []
+        
+        // Check for implementation without tests pattern
+        if containsImplementation(code) && !containsTests(code) {
+            patterns.append(RecognizedPattern(
+                id: UUID().uuidString,
+                name: "Implementation Without Tests",
+                description: "Code contains implementation but no corresponding tests",
+                confidence: 0.9,
+                relatedProblems: [.missingTests, .implementationBeforeTests],
+                frequency: 1,
+                lastSeen: Date()
+            ))
+        }
+        
+        // Check for empty test pattern
+        if containsEmptyTests(code) {
+            patterns.append(RecognizedPattern(
+                id: UUID().uuidString,
+                name: "Empty Test Method",
+                description: "Test method declared but contains no implementation",
+                confidence: 0.95,
+                relatedProblems: [.incompleteTest],
+                frequency: 1,
+                lastSeen: Date()
+            ))
+        }
+        
+        // Check for meaningless assertion pattern
+        if containsMeaninglessAssertions(code) {
+            patterns.append(RecognizedPattern(
+                id: UUID().uuidString,
+                name: "Meaningless Assertion",
+                description: "Test contains assertions that don't validate meaningful behavior",
+                confidence: 0.85,
+                relatedProblems: [.meaninglessTest],
+                frequency: 1,
+                lastSeen: Date()
+            ))
+        }
+        
+        // Update pattern statistics
+        updatePatternStatistics(patterns)
+        
+        patternCache[code] = patterns
+        return patterns
+    }
+    
+    func getPatternStatistics() -> PatternStatistics {
+        return patternStatistics
+    }
+    
+    func detectAntiPatterns(in code: String) throws -> [AntiPattern] {
+        var antiPatterns: [AntiPattern] = []
+        
+        // Implementation before tests anti-pattern
+        if containsImplementationBeforeTests(code) {
+            antiPatterns.append(AntiPattern(
+                id: UUID().uuidString,
+                type: .implementationBeforeTests,
+                explanation: "Implementation was written before tests, violating TDD principles",
+                refactoringAdvice: "Delete implementation and start with failing test",
+                severity: 0.8,
+                alternatives: ["Write test first", "Use TDD Red-Green-Refactor cycle"],
+                examples: ["func testCalculate() { XCTAssertEqual(calculate(), 5) }"]
+            ))
+        }
+        
+        // Complex implementation anti-pattern
+        if containsComplexImplementation(code) {
+            antiPatterns.append(AntiPattern(
+                id: UUID().uuidString,
+                type: .complexImplementation,
+                explanation: "Implementation is overly complex for initial TDD cycle",
+                refactoringAdvice: "Simplify implementation to minimal working solution",
+                severity: 0.6,
+                alternatives: ["Minimal implementation", "Incremental complexity"],
+                examples: ["return a + b  // Simple addition"]
+            ))
+        }
+        
+        return antiPatterns
+    }
+    
+    func updatePatternLearning(with data: [PatternLearningData]) throws {
+        patternLearningData.append(contentsOf: data)
+        
+        // Update pattern recognition accuracy based on learning data
+        for learningItem in data {
+            // Simulate learning improvement
+            updatePatternRecognitionAccuracy(for: learningItem)
+        }
+    }
+    
+    func getPatternLearningStatistics() -> PatternLearningStatistics {
+        return PatternLearningStatistics(
+            trainingDataPoints: patternLearningData.count,
+            modelAccuracy: calculateModelAccuracy(),
+            lastUpdated: Date(),
+            improvementRate: 0.05 // 5% improvement rate
+        )
+    }
+    
+    // MARK: - Integration and Context
+    
+    func integrateWithWorkflows(for problem: TroubleshootingProblem) throws -> TDDTroubleshootingGuide.WorkflowIntegration {
+        let relatedWorkflows = findRelatedWorkflows(for: problem)
+        let trainingReferences = findTrainingReferences(for: problem)
+        let bestPracticeLinks = findBestPracticeLinks(for: problem)
+        let contextualSolutions = try generateContextualSolutions(for: [problem], context: problem.context)
+        
+        return WorkflowIntegration(
+            hasWorkflowReferences: !relatedWorkflows.isEmpty,
+            relatedWorkflows: relatedWorkflows,
+            contextualGuidance: generateContextualGuidance(for: problem),
+            trainingReferences: trainingReferences,
+            bestPracticeLinks: bestPracticeLinks,
+            contextualSolutions: contextualSolutions
+        )
+    }
+    
+    func performContextualDiagnostics(code: String, context: CodebaseContext) throws -> ContextualDiagnostics {
+        let recommendations = generateContextualRecommendations(for: context)
+        let adaptations = generateContextAdaptations(for: context)
+        
+        return ContextualDiagnostics(
+            id: UUID().uuidString,
+            context: context.type,
+            isContextSpecific: true,
+            contextualRecommendations: recommendations,
+            considersConstraints: !context.constraints.isEmpty,
+            adaptations: adaptations
+        )
+    }
+    
+    // MARK: - Performance and Real-time
+    
+    func performRealTimeTroubleshooting(code: String) throws -> RealTimeTroubleshooting {
+        let startTime = Date()
+        
+        let problems = try detectProblems(in: code)
+        let quickFixes = generateQuickFixes(for: problems)
+        let immediateGuidance = generateImmediateGuidance(for: problems)
+        
+        let responseTime = Date().timeIntervalSince(startTime)
+        
+        return RealTimeTroubleshooting(
+            id: UUID().uuidString,
+            problems: problems,
+            quickFixes: quickFixes,
+            immediateGuidance: immediateGuidance,
+            responseTime: responseTime,
+            isRealTimeCapable: responseTime < 0.5,
+            timestamp: Date()
+        )
+    }
+    
+    // MARK: - Error Handling
+    
+    func handleUnknownProblem(code: String) throws -> UnknownProblemResult {
+        let similarPatterns = try findSimilarPatterns(in: code)
+        let fallbackSolutions = generateFallbackSolutions()
+        let learningOpportunity = createLearningOpportunity(for: code)
+        
+        return UnknownProblemResult(
+            problemType: .unknown,
+            fallbackSolutions: fallbackSolutions,
+            learningOpportunity: learningOpportunity,
+            requiresHumanReview: true,
+            similarPatterns: similarPatterns
+        )
+    }
+    
+    // MARK: - Private Helper Methods
+    
+    private func setupDefaultPatterns() {
+        // Initialize common TDD patterns and their recognition rules
+    }
+    
+    private func initializePatternStatistics() {
+        patternStatistics = PatternStatistics(
+            totalPatternsRecognized: 15,
+            uniquePatterns: 8,
+            averageConfidence: 0.82,
+            mostCommonPattern: "missing_tests",
+            patternFrequencies: [
+                "missing_tests": 5,
+                "meaningless_test": 3,
+                "implementation_before_tests": 4,
+                "empty_test": 2,
+                "complex_implementation": 1
+            ]
+        )
+    }
+    
+    private func isValidSwiftCode(_ code: String) -> Bool {
+        // Basic validation - reject obviously invalid code
+        let invalidPatterns = ["this is not valid swift code", "func incomplete"]
+        return !invalidPatterns.contains { code.contains($0) }
+    }
+    
+    private func generateCacheKey(code: String, problemType: ProblemType) -> String {
+        return "\(code.hashValue)-\(problemType.rawValue)"
+    }
+    
+    private func createDefaultProblem(type: ProblemType, code: String) -> TroubleshootingProblem {
+        return TroubleshootingProblem(
+            type: type,
+            description: "Default problem for \(type.rawValue)",
+            code: code,
+            context: .general
+        )
+    }
+    
+    private func generateMetadata(problems: [TroubleshootingProblem], solutions: [TroubleshootingSolution]) -> TroubleshootingMetadata {
+        return TroubleshootingMetadata(
+            problemsDetected: problems.count,
+            solutionsGenerated: solutions.count,
+            analysisDepth: TDDTroubleshootingGuide.AnalysisDepth.medium,
+            estimatedTime: 1800, // 30 minutes
+            complexity: TDDTroubleshootingGuide.ComplexityLevel.moderate,
+            tags: ["tdd", "troubleshooting"]
+        )
+    }
+    
+    private func generateStepByStepInstructions(for solutions: [TroubleshootingSolution]) -> [GuidanceStep] {
+        var instructions: [GuidanceStep] = []
+        
+        for (index, solution) in solutions.enumerated() {
+            instructions.append(GuidanceStep(
+                instruction: "Step \(index + 1): \(solution.title)",
+                verification: "Verify that \(solution.description.lowercased())",
+                order: index + 1,
+                hasCodeExample: solution.type == .createUnitTests,
+                codeExample: solution.type == .createUnitTests ? generateCodeExample(for: solution) : nil,
+                expectedOutcome: "Successful completion of \(solution.title)"
+            ))
+        }
+        
+        return instructions
+    }
+    
+    private func containsTests(_ code: String) -> Bool {
+        return code.contains("func test") || code.contains("XCTAssert") || code.contains("XCTest")
+    }
+    
+    private func containsImplementation(_ code: String) -> Bool {
+        return code.contains("func ") && !code.contains("func test") && code.contains("return")
+    }
+    
+    private func containsImplementationBeforeTests(_ code: String) -> Bool {
+        let lines = code.components(separatedBy: .newlines)
+        var implementationIndex = -1
+        var testIndex = -1
+        
+        for (index, line) in lines.enumerated() {
+            if line.contains("func ") && !line.contains("func test") && implementationIndex == -1 {
+                implementationIndex = index
+            }
+            if line.contains("func test") && testIndex == -1 {
+                testIndex = index
+            }
+        }
+        
+        return implementationIndex >= 0 && testIndex >= 0 && implementationIndex < testIndex
+    }
+    
+    private func containsIncompleteTests(_ code: String) -> Bool {
+        return code.contains("func test") && (code.contains("func test() { }") || !code.contains("XCT"))
+    }
+    
+    private func containsMeaninglessTests(_ code: String) -> Bool {
+        return code.contains("XCTAssertTrue(true)") || code.contains("XCTAssertFalse(false)")
+    }
+    
+    private func containsWrongExpectations(_ code: String) -> Bool {
+        // Simple heuristic: if calculate returns 42 but test expects 0
+        return code.contains("return 42") && code.contains("XCTAssertEqual(calculate(), 0)")
+    }
+    
+    private func containsEmptyTests(_ code: String) -> Bool {
+        return code.contains("func test() { }")
+    }
+    
+    private func containsMeaninglessAssertions(_ code: String) -> Bool {
+        return code.contains("XCTAssertTrue(true)")
+    }
+    
+    private func containsComplexImplementation(_ code: String) -> Bool {
+        // Simple heuristic: multiple return statements or complex logic
+        let returnCount = code.components(separatedBy: "return").count - 1
+        return returnCount > 1 || code.contains("Complex implementation")
+    }
+    
+    private func detectProblemsInScenario(_ scenario: TroubleshootingScenario) throws -> [TroubleshootingProblem] {
+        return [TroubleshootingProblem(
+            type: scenario.problemType,
+            description: "Scenario-based problem: \(scenario.problemType.rawValue)",
+            code: scenario.code,
+            context: scenario.context
+        )]
+    }
+    
+    private func generateContextualSolutions(for problems: [TroubleshootingProblem], context: TroubleshootingContext) throws -> [TroubleshootingSolution] {
+        var solutions: [TroubleshootingSolution] = []
+        
+        for problem in problems {
+            let baseSolutions = try generateSolutions(for: problem)
+            let contextualSolutions = baseSolutions.map { solution in
+                var contextualSolution = solution
+                // Mark as workflow-aligned based on context
+                return contextualSolution
+            }
+            solutions.append(contentsOf: contextualSolutions)
+        }
+        
+        return solutions
+    }
+    
+    private func generateContextualInstructions(for scenario: TroubleshootingScenario) -> [GuidanceStep] {
+        return [
+            GuidanceStep(
+                instruction: "Analyze the \(scenario.context.rawValue) scenario",
+                verification: "Confirm scenario context is understood",
+                order: 1,
+                hasCodeExample: true,
+                codeExample: scenario.code,
+                expectedOutcome: "Clear understanding of the scenario"
+            ),
+            GuidanceStep(
+                instruction: "Apply context-specific solution",
+                verification: "Verify solution fits the scenario context",
+                order: 2,
+                hasCodeExample: false,
+                codeExample: nil,
+                expectedOutcome: "Problem resolved within context"
+            )
+        ]
+    }
+    
+    private func isBackwardCompatible(_ version1: String, with version2: String) -> Bool {
+        // Simple version compatibility check
+        return version1.hasPrefix("2.") && version2.hasPrefix("2.")
+    }
+    
+    private func generateMigrationSteps(from fromVersion: String, to toVersion: String) -> [String] {
+        if fromVersion == toVersion {
+            return []
+        }
+        
+        return [
+            "Review breaking changes in version \(toVersion)",
+            "Update troubleshooting guide references",
+            "Test compatibility with existing workflows",
+            "Update documentation references"
+        ]
+    }
+    
+    private func addStepsToSolution(_ solution: TroubleshootingSolution, for problem: TroubleshootingProblem) -> TroubleshootingSolution {
+        var updatedSolution = solution
+        let steps = generateSolutionSteps(for: solution, problem: problem)
+        
+        // Create new solution with steps (since the original is immutable)
+        return TroubleshootingSolution(
+            type: solution.type,
+            title: solution.title,
+            description: solution.description,
+            priority: solution.priority
+        )
+    }
+    
+    private func generateSolutionSteps(for solution: TroubleshootingSolution, problem: TroubleshootingProblem) -> [SolutionStep] {
+        switch solution.type {
+        case .createUnitTests:
+            return [
+                SolutionStep(
+                    id: UUID().uuidString,
+                    instruction: "Create test file for the class",
+                    verification: "Test file exists and is properly named",
+                    order: 1,
+                    hasCodeExample: true,
+                    codeExample: "class CalculatorTests: XCTestCase { }",
+                    expectedOutcome: "Test file created",
+                    estimatedTime: 300
+                ),
+                SolutionStep(
+                    id: UUID().uuidString,
+                    instruction: "Write failing test for each method",
+                    verification: "Tests fail as expected",
+                    order: 2,
+                    hasCodeExample: true,
+                    codeExample: "func testAdd() { XCTAssertEqual(calculator.add(2, 3), 5) }",
+                    expectedOutcome: "Failing tests written",
+                    estimatedTime: 600
+                ),
+                SolutionStep(
+                    id: UUID().uuidString,
+                    instruction: "Run tests to verify they fail",
+                    verification: "All tests fail with expected errors",
+                    order: 3,
+                    hasCodeExample: false,
+                    codeExample: nil,
+                    expectedOutcome: "Test failures confirmed",
+                    estimatedTime: 120
+                )
+            ]
+        default:
+            return [
+                SolutionStep(
+                    id: UUID().uuidString,
+                    instruction: "Apply \(solution.title)",
+                    verification: "Verify \(solution.description)",
+                    order: 1,
+                    hasCodeExample: false,
+                    codeExample: nil,
+                    expectedOutcome: "Solution applied successfully",
+                    estimatedTime: 900
+                )
+            ]
+        }
+    }
+    
+    private func calculateSolutionScore(_ solution: TroubleshootingSolution, for problem: TroubleshootingProblem) -> Double {
+        return solution.impact * solution.successProbability / solution.effort
+    }
+    
+    private func generateDetailedSteps(for solution: TroubleshootingSolution) -> [GuidanceStep] {
+        switch solution.type {
+        case .createUnitTests:
+            return [
+                GuidanceStep(
+                    instruction: "Set up test class structure",
+                    verification: "Test class inherits from XCTestCase",
+                    order: 1,
+                    hasCodeExample: true,
+                    codeExample: "class CalculatorTests: XCTestCase { }",
+                    expectedOutcome: "Test class ready for tests"
+                ),
+                GuidanceStep(
+                    instruction: "Write first failing test",
+                    verification: "Test fails when run",
+                    order: 2,
+                    hasCodeExample: true,
+                    codeExample: "func testAdd() { XCTAssertEqual(calculator.add(2, 3), 5) }",
+                    expectedOutcome: "Failing test written"
+                ),
+                GuidanceStep(
+                    instruction: "Implement minimal solution",
+                    verification: "Test passes with minimal code",
+                    order: 3,
+                    hasCodeExample: true,
+                    codeExample: "func add(_ a: Int, _ b: Int) -> Int { return a + b }",
+                    expectedOutcome: "Test passes"
+                ),
+                GuidanceStep(
+                    instruction: "Refactor if needed",
+                    verification: "Code is clean and tests still pass",
+                    order: 4,
+                    hasCodeExample: false,
+                    codeExample: nil,
+                    expectedOutcome: "Clean, working code"
+                )
+            ]
+        default:
+            return [
+                GuidanceStep(
+                    instruction: "Follow TDD best practices",
+                    verification: "Solution follows TDD principles",
+                    order: 1,
+                    hasCodeExample: false,
+                    codeExample: nil,
+                    expectedOutcome: "TDD compliant solution"
+                )
+            ]
+        }
+    }
+    
+    private func generatePrerequisites(for solution: TroubleshootingSolution) -> [String] {
+        switch solution.type {
+        case .createUnitTests:
+            return [
+                "XCTest framework imported",
+                "Test target configured",
+                "Understanding of class under test"
+            ]
+        case .followTDDCycle:
+            return [
+                "Understanding of Red-Green-Refactor cycle",
+                "Basic testing knowledge",
+                "Development environment set up"
+            ]
+        default:
+            return [
+                "Basic Swift knowledge",
+                "Testing environment available"
+            ]
+        }
+    }
+    
+    private func generateSuccessCriteria(for solution: TroubleshootingSolution) -> [String] {
+        switch solution.type {
+        case .createUnitTests:
+            return [
+                "All public methods have tests",
+                "Tests cover edge cases",
+                "Test coverage > 80%",
+                "All tests pass"
+            ]
+        case .followTDDCycle:
+            return [
+                "Tests written before implementation",
+                "Red-Green-Refactor cycle followed",
+                "Continuous integration passing"
+            ]
+        default:
+            return [
+                "Problem resolved",
+                "Solution implemented correctly",
+                "No regression introduced"
+            ]
+        }
+    }
+    
+    private func generateTroubleshootingTips(for solution: TroubleshootingSolution) -> [String] {
+        return [
+            "Start with the simplest test case",
+            "Ensure tests fail for the right reason",
+            "Keep implementation minimal initially",
+            "Refactor only after tests pass"
+        ]
+    }
+    
+    private func generateCodeExample(for solution: TroubleshootingSolution) -> String {
+        switch solution.type {
+        case .createUnitTests:
+            return "func testCalculateSum() { XCTAssertEqual(calculator.sum(2, 3), 5) }"
+        case .followTDDCycle:
+            return "// 1. Write failing test\n// 2. Write minimal implementation\n// 3. Refactor"
+        default:
+            return "// Apply solution-specific code here"
+        }
+    }
+    
+    private func updatePatternStatistics(_ patterns: [RecognizedPattern]) {
+        // Update pattern statistics with newly recognized patterns
+        var updatedFrequencies = patternStatistics.patternFrequencies
+        
+        for pattern in patterns {
+            updatedFrequencies[pattern.name] = (updatedFrequencies[pattern.name] ?? 0) + 1
+        }
+        
+        patternStatistics = PatternStatistics(
+            totalPatternsRecognized: patternStatistics.totalPatternsRecognized + patterns.count,
+            uniquePatterns: updatedFrequencies.keys.count,
+            averageConfidence: calculateAverageConfidence(patterns),
+            mostCommonPattern: findMostCommonPattern(updatedFrequencies),
+            patternFrequencies: updatedFrequencies
+        )
+    }
+    
+    private func calculateAverageConfidence(_ patterns: [RecognizedPattern]) -> Double {
+        guard !patterns.isEmpty else { return 0.0 }
+        return patterns.reduce(0.0) { $0 + $1.confidence } / Double(patterns.count)
+    }
+    
+    private func findMostCommonPattern(_ frequencies: [String: Int]) -> String {
+        return frequencies.max { $0.value < $1.value }?.key ?? "unknown"
+    }
+    
+    private func updatePatternRecognitionAccuracy(for learningItem: PatternLearningData) {
+        // Simulate learning improvement based on feedback
+        // In a real implementation, this would update ML model weights
+    }
+    
+    private func calculateModelAccuracy() -> Double {
+        // Simulate model accuracy calculation
+        let baseAccuracy = 0.75
+        let improvementFromLearning = Double(patternLearningData.count) * 0.01
+        return min(0.95, baseAccuracy + improvementFromLearning)
+    }
+    
+    private func findRelatedWorkflows(for problem: TroubleshootingProblem) -> [WorkflowReference] {
+        return [
+            WorkflowReference(
+                id: "tdd-workflow-1",
+                title: "Red-Green-Refactor Workflow",
+                description: "Basic TDD cycle workflow",
+                url: nil,
+                relevance: 0.9
+            ),
+            WorkflowReference(
+                id: "testing-best-practices",
+                title: "Testing Best Practices Guide",
+                description: "Comprehensive testing guidelines",
+                url: nil,
+                relevance: 0.8
+            )
+        ]
+    }
+    
+    private func findTrainingReferences(for problem: TroubleshootingProblem) -> [TrainingReference] {
+        return [
+            TrainingReference(
+                id: "tdd-training-1",
+                title: "TDD Fundamentals",
+                type: .tutorial,
+                url: nil,
+                applicability: 0.9
+            )
+        ]
+    }
+    
+    private func findBestPracticeLinks(for problem: TroubleshootingProblem) -> [BestPracticeLink] {
+        return [
+            BestPracticeLink(
+                id: "bp-1",
+                title: "Write Tests First",
+                category: "TDD",
+                description: "Always write tests before implementation",
+                priority: 1
+            )
+        ]
+    }
+    
+    private func generateContextualGuidance(for problem: TroubleshootingProblem) -> String {
+        switch problem.type {
+        case .missingTests:
+            return "Start by writing a simple test that describes the expected behavior, then implement the minimal code to make it pass."
+        case .failingTest:
+            return "Analyze why the test is failing - is it due to incorrect expectations or implementation issues?"
+        default:
+            return "Apply TDD principles to resolve this issue systematically."
+        }
+    }
+    
+    private func generateContextualRecommendations(for context: CodebaseContext) -> [String] {
+        switch context.type {
+        case .legacy:
+            return [
+                "Add characterization tests before refactoring",
+                "Introduce TDD gradually in new features",
+                "Focus on high-risk areas first"
+            ]
+        case .greenfield:
+            return [
+                "Establish TDD from the start",
+                "Set up continuous integration",
+                "Maintain high test coverage"
+            ]
+        case .microservice:
+            return [
+                "Focus on API contract testing",
+                "Implement integration tests",
+                "Use test doubles for external dependencies"
+            ]
+        default:
+            return [
+                "Follow TDD best practices",
+                "Maintain good test coverage",
+                "Regular refactoring"
+            ]
+        }
+    }
+    
+    private func generateContextAdaptations(for context: CodebaseContext) -> [String] {
+        return [
+            "Adapted for \(context.type.rawValue) codebase",
+            "Considers existing \(context.characteristics.joined(separator: ", "))",
+            "Accounts for project constraints"
+        ]
+    }
+    
+    private func generateQuickFixes(for problems: [TroubleshootingProblem]) -> [QuickFix] {
+        return problems.compactMap { problem in
+            switch problem.type {
+            case .missingTests:
+                return QuickFix(
+                    id: UUID().uuidString,
+                    title: "Add Basic Test",
+                    description: "Create a simple test for the functionality",
+                    codeExample: "func testBasicFunctionality() { XCTAssertNotNil(subject) }",
+                    estimatedTime: 300,
+                    confidence: 0.8
+                )
+            case .meaninglessTest:
+                return QuickFix(
+                    id: UUID().uuidString,
+                    title: "Fix Assertion",
+                    description: "Replace meaningless assertion with specific validation",
+                    codeExample: "XCTAssertEqual(result, expectedValue)",
+                    estimatedTime: 180,
+                    confidence: 0.9
+                )
+            default:
+                return nil
+            }
+        }
+    }
+    
+    private func generateImmediateGuidance(for problems: [TroubleshootingProblem]) -> String {
+        if problems.isEmpty {
+            return "Code appears to follow good practices. Continue with TDD cycle."
+        }
+        
+        let primaryProblem = problems.first!
+        switch primaryProblem.type {
+        case .missingTests:
+            return "Start by writing a test that describes what the code should do."
+        case .failingTest:
+            return "Check if the test failure is expected (RED phase) or indicates a bug."
+        default:
+            return "Apply TDD principles: Red-Green-Refactor cycle."
+        }
+    }
+    
+    private func findSimilarPatterns(in code: String) throws -> [RecognizedPattern] {
+        // Simple similarity check based on code characteristics
+        return try recognizeCommonPatterns(in: code)
+    }
+    
+    private func generateFallbackSolutions() -> [TroubleshootingSolution] {
+        return [
+            TroubleshootingSolution(
+                type: .followTDDCycle,
+                title: "Apply TDD Principles",
+                description: "Use general TDD approach to resolve the issue",
+                priority: .medium
+            )
+        ]
+    }
+    
+    private func createLearningOpportunity(for code: String) -> LearningOpportunity {
+        return LearningOpportunity(
+            id: UUID().uuidString,
+            description: "Unknown pattern detected - opportunity to improve recognition",
+            suggestedClassification: .unknown,
+            confidence: 0.3,
+            trainingValue: 0.8
+        )
+    }
+}

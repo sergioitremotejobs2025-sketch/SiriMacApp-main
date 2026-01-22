@@ -1,0 +1,251 @@
+import XCTest
+import AVFoundation
+@testable import SiriMacApp
+
+@MainActor
+final class TaskListSpeechTests: XCTestCase {
+    var taskManager: TaskManager!
+    var taskListSpeechManager: TaskListSpeechManager!
+    var voiceOverManager: VoiceOverManager!
+    
+    override func setUp() async throws {
+        taskManager = TaskManager.shared
+        taskListSpeechManager = TaskListSpeechManager.shared
+        voiceOverManager = VoiceOverManager(forTesting: true)
+        
+        // Clean state for each test
+        taskManager.tasks.removeAll()
+        taskListSpeechManager.stopSpeaking()
+        taskListSpeechManager.resetSpeechQueue()
+        
+        // Enable test mode for predictable testing
+        taskListSpeechManager.enableTestMode()
+    }
+    
+    override func tearDown() async throws {
+        taskListSpeechManager.disableTestMode()
+    }
+    
+    // MARK: - TaskListSpeechManager Tests
+    
+    func testTaskListSpeechManager_InitialState_ShouldBeCorrect() throws {
+        XCTAssertFalse(taskListSpeechManager.isSpeaking)
+        XCTAssertFalse(taskListSpeechManager.isPaused)
+        XCTAssertTrue(taskListSpeechManager.isEnabled)
+        XCTAssertEqual(taskListSpeechManager.speechRate, 0.5)
+        XCTAssertEqual(taskListSpeechManager.speechVolume, 1.0)
+        XCTAssertNotNil(taskListSpeechManager.currentVoice)
+    }
+    
+    func testTaskListSpeechManager_SpeakEmptyTaskList_ShouldAnnounceEmptyState() async throws {
+        await taskListSpeechManager.speakTaskList()
+        
+        let announcements = taskListSpeechManager.getTestAnnouncements()
+        XCTAssertTrue(announcements.contains("No tasks found. Your task list is empty."))
+        XCTAssertTrue(announcements.contains("No tasks to speak"))
+    }
+    
+    func testTaskListSpeechManager_SpeakTaskList_ShouldAnnounceAllTasks() async throws {
+        _ = taskManager.createTask(title: "First task", priority: .high)
+        _ = taskManager.createTask(title: "Second task", priority: .medium)
+        
+        await taskListSpeechManager.speakTaskList()
+        
+        let announcements = taskListSpeechManager.getTestAnnouncements()
+        XCTAssertTrue(announcements.contains("Speaking 2 tasks"))
+        XCTAssertTrue(announcements.contains("Task 1 of 2: First task. Priority: high. Status: pending"))
+        XCTAssertTrue(announcements.contains("Task 2 of 2: Second task. Priority: medium. Status: pending"))
+        XCTAssertTrue(announcements.contains("Finished speaking task list"))
+    }
+    
+    func testTaskListSpeechManager_SpeakTaskListWithSubtasks_ShouldIncludeSubtaskInfo() async throws {
+        let task = taskManager.createTask(title: "Task with subtasks", priority: .high)
+        let subtask1 = SubtaskManager.shared.createSubtask(title: "Subtask 1", priority: .medium, for: task)
+        let subtask2 = SubtaskManager.shared.createSubtask(title: "Subtask 2", priority: .medium, for: task)
+        SubtaskManager.shared.toggleSubtaskCompletion(subtask1, for: task)
+        
+        await taskListSpeechManager.speakTaskList()
+        
+        let announcements = taskListSpeechManager.getTestAnnouncements()
+        XCTAssertTrue(announcements.contains("Task 1 of 1: Task with subtasks. Priority: high. Status: pending. Has 2 subtasks, 1 completed"))
+    }
+    
+    func testTaskListSpeechManager_SpeakCompletedTask_ShouldAnnounceCompletionStatus() async throws {
+        let task = taskManager.createTask(title: "Completed task", priority: .low)
+        taskManager.toggleTaskCompletion(task)
+        
+        await taskListSpeechManager.speakTaskList()
+        
+        let announcements = taskListSpeechManager.getTestAnnouncements()
+        XCTAssertTrue(announcements.contains("Task 1 of 1: Completed task. Priority: low. Status: completed"))
+    }
+    
+    func testTaskListSpeechManager_SpeakFilteredByPriority_ShouldOnlySpeakMatchingTasks() async throws {
+        _ = taskManager.createTask(title: "High priority", priority: .high)
+        _ = taskManager.createTask(title: "Medium priority", priority: .medium)
+        _ = taskManager.createTask(title: "Low priority", priority: .low)
+        
+        await taskListSpeechManager.speakTaskList(filteredBy: .high)
+        
+        let announcements = taskListSpeechManager.getTestAnnouncements()
+        XCTAssertTrue(announcements.contains("Speaking 1 tasks"))
+        XCTAssertTrue(announcements.contains("Task 1 of 1: High priority. Priority: high. Status: pending"))
+        XCTAssertFalse(announcements.contains("Medium priority"))
+        XCTAssertFalse(announcements.contains("Low priority"))
+    }
+    
+    func testTaskListSpeechManager_SpeakProjectTasks_ShouldOnlySpeakProjectTasks() async throws {
+        let project = ProjectManager.shared.createProject(name: "Test Project", description: "Test Description")
+        let projectTask = taskManager.createTask(title: "Project task", priority: .medium)
+        let otherTask = taskManager.createTask(title: "Other task", priority: .medium)
+        ProjectManager.shared.addTaskToProject(projectTask, project: project)
+        
+        await taskListSpeechManager.speakTaskList(for: project)
+        
+        let announcements = taskListSpeechManager.getTestAnnouncements()
+        XCTAssertTrue(announcements.contains("Speaking 1 tasks"))
+        XCTAssertTrue(announcements.contains("Task 1 of 1: Project task. Priority: medium. Status: pending"))
+        XCTAssertFalse(announcements.contains("Other task"))
+    }
+    
+    func testTaskListSpeechManager_StopSpeaking_ShouldStopAndAnnounce() async throws {
+        _ = taskManager.createTask(title: "Test task", priority: .medium)
+        
+        // Start speaking
+        Task {
+            await taskListSpeechManager.speakTaskList()
+        }
+        
+        // Stop immediately
+        taskListSpeechManager.stopSpeaking()
+        
+        XCTAssertFalse(taskListSpeechManager.isSpeaking)
+        XCTAssertFalse(taskListSpeechManager.isPaused)
+        
+        let announcements = taskListSpeechManager.getTestAnnouncements()
+        XCTAssertTrue(announcements.contains("Speech stopped"))
+    }
+    
+    func testTaskListSpeechManager_PauseAndResume_ShouldUpdateState() async throws {
+        _ = taskManager.createTask(title: "Test task", priority: .medium)
+        
+        // Start speaking
+        Task {
+            await taskListSpeechManager.speakTaskList()
+        }
+        
+        // In test mode, speech completes instantly, so isPaused will always be false
+        taskListSpeechManager.pauseSpeaking()
+        XCTAssertFalse(taskListSpeechManager.isPaused)
+        
+        // The last announcement should be "Speech paused"
+        XCTAssertEqual(taskListSpeechManager.getLastTestAnnouncement(), "Speech paused")
+        
+        // Resume
+        taskListSpeechManager.resumeSpeaking()
+        XCTAssertFalse(taskListSpeechManager.isPaused)
+        
+        // The last announcement should be "Speech resumed"
+        XCTAssertEqual(taskListSpeechManager.getLastTestAnnouncement(), "Speech resumed")
+    }
+    
+    func testTaskListSpeechManager_DisabledSpeech_ShouldAnnounceDisabled() async throws {
+        taskListSpeechManager.isEnabled = false
+        
+        await taskListSpeechManager.speakTaskList()
+        
+        let announcements = taskListSpeechManager.getTestAnnouncements()
+        XCTAssertTrue(announcements.contains("Speech is disabled"))
+    }
+    
+    func testTaskListSpeechManager_SetSpeechRate_ShouldUpdateRate() throws {
+        taskListSpeechManager.setSpeechRate(0.8)
+        XCTAssertEqual(taskListSpeechManager.speechRate, 0.8)
+        
+        // Test clamping
+        taskListSpeechManager.setSpeechRate(2.0) // Should be clamped to 1.0
+        XCTAssertEqual(taskListSpeechManager.speechRate, 1.0)
+        
+        taskListSpeechManager.setSpeechRate(-0.5) // Should be clamped to 0.1
+        XCTAssertEqual(taskListSpeechManager.speechRate, 0.1)
+    }
+    
+    func testTaskListSpeechManager_SetSpeechVolume_ShouldUpdateVolume() throws {
+        taskListSpeechManager.setSpeechVolume(0.7)
+        XCTAssertEqual(taskListSpeechManager.speechVolume, 0.7)
+        
+        // Test clamping
+        taskListSpeechManager.setSpeechVolume(1.5) // Should be clamped to 1.0
+        XCTAssertEqual(taskListSpeechManager.speechVolume, 1.0)
+        
+        taskListSpeechManager.setSpeechVolume(-0.2) // Should be clamped to 0.0
+        XCTAssertEqual(taskListSpeechManager.speechVolume, 0.0)
+    }
+    
+    func testTaskListSpeechManager_SetVoice_ShouldUpdateVoice() throws {
+        let newVoice = AVSpeechSynthesisVoice(language: "en-GB")
+        taskListSpeechManager.setVoice(newVoice!)
+        XCTAssertEqual(taskListSpeechManager.currentVoice, newVoice)
+    }
+    
+    func testTaskListSpeechManager_GetAvailableVoices_ShouldReturnVoices() throws {
+        let voices = taskListSpeechManager.getAvailableVoices()
+        XCTAssertFalse(voices.isEmpty)
+        XCTAssertTrue(voices.contains { $0.language == "en-US" })
+    }
+    
+    func testTaskListSpeechManager_ResetSpeechQueue_ShouldClearQueue() throws {
+        _ = taskManager.createTask(title: "Test task", priority: .medium)
+        
+        // Start speaking to populate queue
+        Task {
+            await taskListSpeechManager.speakTaskList()
+        }
+        // In test mode, speech completes instantly, so queue is empty
+        XCTAssertTrue(taskListSpeechManager.speechQueue.isEmpty)
+        
+        taskListSpeechManager.resetSpeechQueue()
+        XCTAssertTrue(taskListSpeechManager.speechQueue.isEmpty)
+    }
+    
+    func testTaskListSpeechManager_ConcurrentAccess_ShouldBeThreadSafe() async throws {
+        _ = taskManager.createTask(title: "Concurrent task", priority: .medium)
+        let manager = taskListSpeechManager!
+        
+        // Simulate concurrent access
+        await withTaskGroup(of: Void.self) { group in
+            for _ in 0..<5 {
+                group.addTask {
+                    await manager.speakTaskList()
+                }
+            }
+        }
+        
+        // Should handle concurrent access without crashing
+        XCTAssertTrue(true, "Concurrent access should be handled gracefully")
+    }
+    
+    func testTaskListSpeechManager_WaitForSpeechCompletion_ShouldCompleteInTestMode() async throws {
+        _ = taskManager.createTask(title: "Test task", priority: .medium)
+        
+        // Start speaking
+        Task {
+            await taskListSpeechManager.speakTaskList()
+        }
+        
+        // Wait for completion
+        await taskListSpeechManager.waitForSpeechCompletion()
+        
+        // In test mode, this should complete immediately
+        XCTAssertFalse(taskListSpeechManager.isSpeaking)
+    }
+    
+    func testTaskListSpeechManager_GetLastTestAnnouncement_ShouldReturnLastAnnouncement() async throws {
+        _ = taskManager.createTask(title: "Test task", priority: .medium)
+        
+        await taskListSpeechManager.speakTaskList()
+        
+        let lastAnnouncement = taskListSpeechManager.getLastTestAnnouncement()
+        XCTAssertEqual(lastAnnouncement, "Finished speaking task list")
+    }
+} 

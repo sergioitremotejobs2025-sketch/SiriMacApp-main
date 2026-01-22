@@ -1,0 +1,345 @@
+import Foundation
+@testable import SiriMacApp
+
+/// Mock Hotkey Persistence - TDD RED PHASE Support
+/// Provides realistic persistence behavior simulation for isolated testing
+/// Simulates save/load operations, failures, and retry mechanisms
+class MockHotkeyPersistence: HotkeyPersistenceProtocol {
+    
+    // MARK: - Persistence State
+    var saveCalled: Bool = false
+    var loadCalled: Bool = false
+    var removeCalled: Bool = false
+    var saveCallCount: Int = 0
+    var loadCallCount: Int = 0
+    var removeCallCount: Int = 0
+    
+    // MARK: - Last Operation Data
+    var lastSavedConfig: HotkeyConfiguration?
+    var lastRemovedAction: HotkeyAction?
+    var lastLoadedConfigurations: [HotkeyConfiguration] = []
+    
+    // MARK: - Error Simulation
+    var shouldFailSave: Bool = false
+    var shouldFailLoad: Bool = false
+    var shouldFailRemove: Bool = false
+    var saveError: HotkeyError?
+    var loadError: HotkeyError?
+    var removeError: HotkeyError?
+    
+    // MARK: - Retry Mechanism
+    var retryCount: Int = 0
+    var maxRetries: Int = 3
+    var shouldSucceedAfterRetries: Bool = true
+    
+    // MARK: - Performance Simulation
+    var persistenceDelay: TimeInterval = 0.0
+    var shouldSimulateSlowPersistence: Bool = false
+    var persistenceStartTime: CFAbsoluteTime = 0
+    var persistenceEndTime: CFAbsoluteTime = 0
+    var lastPersistenceDuration: TimeInterval {
+        return persistenceEndTime - persistenceStartTime
+    }
+    
+    // MARK: - Storage Simulation
+    var existingConfigurations: [HotkeyConfiguration] = []
+    var storedConfigurations: [HotkeyAction: HotkeyConfiguration] = [:]
+    var storageCapacity: Int = 1000
+    var currentStorageSize: Int = 0
+    
+    // MARK: - HotkeyPersistenceProtocol Implementation
+    
+    func save(_ configuration: HotkeyConfiguration) async -> PersistenceResult {
+        persistenceStartTime = CFAbsoluteTimeGetCurrent()
+        saveCalled = true
+        saveCallCount += 1
+        lastSavedConfig = configuration
+        
+        // Simulate persistence delay if configured
+        if shouldSimulateSlowPersistence || persistenceDelay > 0 {
+            try? await Task.sleep(nanoseconds: UInt64(persistenceDelay * 1_000_000_000))
+        }
+        
+        // Simulate save failure
+        if shouldFailSave && (retryCount == 0 || !shouldSucceedAfterRetries) {
+            persistenceEndTime = CFAbsoluteTimeGetCurrent()
+            return PersistenceResult(
+                success: false,
+                error: saveError ?? .persistenceFailure,
+                details: "Mock save failure simulation"
+            )
+        }
+        
+        // Check storage capacity
+        if currentStorageSize >= storageCapacity {
+            persistenceEndTime = CFAbsoluteTimeGetCurrent()
+            return PersistenceResult(
+                success: false,
+                error: .persistenceFailure,
+                details: "Storage capacity exceeded"
+            )
+        }
+        
+        // Successfully save configuration
+        storedConfigurations[configuration.action] = configuration
+        currentStorageSize += 1
+        
+        persistenceEndTime = CFAbsoluteTimeGetCurrent()
+        return PersistenceResult(
+            success: true,
+            error: nil,
+            details: "Configuration saved successfully"
+        )
+    }
+    
+    func load() async -> PersistenceLoadResult {
+        persistenceStartTime = CFAbsoluteTimeGetCurrent()
+        loadCalled = true
+        loadCallCount += 1
+        
+        // Simulate load delay if configured
+        if shouldSimulateSlowPersistence || persistenceDelay > 0 {
+            try? await Task.sleep(nanoseconds: UInt64(persistenceDelay * 1_000_000_000))
+        }
+        
+        // Simulate load failure
+        if shouldFailLoad {
+            persistenceEndTime = CFAbsoluteTimeGetCurrent()
+            return PersistenceLoadResult(
+                success: false,
+                configurations: [],
+                error: loadError ?? .persistenceFailure,
+                details: "Mock load failure simulation"
+            )
+        }
+        
+        // Return existing configurations or stored configurations
+        let configurations = existingConfigurations.isEmpty ? Array(storedConfigurations.values) : existingConfigurations
+        lastLoadedConfigurations = configurations
+        
+        persistenceEndTime = CFAbsoluteTimeGetCurrent()
+        return PersistenceLoadResult(
+            success: true,
+            configurations: configurations,
+            error: nil,
+            details: "Configurations loaded successfully"
+        )
+    }
+    
+    func remove(for action: HotkeyAction) async -> PersistenceResult {
+        persistenceStartTime = CFAbsoluteTimeGetCurrent()
+        removeCalled = true
+        removeCallCount += 1
+        lastRemovedAction = action
+        
+        // Simulate remove delay if configured
+        if shouldSimulateSlowPersistence || persistenceDelay > 0 {
+            try? await Task.sleep(nanoseconds: UInt64(persistenceDelay * 1_000_000_000))
+        }
+        
+        // Simulate remove failure
+        if shouldFailRemove {
+            persistenceEndTime = CFAbsoluteTimeGetCurrent()
+            return PersistenceResult(
+                success: false,
+                error: removeError ?? .persistenceFailure,
+                details: "Mock remove failure simulation"
+            )
+        }
+        
+        // Remove configuration if it exists
+        if storedConfigurations.removeValue(forKey: action) != nil {
+            currentStorageSize -= 1
+        }
+        
+        persistenceEndTime = CFAbsoluteTimeGetCurrent()
+        return PersistenceResult(
+            success: true,
+            error: nil,
+            details: "Configuration removed successfully"
+        )
+    }
+    
+    func saveAll(_ configurations: [HotkeyConfiguration]) async -> [PersistenceResult] {
+        var results: [PersistenceResult] = []
+        
+        for configuration in configurations {
+            let result = await save(configuration)
+            results.append(result)
+        }
+        
+        return results
+    }
+    
+    func removeAll() async -> PersistenceResult {
+        persistenceStartTime = CFAbsoluteTimeGetCurrent()
+        
+        // Simulate remove all delay if configured
+        if shouldSimulateSlowPersistence || persistenceDelay > 0 {
+            try? await Task.sleep(nanoseconds: UInt64(persistenceDelay * 1_000_000_000))
+        }
+        
+        storedConfigurations.removeAll()
+        currentStorageSize = 0
+        
+        persistenceEndTime = CFAbsoluteTimeGetCurrent()
+        return PersistenceResult(
+            success: true,
+            error: nil,
+            details: "All configurations removed successfully"
+        )
+    }
+    
+    func backup() async -> PersistenceBackupResult {
+        persistenceStartTime = CFAbsoluteTimeGetCurrent()
+        
+        let backupData = Array(storedConfigurations.values)
+        
+        persistenceEndTime = CFAbsoluteTimeGetCurrent()
+        return PersistenceBackupResult(
+            success: true,
+            backupData: backupData,
+            backupId: "mock_backup_\(Date().timeIntervalSince1970)",
+            error: nil
+        )
+    }
+    
+    func restore(from backupData: [HotkeyConfiguration]) async -> PersistenceResult {
+        persistenceStartTime = CFAbsoluteTimeGetCurrent()
+        
+        // Clear existing data
+        storedConfigurations.removeAll()
+        currentStorageSize = 0
+        
+        // Restore from backup
+        for configuration in backupData {
+            storedConfigurations[configuration.action] = configuration
+            currentStorageSize += 1
+        }
+        
+        persistenceEndTime = CFAbsoluteTimeGetCurrent()
+        return PersistenceResult(
+            success: true,
+            error: nil,
+            details: "Configurations restored from backup successfully"
+        )
+    }
+    
+    func getStorageStatistics() async -> StorageStatistics {
+        return StorageStatistics(
+            totalCapacity: storageCapacity,
+            usedCapacity: currentStorageSize,
+            availableCapacity: storageCapacity - currentStorageSize,
+            configurationCount: storedConfigurations.count,
+            lastModified: Date()
+        )
+    }
+    
+    // MARK: - Test Utilities
+    
+    func reset() {
+        saveCalled = false
+        loadCalled = false
+        removeCalled = false
+        saveCallCount = 0
+        loadCallCount = 0
+        removeCallCount = 0
+        lastSavedConfig = nil
+        lastRemovedAction = nil
+        lastLoadedConfigurations = []
+        shouldFailSave = false
+        shouldFailLoad = false
+        shouldFailRemove = false
+        saveError = nil
+        loadError = nil
+        removeError = nil
+        retryCount = 0
+        maxRetries = 3
+        shouldSucceedAfterRetries = true
+        persistenceDelay = 0.0
+        shouldSimulateSlowPersistence = false
+        existingConfigurations = []
+        storedConfigurations.removeAll()
+        storageCapacity = 1000
+        currentStorageSize = 0
+    }
+    
+    func simulateSaveFailure(error: HotkeyError) {
+        shouldFailSave = true
+        saveError = error
+    }
+    
+    func simulateLoadFailure(error: HotkeyError) {
+        shouldFailLoad = true
+        loadError = error
+    }
+    
+    func simulateRemoveFailure(error: HotkeyError) {
+        shouldFailRemove = true
+        removeError = error
+    }
+    
+    func simulateSlowPersistence(delay: TimeInterval) {
+        shouldSimulateSlowPersistence = true
+        persistenceDelay = delay
+    }
+    
+    func simulateStorageCapacityLimit(capacity: Int) {
+        storageCapacity = capacity
+    }
+    
+    func preloadConfigurations(_ configurations: [HotkeyConfiguration]) {
+        existingConfigurations = configurations
+        for config in configurations {
+            storedConfigurations[config.action] = config
+            currentStorageSize += 1
+        }
+    }
+    
+    func simulateRetryFailure(retries: Int) {
+        retryCount = retries
+        shouldSucceedAfterRetries = false
+    }
+    
+    func simulateRetrySuccess(retries: Int) {
+        retryCount = retries
+        shouldSucceedAfterRetries = true
+    }
+}
+
+// MARK: - Supporting Protocols
+
+protocol HotkeyPersistenceProtocol {
+    func save(_ configuration: HotkeyConfiguration) async -> PersistenceResult
+    func load() async -> PersistenceLoadResult
+    func remove(for action: HotkeyAction) async -> PersistenceResult
+    func saveAll(_ configurations: [HotkeyConfiguration]) async -> [PersistenceResult]
+    func removeAll() async -> PersistenceResult
+    func backup() async -> PersistenceBackupResult
+    func restore(from backupData: [HotkeyConfiguration]) async -> PersistenceResult
+    func getStorageStatistics() async -> StorageStatistics
+}
+
+// MARK: - Supporting Types
+
+struct PersistenceLoadResult {
+    let success: Bool
+    let configurations: [HotkeyConfiguration]
+    let error: HotkeyError?
+    let details: String
+}
+
+struct PersistenceBackupResult {
+    let success: Bool
+    let backupData: [HotkeyConfiguration]
+    let backupId: String
+    let error: HotkeyError?
+}
+
+struct StorageStatistics {
+    let totalCapacity: Int
+    let usedCapacity: Int
+    let availableCapacity: Int
+    let configurationCount: Int
+    let lastModified: Date
+}

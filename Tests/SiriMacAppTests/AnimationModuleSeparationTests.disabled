@@ -1,0 +1,673 @@
+import XCTest
+import SwiftUI
+@testable import SiriMacApp
+
+// MARK: - Animation Module Separation Tests
+
+/// Tests for the animation module separation implementation
+@MainActor
+final class AnimationModuleSeparationTests: XCTestCase {
+
+    // MARK: - Test Properties
+
+    var animationModule: AnimationModule!
+    var mockAnimationSystemManager: MockAnimationSystemManager!
+    var mockAnimationPerformanceManager: MockAnimationPerformanceManager!
+    var mockAnimationQualityManager: MockAnimationQualityManager!
+    var mockAnimationFeedbackManager: MockAnimationFeedbackManager!
+    var mockAnimationThemeManager: MockAnimationThemeManager!
+    var mockAnimationCIManager: MockAnimationCIManager!
+    var mockAnimationErrorHandler: MockAnimationErrorHandler!
+
+    // MARK: - Test Setup
+
+    override func setUp() async throws {
+        
+        // Create mock managers
+        mockAnimationSystemManager = MockAnimationSystemManager()
+        mockAnimationPerformanceManager = MockAnimationPerformanceManager()
+        mockAnimationQualityManager = MockAnimationQualityManager()
+        mockAnimationFeedbackManager = MockAnimationFeedbackManager()
+        mockAnimationThemeManager = MockAnimationThemeManager()
+        mockAnimationCIManager = MockAnimationCIManager()
+        mockAnimationErrorHandler = MockAnimationErrorHandler()
+        
+        // Create animation module with mock managers
+        animationModule = AnimationModule(
+            animationSystemManager: mockAnimationSystemManager,
+            animationPerformanceManager: mockAnimationPerformanceManager,
+            animationQualityManager: mockAnimationQualityManager,
+            animationFeedbackManager: mockAnimationFeedbackManager,
+            animationThemeManager: mockAnimationThemeManager,
+            animationCIManager: mockAnimationCIManager,
+            animationErrorHandler: mockAnimationErrorHandler
+        )
+    }
+
+    override func tearDown() async throws {
+        animationModule = nil
+        mockAnimationSystemManager = nil
+        mockAnimationPerformanceManager = nil
+        mockAnimationQualityManager = nil
+        mockAnimationFeedbackManager = nil
+        mockAnimationThemeManager = nil
+        mockAnimationCIManager = nil
+        mockAnimationErrorHandler = nil
+        
+    }
+
+    // MARK: - Module Initialization Tests
+
+    func testAnimationModuleInitialization() async throws {
+        // Given: Animation module is created
+        
+        // When: Module is initialized
+        try await animationModule.initialize()
+        
+        // Then: Module should be initialized
+        XCTAssertTrue(animationModule.isInitialized)
+        XCTAssertNotNil(animationModule.animationSystemManager)
+        XCTAssertNotNil(animationModule.animationPerformanceManager)
+        XCTAssertNotNil(animationModule.animationQualityManager)
+        XCTAssertNotNil(animationModule.animationFeedbackManager)
+        XCTAssertNotNil(animationModule.animationThemeManager)
+        XCTAssertNotNil(animationModule.animationCIManager)
+        XCTAssertNotNil(animationModule.animationErrorHandler)
+    }
+
+    func testAnimationModuleInitializationFailure() async throws {
+        // Given: Mock managers that throw errors
+        mockAnimationSystemManager.shouldThrowError = true
+        
+        // When & Then: Initialization should fail
+        do {
+            try await animationModule.initialize()
+            XCTFail("Initialization should have failed")
+        } catch {
+            XCTAssertFalse(animationModule.isInitialized)
+            XCTAssertEqual(error.localizedDescription, "Failed to initialize Animation module: Mock error")
+        }
+    }
+
+    // MARK: - Animation System Manager Tests
+
+    func testStartAnimation() async throws {
+        // Given: Module is initialized
+        try await animationModule.initialize()
+        
+        // When: Starting an animation
+        try await animationModule.startAnimation(.menuAppearance)
+        
+        // Then: Animation should be started
+        XCTAssertTrue(mockAnimationSystemManager.startAnimationCalled)
+        XCTAssertEqual(mockAnimationSystemManager.lastAnimationType, .menuAppearance)
+    }
+
+    func testStartAnimationWithoutInitialization() async throws {
+        // Given: Module is not initialized
+        
+        // When & Then: Starting animation should fail
+        do {
+            try await animationModule.startAnimation(.menuAppearance)
+            XCTFail("Starting animation should have failed")
+        } catch {
+            XCTAssertEqual(error.localizedDescription, "Animation module is not initialized")
+        }
+    }
+
+    func testStopAnimation() async throws {
+        // Given: Module is initialized
+        try await animationModule.initialize()
+        
+        // When: Stopping an animation
+        await animationModule.stopAnimation(.menuAppearance)
+        
+        // Then: Animation should be stopped
+        XCTAssertTrue(mockAnimationSystemManager.stopAnimationCalled)
+        XCTAssertEqual(mockAnimationSystemManager.lastAnimationType, .menuAppearance)
+    }
+
+    func testPauseAnimation() async throws {
+        // Given: Module is initialized
+        try await animationModule.initialize()
+        
+        // When: Pausing an animation
+        await animationModule.pauseAnimation(.menuAppearance)
+        
+        // Then: Animation should be paused
+        XCTAssertTrue(mockAnimationSystemManager.pauseAnimationCalled)
+        XCTAssertEqual(mockAnimationSystemManager.lastAnimationType, .menuAppearance)
+    }
+
+    func testResumeAnimation() async throws {
+        // Given: Module is initialized
+        try await animationModule.initialize()
+        
+        // When: Resuming an animation
+        await animationModule.resumeAnimation(.menuAppearance)
+        
+        // Then: Animation should be resumed
+        XCTAssertTrue(mockAnimationSystemManager.resumeAnimationCalled)
+        XCTAssertEqual(mockAnimationSystemManager.lastAnimationType, .menuAppearance)
+    }
+
+    func testGetCurrentAnimationState() async throws {
+        // Given: Module is initialized and mock returns running state
+        try await animationModule.initialize()
+        mockAnimationSystemManager.mockAnimationState = SiriMacApp.AnimationState.running
+        
+        // When: Getting current animation state
+        let state = await animationModule.getCurrentAnimationState()
+        
+        // Then: Should return correct state
+        XCTAssertEqual(state, SiriMacApp.AnimationState.running)
+        XCTAssertTrue(mockAnimationSystemManager.getCurrentAnimationStateCalled)
+    }
+
+    // MARK: - Performance Manager Tests
+
+    func testGetPerformanceMetrics() async throws {
+        // Given: Module is initialized
+        try await animationModule.initialize()
+        
+        // When: Getting performance metrics
+        let metrics = await animationModule.getPerformanceMetrics()
+        
+        // Then: Should return metrics from performance manager
+        XCTAssertTrue(mockAnimationPerformanceManager.getPerformanceMetricsCalled)
+        XCTAssertEqual(metrics.count, 0) // Mock returns empty array
+    }
+
+    func testGetPerformanceReport() async throws {
+        // Given: Module is initialized
+        try await animationModule.initialize()
+        
+        // When: Getting performance report
+        let report = await animationModule.getPerformanceReport()
+        
+        // Then: Should return report from performance manager
+        XCTAssertTrue(mockAnimationPerformanceManager.getPerformanceReportCalled)
+        XCTAssertEqual(report.totalAnimations, 0) // Mock returns default values
+    }
+
+    // MARK: - Quality Manager Tests
+
+    func testRunQualityChecks() async throws {
+        // Given: Module is initialized
+        try await animationModule.initialize()
+        
+        // When: Running quality checks
+        let checks = await animationModule.runQualityChecks()
+        
+        // Then: Should return checks from quality manager
+        XCTAssertTrue(mockAnimationQualityManager.runQualityChecksCalled)
+        XCTAssertEqual(checks.count, 0) // Mock returns empty array
+    }
+
+    func testGetQualityScore() async throws {
+        // Given: Module is initialized
+        try await animationModule.initialize()
+        
+        // When: Getting quality score
+        let score = await animationModule.getQualityScore()
+        
+        // Then: Should return score from quality manager
+        XCTAssertTrue(mockAnimationQualityManager.getQualityScoreCalled)
+        XCTAssertEqual(score, 0.0) // Mock returns 0.0
+    }
+
+    func testGenerateQualityReport() async throws {
+        // Given: Module is initialized
+        try await animationModule.initialize()
+        
+        // When: Generating quality report
+        let report = await animationModule.generateQualityReport()
+        
+        // Then: Should return report from quality manager
+        XCTAssertTrue(mockAnimationQualityManager.generateQualityReportCalled)
+        XCTAssertEqual(report.overallScore, 0.0) // Mock returns default values
+    }
+
+    // MARK: - Feedback Manager Tests
+
+    func testCollectFeedback() async throws {
+        // Given: Module is initialized and feedback
+        try await animationModule.initialize()
+        let feedback = AnimationFeedback(
+            id: "test-feedback",
+            type: .positive,
+            rating: 5,
+            comment: "Great animation!",
+            timestamp: Date()
+        )
+        
+        // When: Collecting feedback
+        await animationModule.collectFeedback(feedback)
+        
+        // Then: Should collect feedback via feedback manager
+        XCTAssertTrue(mockAnimationFeedbackManager.collectFeedbackCalled)
+        XCTAssertEqual(mockAnimationFeedbackManager.lastFeedback?.id, "test-feedback")
+    }
+
+    func testGetFeedbackHistory() async throws {
+        // Given: Module is initialized
+        try await animationModule.initialize()
+        
+        // When: Getting feedback history
+        let history = await animationModule.getFeedbackHistory()
+        
+        // Then: Should return history from feedback manager
+        XCTAssertTrue(mockAnimationFeedbackManager.getFeedbackHistoryCalled)
+        XCTAssertEqual(history.count, 0) // Mock returns empty array
+    }
+
+    func testAnalyzeFeedback() async throws {
+        // Given: Module is initialized
+        try await animationModule.initialize()
+        
+        // When: Analyzing feedback
+        let analysis = await animationModule.analyzeFeedback()
+        
+        // Then: Should return analysis from feedback manager
+        XCTAssertTrue(mockAnimationFeedbackManager.analyzeFeedbackCalled)
+        XCTAssertEqual(analysis.totalFeedback, 0) // Mock returns default values
+    }
+
+    // MARK: - Theme Manager Tests
+
+    func testGetCurrentTheme() async throws {
+        // Given: Module is initialized
+        try await animationModule.initialize()
+        
+        // When: Getting current theme
+        let theme = await animationModule.getCurrentTheme()
+        
+        // Then: Should return theme from theme manager
+        XCTAssertTrue(mockAnimationThemeManager.getCurrentThemeCalled)
+        XCTAssertEqual(theme.name, "Default") // Mock returns default theme
+    }
+
+    func testSetTheme() async throws {
+        // Given: Module is initialized and new theme
+        try await animationModule.initialize()
+        let newTheme = AnimationTheme(
+            id: "dark",
+            name: "Dark",
+            description: "",
+            primaryColor: "#000000",
+            secondaryColor: "#FFFFFF",
+            backgroundColor: "#000000",
+            textColor: "#FFFFFF",
+            accentColor: "#0066FF",
+            isDarkMode: true,
+            animationSpeed: 1.0,
+            accessibilityAware: true,
+            highContrast: true,
+            reducedMotion: false,
+            minimal: false,
+            curve: .easeInOut,
+            duration: 0.3
+        )
+        
+        // When: Setting new theme
+        await animationModule.setTheme(newTheme)
+        
+        // Then: Should set theme via theme manager
+        XCTAssertTrue(mockAnimationThemeManager.setThemeCalled)
+        XCTAssertEqual(mockAnimationThemeManager.lastTheme?.name, "Dark")
+    }
+
+    func testGetAvailableThemes() async throws {
+        // Given: Module is initialized
+        try await animationModule.initialize()
+        
+        // When: Getting available themes
+        let themes = await animationModule.getAvailableThemes()
+        
+        // Then: Should return themes from theme manager
+        XCTAssertTrue(mockAnimationThemeManager.getAvailableThemesCalled)
+        XCTAssertEqual(themes.count, 0) // Mock returns empty array
+    }
+
+    // MARK: - CI Manager Tests
+
+    func testRunCIPipeline() async throws {
+        // Given: Module is initialized
+        try await animationModule.initialize()
+        
+        // When: Running CI pipeline
+        let result = await animationModule.runCIPipeline()
+        
+        // Then: Should return result from CI manager
+        XCTAssertTrue(mockAnimationCIManager.runCIPipelineCalled)
+        XCTAssertFalse(result.success) // Mock returns default values
+    }
+
+    func testGetCIStatus() async throws {
+        // Given: Module is initialized
+        try await animationModule.initialize()
+        
+        // When: Getting CI status
+        let status = await animationModule.getCIStatus()
+        
+        // Then: Should return status from CI manager
+        XCTAssertTrue(mockAnimationCIManager.getCIStatusCalled)
+        XCTAssertEqual(status, .idle) // Mock returns default values
+    }
+
+    func testGetCIMetrics() async throws {
+        // Given: Module is initialized
+        try await animationModule.initialize()
+        
+        // When: Getting CI metrics
+        let metrics = await animationModule.getCIMetrics()
+        
+        // Then: Should return metrics from CI manager
+        XCTAssertTrue(mockAnimationCIManager.getCIMetricsCalled)
+        XCTAssertEqual(metrics.testCount, 0) // Mock returns default values
+    }
+
+    // MARK: - Error Handler Tests
+
+    func testGetErrorHistory() async throws {
+        // Given: Module is initialized
+        try await animationModule.initialize()
+        
+        // When: Getting error history
+        let history = await animationModule.getErrorHistory()
+        
+        // Then: Should return history from error handler
+        XCTAssertTrue(mockAnimationErrorHandler.getErrorHistoryCalled)
+        XCTAssertEqual(history.count, 0) // Mock returns empty array
+    }
+
+    func testGetErrorStatistics() async throws {
+        // Given: Module is initialized
+        try await animationModule.initialize()
+        
+        // When: Getting error statistics
+        let statistics = await animationModule.getErrorStatistics()
+        
+        // Then: Should return statistics from error handler
+        XCTAssertTrue(mockAnimationErrorHandler.getErrorStatisticsCalled)
+        XCTAssertEqual(statistics.totalErrors, 0) // Mock returns default values
+    }
+
+    // MARK: - Module State Tests
+
+    func testModuleNotInitializedState() async throws {
+        // Given: Module is not initialized
+        
+        // When & Then: All operations should return default values or fail
+        let state = await animationModule.getCurrentAnimationState()
+        XCTAssertEqual(state, .idle)
+        
+        let metrics = await animationModule.getPerformanceMetrics()
+        XCTAssertEqual(metrics.count, 0)
+        
+        let checks = await animationModule.runQualityChecks()
+        XCTAssertEqual(checks.count, 0)
+        
+        let score = await animationModule.getQualityScore()
+        XCTAssertEqual(score, 0.0)
+    }
+
+    func testModuleInitializationSequence() async throws {
+        // Given: Module is created but not initialized
+        
+        // When: Checking initialization state
+        let initialState = animationModule.isInitialized
+        
+        // Then: Should start as not initialized
+        XCTAssertFalse(initialState)
+        
+        // When: Initializing module
+        try await animationModule.initialize()
+        
+        // Then: Should be initialized
+        XCTAssertTrue(animationModule.isInitialized)
+    }
+}
+
+// MARK: - Mock Implementations
+
+@MainActor
+final class MockAnimationSystemManager: AnimationSystemManagerProtocol {
+    var isInitialized: Bool = true
+    var isRunning: Bool = false
+    var startAnimationCalled = false
+    var stopAnimationCalled = false
+    var pauseAnimationCalled = false
+    var resumeAnimationCalled = false
+    var getCurrentAnimationStateCalled = false
+    var lastAnimationType: AnimationSystem.AnimationType?
+    var mockAnimationState: AnimationState = .idle
+    var shouldThrowError = false
+    
+    func initialize() async throws { isInitialized = true }
+    func shutdown() async { isInitialized = false }
+    func startAnimation(_ type: AnimationSystem.AnimationType) async throws {
+        if shouldThrowError {
+            throw NSError(domain: "MockError", code: 1, userInfo: [NSLocalizedDescriptionKey: "Mock error"])
+        }
+        startAnimationCalled = true
+        lastAnimationType = type
+    }
+    
+    func stopAnimation(_ type: AnimationSystem.AnimationType) async {
+        stopAnimationCalled = true
+        lastAnimationType = type
+    }
+    
+    func pauseAnimation(_ type: AnimationSystem.AnimationType) async {
+        pauseAnimationCalled = true
+        lastAnimationType = type
+    }
+    
+    func resumeAnimation(_ type: AnimationSystem.AnimationType) async {
+        resumeAnimationCalled = true
+        lastAnimationType = type
+    }
+    
+    func getCurrentAnimationState() async -> SiriMacApp.AnimationState {
+        getCurrentAnimationStateCalled = true
+        return mockAnimationState
+    }
+}
+
+@MainActor
+final class MockAnimationPerformanceManager: AnimationPerformanceManagerProtocol {
+    var isInitialized: Bool = true
+    var startPerformanceMonitoringCalled = false
+    var stopPerformanceMonitoringCalled = false
+    var getPerformanceMetricsCalled = false
+    var getPerformanceReportCalled = false
+    
+    func initialize() async throws { isInitialized = true }
+    func shutdown() async { isInitialized = false }
+    func startPerformanceMonitoring() async throws { startPerformanceMonitoringCalled = true }
+    
+    func stopPerformanceMonitoring() async {
+        stopPerformanceMonitoringCalled = true
+    }
+    
+    func getPerformanceMetrics() async -> [AnimationPerformanceMetric] {
+        getPerformanceMetricsCalled = true
+        return []
+    }
+    
+    func getPerformanceReport() async -> AnimationPerformanceReport {
+        getPerformanceReportCalled = true
+        return AnimationPerformanceReport(
+            totalAnimations: 0,
+            averageDuration: 0.0,
+            averageFrameRate: 0.0,
+            peakMemoryUsage: 0,
+            metrics: []
+        )
+    }
+
+    func getPerformanceScore() async -> Double { 0.0 }
+}
+
+@MainActor
+final class MockAnimationQualityManager: AnimationQualityManagerProtocol {
+    var isInitialized: Bool = true
+    var runQualityChecksCalled = false
+    var getQualityScoreCalled = false
+    var generateQualityReportCalled = false
+    
+    func initialize() async throws { isInitialized = true }
+    func shutdown() async { isInitialized = false }
+    func runQualityChecks() async -> [AnimationQualityCheck] {
+        runQualityChecksCalled = true
+        return []
+    }
+    
+    func getQualityScore() async -> Double {
+        getQualityScoreCalled = true
+        return 0.0
+    }
+    
+    func generateQualityReport() async -> AnimationQualityReport {
+        generateQualityReportCalled = true
+        return AnimationQualityReport(
+            overallScore: 0.0,
+            checks: [],
+            recommendations: []
+        )
+    }
+}
+
+@MainActor
+final class MockAnimationFeedbackManager: AnimationFeedbackManagerProtocol {
+    var isInitialized: Bool = true
+    var collectFeedbackCalled = false
+    var getFeedbackHistoryCalled = false
+    var analyzeFeedbackCalled = false
+    var lastFeedback: AnimationFeedback?
+    
+    func initialize() async throws { isInitialized = true }
+    func shutdown() async { isInitialized = false }
+    func collectFeedback(_ feedback: AnimationFeedback) async {
+        collectFeedbackCalled = true
+        lastFeedback = feedback
+    }
+    
+    func getFeedbackHistory() async -> [AnimationFeedback] {
+        getFeedbackHistoryCalled = true
+        return []
+    }
+    
+    func analyzeFeedback() async -> AnimationFeedbackAnalysis {
+        analyzeFeedbackCalled = true
+        return AnimationFeedbackAnalysis(
+            totalFeedback: 0,
+            positiveCount: 0,
+            negativeCount: 0,
+            averageRating: 0.0,
+            topIssues: [],
+            recommendations: [],
+            timestamp: Date()
+        )
+    }
+}
+
+@MainActor
+final class MockAnimationThemeManager: AnimationThemeManagerProtocol {
+    var isInitialized: Bool = true
+    var getCurrentThemeCalled = false
+    var setThemeCalled = false
+    var getAvailableThemesCalled = false
+    var lastTheme: AnimationTheme?
+    
+    func initialize() async throws { isInitialized = true }
+    func shutdown() async { isInitialized = false }
+    func getCurrentTheme() async -> AnimationTheme {
+        getCurrentThemeCalled = true
+        return AnimationTheme(
+            id: "default",
+            name: "Default",
+            description: "",
+            primaryColor: "#0000FF",
+            secondaryColor: "#808080",
+            backgroundColor: "#FFFFFF",
+            textColor: "#000000",
+            accentColor: "#0066FF",
+            isDarkMode: false,
+            animationSpeed: 1.0,
+            accessibilityAware: true,
+            highContrast: false,
+            reducedMotion: false,
+            minimal: false,
+            curve: .easeInOut,
+            duration: 0.3
+        )
+    }
+    
+    func setTheme(_ theme: AnimationTheme) async {
+        setThemeCalled = true
+        lastTheme = theme
+    }
+    
+    func getAvailableThemes() async -> [AnimationTheme] {
+        getAvailableThemesCalled = true
+        return []
+    }
+}
+
+@MainActor
+final class MockAnimationCIManager: AnimationCIManagerProtocol {
+    var isInitialized: Bool = true
+    var runCIPipelineCalled = false
+    var getCIStatusCalled = false
+    var getCIMetricsCalled = false
+    
+    func initialize() async throws { isInitialized = true }
+    func shutdown() async { isInitialized = false }
+    func runCIPipeline() async -> CIPipelineResult {
+        runCIPipelineCalled = true
+        return CIPipelineResult(
+            success: false,
+            duration: 0.0,
+            testsPassed: 0,
+            testsFailed: 0
+        )
+    }
+    
+    func getCIStatus() async -> CIStatus {
+        getCIStatusCalled = true
+        return .idle
+    }
+    
+    func getCIMetrics() async -> CIMetrics {
+        getCIMetricsCalled = true
+        return CIMetrics(buildTime: 0.0, testCount: 0, passedTests: 0, failedTests: 0, coverage: 0.0)
+    }
+}
+
+@MainActor
+final class MockAnimationErrorHandler: AnimationErrorHandlerProtocol {
+    var isInitialized: Bool = true
+    var handleErrorCalled = false
+    var getErrorHistoryCalled = false
+    var getErrorStatisticsCalled = false
+    var lastError: AnimationError?
+    
+    func initialize() async throws { isInitialized = true }
+    func shutdown() async { isInitialized = false }
+    func handleError(_ error: AnimationError) async {
+        handleErrorCalled = true
+        lastError = error
+    }
+    
+    func getErrorHistory() async -> [AnimationError] {
+        getErrorHistoryCalled = true
+        return []
+    }
+    
+    func getErrorStatistics() async -> AnimationErrorStatistics {
+        getErrorStatisticsCalled = true
+        return AnimationErrorStatistics(totalErrors: 0, errorTypes: [:], averageResolutionTime: 0.0, lastErrorDate: nil, errorTrend: "")
+    }
+}

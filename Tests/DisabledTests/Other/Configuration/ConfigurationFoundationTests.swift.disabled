@@ -1,0 +1,579 @@
+import XCTest
+@testable import SiriMacApp
+
+/// Configuration Foundation Tests - Task 4.0 RED PHASE
+/// Comprehensive test suite for configuration management system
+/// Following TDD principles: Red-Green-Refactor cycle
+class ConfigurationFoundationTests: XCTestCase {
+    
+    private var configurationManager: ConfigurationManager!
+    private var mockStorage: MockConfigurationStorage!
+    private var mockValidator: MockConfigurationValidator!
+    
+    override func setUp() {
+        super.setUp()
+        mockStorage = MockConfigurationStorage()
+        mockValidator = MockConfigurationValidator()
+        configurationManager = ConfigurationManager(
+            storage: mockStorage,
+            validator: mockValidator
+        )
+    }
+    
+    override func tearDown() {
+        configurationManager = nil
+        mockStorage = nil
+        mockValidator = nil
+        super.tearDown()
+    }
+    
+    // MARK: - Configuration Model Tests
+    
+    /// Test configuration model structure and validation
+    func testConfigurationModel_WithValidData_ShouldCreateSuccessfully() {
+        // Test configuration data structure creation and validation
+        let hotkeyConfig = HotkeyConfiguration(
+            mainHotkey: "Cmd+Shift+Space",
+            alternativeHotkeys: ["Cmd+Option+Space", "Cmd+Shift+A"],
+            isEnabled: true
+        )
+        
+        let menuConfig = MenuConfiguration(
+            size: .medium,
+            theme: .auto,
+            itemOrder: ["AI Chat", "Task Management", "Text Summarization"],
+            visibleItems: Set(["AI Chat", "Task Management"]),
+            animationEnabled: true
+        )
+        
+        let appConfig = AppConfiguration(
+            hotkey: hotkeyConfig,
+            menu: menuConfig,
+            version: "1.0.0",
+            lastModified: Date()
+        )
+        
+        // RED PHASE: These should fail until we implement the actual models
+        XCTAssertNotNil(appConfig)
+        XCTAssertEqual(appConfig.hotkey.mainHotkey, "Cmd+Shift+Space")
+        XCTAssertEqual(appConfig.menu.size, .medium)
+        XCTAssertTrue(appConfig.menu.animationEnabled)
+        XCTAssertEqual(appConfig.version, "1.0.0")
+    }
+    
+    /// Test configuration validation with invalid data
+    func testConfigurationModel_WithInvalidData_ShouldFailValidation() {
+        let invalidHotkey = HotkeyConfiguration(
+            mainHotkey: "", // Invalid empty hotkey
+            alternativeHotkeys: [],
+            isEnabled: true
+        )
+        
+        let result = mockValidator.validateHotkeyConfiguration(invalidHotkey)
+        
+        // RED PHASE: Should fail validation
+        XCTAssertFalse(result.isValid)
+        XCTAssertFalse(result.errors.isEmpty)
+        XCTAssertTrue(result.errors.contains("Main hotkey cannot be empty"))
+    }
+    
+    /// Test default configuration values
+    func testConfigurationModel_DefaultValues_ShouldBeValid() {
+        let defaultConfig = AppConfiguration.defaultConfiguration()
+        
+        // RED PHASE: Default configuration should be valid
+        XCTAssertNotNil(defaultConfig)
+        XCTAssertEqual(defaultConfig.hotkey.mainHotkey, "Cmd+Shift+Space")
+        XCTAssertEqual(defaultConfig.menu.size, .medium)
+        XCTAssertEqual(defaultConfig.menu.theme, .auto)
+        XCTAssertTrue(defaultConfig.hotkey.isEnabled)
+        XCTAssertTrue(defaultConfig.menu.animationEnabled)
+    }
+    
+    // MARK: - Configuration Persistence Tests
+    
+    /// Test saving configuration to storage
+    func testConfigurationPersistence_SaveConfiguration_ShouldSucceed() {
+        let config = AppConfiguration.defaultConfiguration()
+        
+        let expectation = XCTestExpectation(description: "Configuration saved")
+        
+        configurationManager.saveConfiguration(config) { result in
+            switch result {
+            case .success:
+                XCTAssertTrue(self.mockStorage.saveWasCalled)
+                XCTAssertEqual(self.mockStorage.lastSavedConfiguration?.version, "1.0.0")
+                expectation.fulfill()
+            case .failure(let error):
+                XCTFail("Configuration save should succeed: \(error)")
+            }
+        }
+        
+        wait(for: [expectation], timeout: 1.0)
+    }
+    
+    /// Test loading configuration from storage
+    func testConfigurationPersistence_LoadConfiguration_ShouldReturnValidConfig() {
+        // Setup mock to return a valid configuration
+        let expectedConfig = AppConfiguration.defaultConfiguration()
+        mockStorage.configurationToReturn = expectedConfig
+        
+        let expectation = XCTestExpectation(description: "Configuration loaded")
+        
+        configurationManager.loadConfiguration { result in
+            switch result {
+            case .success(let config):
+                XCTAssertTrue(self.mockStorage.loadWasCalled)
+                XCTAssertEqual(config.version, expectedConfig.version)
+                XCTAssertEqual(config.hotkey.mainHotkey, expectedConfig.hotkey.mainHotkey)
+                expectation.fulfill()
+            case .failure(let error):
+                XCTFail("Configuration load should succeed: \(error)")
+            }
+        }
+        
+        wait(for: [expectation], timeout: 1.0)
+    }
+    
+    /// Test handling corrupted configuration data
+    func testConfigurationPersistence_CorruptedData_ShouldReturnError() {
+        // Setup mock to return corrupted data
+        mockStorage.shouldReturnError = true
+        mockStorage.errorToReturn = ConfigurationError.corruptedData
+        
+        let expectation = XCTestExpectation(description: "Corrupted data handled")
+        
+        configurationManager.loadConfiguration { result in
+            switch result {
+            case .success:
+                XCTFail("Loading corrupted data should fail")
+            case .failure(let error):
+                XCTAssertEqual(error as? ConfigurationError, .corruptedData)
+                expectation.fulfill()
+            }
+        }
+        
+        wait(for: [expectation], timeout: 1.0)
+    }
+    
+    // MARK: - Configuration Migration Tests
+    
+    /// Test migration from older configuration version
+    func testConfigurationMigration_OldVersion_ShouldMigrateSuccessfully() {
+        let oldConfig = createOldVersionConfiguration()
+        mockStorage.configurationToReturn = oldConfig
+        
+        let expectation = XCTestExpectation(description: "Configuration migrated")
+        
+        configurationManager.loadConfiguration { result in
+            switch result {
+            case .success(let config):
+                // Should be migrated to current version
+                XCTAssertEqual(config.version, "1.0.0")
+                XCTAssertNotNil(config.menu.itemOrder) // New field added in migration
+                expectation.fulfill()
+            case .failure(let error):
+                XCTFail("Migration should succeed: \(error)")
+            }
+        }
+        
+        wait(for: [expectation], timeout: 1.0)
+    }
+    
+    /// Test migration conflict resolution
+    func testConfigurationMigration_ConflictResolution_ShouldPreserveUserSettings() {
+        let conflictingConfig = createConflictingConfiguration()
+        mockStorage.configurationToReturn = conflictingConfig
+        
+        let expectation = XCTestExpectation(description: "Migration conflicts resolved")
+        
+        configurationManager.loadConfiguration { result in
+            switch result {
+            case .success(let config):
+                // User customizations should be preserved
+                XCTAssertEqual(config.hotkey.mainHotkey, "Cmd+Option+Space") // User's custom hotkey
+                XCTAssertEqual(config.version, "1.0.0") // But version updated
+                expectation.fulfill()
+            case .failure(let error):
+                XCTFail("Migration conflict resolution should succeed: \(error)")
+            }
+        }
+        
+        wait(for: [expectation], timeout: 1.0)
+    }
+    
+    // MARK: - User Preference Tests
+    
+    /// Test user preference management
+    func testUserPreferences_SetPreference_ShouldPersist() {
+        let preference = UserPreference(
+            key: "showAnimations",
+            value: .boolean(false),
+            type: .boolean,
+            isUserModified: true
+        )
+        
+        let expectation = XCTestExpectation(description: "Preference set")
+        
+        configurationManager.setUserPreference(preference) { result in
+            switch result {
+            case .success:
+                // Verify preference was stored
+                self.configurationManager.getUserPreference(key: "showAnimations") { prefResult in
+                    if case .success(let storedPref) = prefResult {
+                        XCTAssertEqual(storedPref.value, .boolean(false))
+                        XCTAssertTrue(storedPref.isUserModified)
+                        expectation.fulfill()
+                    } else {
+                        XCTFail("Should retrieve stored preference")
+                    }
+                }
+            case .failure(let error):
+                XCTFail("Setting preference should succeed: \(error)")
+            }
+        }
+        
+        wait(for: [expectation], timeout: 1.0)
+    }
+    
+    /// Test preference conflict resolution
+    func testUserPreferences_ConflictResolution_ShouldFavorUserChoice() {
+        // Set system default
+        let systemDefault = UserPreference(
+            key: "menuSize",
+            value: .string("medium"),
+            type: .string,
+            isUserModified: false
+        )
+        
+        // User override
+        let userOverride = UserPreference(
+            key: "menuSize", 
+            value: .string("large"),
+            type: .string,
+            isUserModified: true
+        )
+        
+        let expectation = XCTestExpectation(description: "Conflict resolved")
+        
+        configurationManager.setUserPreference(systemDefault) { _ in
+            self.configurationManager.setUserPreference(userOverride) { _ in
+                self.configurationManager.getUserPreference(key: "menuSize") { result in
+                    if case .success(let preference) = result {
+                        // User choice should win
+                        XCTAssertEqual(preference.value, .string("large"))
+                        XCTAssertTrue(preference.isUserModified)
+                        expectation.fulfill()
+                    } else {
+                        XCTFail("Should resolve conflict in favor of user")
+                    }
+                }
+            }
+        }
+        
+        wait(for: [expectation], timeout: 2.0)
+    }
+    
+    // MARK: - Integration Tests
+    
+    /// Test end-to-end configuration flow
+    func testConfigurationFlow_EndToEnd_ShouldWorkSeamlessly() {
+        let expectation = XCTestExpectation(description: "End-to-end flow completed")
+        
+        // 1. Load default configuration
+        configurationManager.loadConfiguration { loadResult in
+            guard case .success(var config) = loadResult else {
+                XCTFail("Should load default configuration")
+                return
+            }
+            
+            // 2. Modify configuration
+            config.hotkey.mainHotkey = "Cmd+Shift+G"
+            config.menu.theme = .dark
+            
+            // 3. Validate modified configuration
+            let validationResult = self.mockValidator.validateConfiguration(config)
+            XCTAssertTrue(validationResult.isValid)
+            
+            // 4. Save modified configuration
+            self.configurationManager.saveConfiguration(config) { saveResult in
+                guard case .success = saveResult else {
+                    XCTFail("Should save modified configuration")
+                    return
+                }
+                
+                // 5. Reload and verify changes persisted
+                self.configurationManager.loadConfiguration { reloadResult in
+                    if case .success(let reloadedConfig) = reloadResult {
+                        XCTAssertEqual(reloadedConfig.hotkey.mainHotkey, "Cmd+Shift+G")
+                        XCTAssertEqual(reloadedConfig.menu.theme, .dark)
+                        expectation.fulfill()
+                    } else {
+                        XCTFail("Should reload saved configuration")
+                    }
+                }
+            }
+        }
+        
+        wait(for: [expectation], timeout: 3.0)
+    }
+    
+    /// Test configuration validation integration
+    func testConfigurationValidation_Integration_ShouldEnforceRules() {
+        var config = AppConfiguration.defaultConfiguration()
+        
+        // Create invalid configuration
+        config.hotkey.mainHotkey = "InvalidHotkey"
+        config.menu.itemOrder = [] // Empty order
+        
+        let expectation = XCTestExpectation(description: "Validation enforced")
+        
+        configurationManager.saveConfiguration(config) { result in
+            switch result {
+            case .success:
+                XCTFail("Should fail validation")
+            case .failure(let error):
+                XCTAssertEqual(error as? ConfigurationError, .validationFailed)
+                expectation.fulfill()
+            }
+        }
+        
+        wait(for: [expectation], timeout: 1.0)
+    }
+    
+    // MARK: - Performance Tests
+    
+    /// Test configuration loading performance
+    func testConfigurationPerformance_LoadTime_ShouldBeFast() {
+        let expectation = XCTestExpectation(description: "Fast configuration loading")
+        
+        let startTime = Date()
+        
+        configurationManager.loadConfiguration { result in
+            let loadTime = Date().timeIntervalSince(startTime)
+            
+            // Should load within 100ms
+            XCTAssertLessThan(loadTime, 0.1, "Configuration loading should be fast")
+            
+            if case .success = result {
+                expectation.fulfill()
+            } else {
+                XCTFail("Configuration should load successfully")
+            }
+        }
+        
+        wait(for: [expectation], timeout: 1.0)
+    }
+    
+    /// Test configuration saving performance
+    func testConfigurationPerformance_SaveTime_ShouldBeFast() {
+        let config = AppConfiguration.defaultConfiguration()
+        let expectation = XCTestExpectation(description: "Fast configuration saving")
+        
+        let startTime = Date()
+        
+        configurationManager.saveConfiguration(config) { result in
+            let saveTime = Date().timeIntervalSince(startTime)
+            
+            // Should save within 50ms
+            XCTAssertLessThan(saveTime, 0.05, "Configuration saving should be fast")
+            
+            if case .success = result {
+                expectation.fulfill()
+            } else {
+                XCTFail("Configuration should save successfully")
+            }
+        }
+        
+        wait(for: [expectation], timeout: 1.0)
+    }
+    
+    // MARK: - Helper Methods
+    
+    private func createOldVersionConfiguration() -> AppConfiguration {
+        let hotkeyConfig = HotkeyConfiguration(
+            mainHotkey: "Cmd+Shift+Space",
+            alternativeHotkeys: [],
+            isEnabled: true
+        )
+        
+        let menuConfig = MenuConfiguration(
+            size: .small,
+            theme: .light,
+            itemOrder: [], // Empty in old version
+            visibleItems: Set(),
+            animationEnabled: true
+        )
+        
+        return AppConfiguration(
+            hotkey: hotkeyConfig,
+            menu: menuConfig,
+            version: "0.9.0", // Old version
+            lastModified: Date()
+        )
+    }
+    
+    private func createConflictingConfiguration() -> AppConfiguration {
+        let hotkeyConfig = HotkeyConfiguration(
+            mainHotkey: "Cmd+Option+Space", // User's custom hotkey
+            alternativeHotkeys: ["Cmd+Shift+A"],
+            isEnabled: true
+        )
+        
+        let menuConfig = MenuConfiguration(
+            size: .large, // User's preference
+            theme: .dark, // User's preference
+            itemOrder: ["Task Management", "AI Chat"], // User's custom order
+            visibleItems: Set(["Task Management"]),
+            animationEnabled: false // User disabled animations
+        )
+        
+        return AppConfiguration(
+            hotkey: hotkeyConfig,
+            menu: menuConfig,
+            version: "0.8.0", // Old version with user customizations
+            lastModified: Date()
+        )
+    }
+}
+
+// MARK: - Test Data Types
+
+/// Configuration model structures for testing
+struct AppConfiguration {
+    let hotkey: HotkeyConfiguration
+    let menu: MenuConfiguration
+    let version: String
+    let lastModified: Date
+    
+    static func defaultConfiguration() -> AppConfiguration {
+        return AppConfiguration(
+            hotkey: HotkeyConfiguration(
+                mainHotkey: "Cmd+Shift+Space",
+                alternativeHotkeys: ["Cmd+Option+Space"],
+                isEnabled: true
+            ),
+            menu: MenuConfiguration(
+                size: .medium,
+                theme: .auto,
+                itemOrder: ["AI Chat", "Task Management", "Text Summarization"],
+                visibleItems: Set(["AI Chat", "Task Management", "Text Summarization"]),
+                animationEnabled: true
+            ),
+            version: "1.0.0",
+            lastModified: Date()
+        )
+    }
+}
+
+// REMOVE struct HotkeyConfiguration and update usages to use production type
+
+struct MenuConfiguration {
+    let size: MenuSize
+    let theme: MenuTheme
+    let itemOrder: [String]
+    let visibleItems: Set<String>
+    let animationEnabled: Bool
+}
+
+enum MenuSize {
+    case small, medium, large
+}
+
+enum MenuTheme {
+    case light, dark, auto
+}
+
+struct UserPreference {
+    let key: String
+    let value: PreferenceValue
+    let type: PreferenceType
+    let isUserModified: Bool
+}
+
+enum PreferenceValue: Equatable {
+    case string(String)
+    case boolean(Bool)
+    case integer(Int)
+    case double(Double)
+}
+
+enum PreferenceType {
+    case string, boolean, integer, double
+}
+
+struct ValidationResult {
+    let isValid: Bool
+    let errors: [String]
+}
+
+enum ConfigurationError: Error, Equatable {
+    case corruptedData
+    case validationFailed
+    case storageError
+    case migrationFailed
+}
+
+// MARK: - Mock Classes (will be moved to separate file)
+
+class MockConfigurationStorage {
+    var saveWasCalled = false
+    var loadWasCalled = false
+    var shouldReturnError = false
+    var errorToReturn: Error?
+    var lastSavedConfiguration: AppConfiguration?
+    var configurationToReturn: AppConfiguration?
+    
+    func save(_ configuration: AppConfiguration, completion: @escaping (Result<Void, Error>) -> Void) {
+        saveWasCalled = true
+        lastSavedConfiguration = configuration
+        
+        if shouldReturnError, let error = errorToReturn {
+            completion(.failure(error))
+        } else {
+            completion(.success(()))
+        }
+    }
+    
+    func load(completion: @escaping (Result<AppConfiguration, Error>) -> Void) {
+        loadWasCalled = true
+        
+        if shouldReturnError, let error = errorToReturn {
+            completion(.failure(error))
+        } else if let config = configurationToReturn {
+            completion(.success(config))
+        } else {
+            completion(.success(AppConfiguration.defaultConfiguration()))
+        }
+    }
+}
+
+class MockConfigurationValidator {
+    func validateConfiguration(_ configuration: AppConfiguration) -> ValidationResult {
+        var errors: [String] = []
+        
+        if configuration.hotkey.mainHotkey.isEmpty {
+            errors.append("Main hotkey cannot be empty")
+        }
+        
+        if configuration.hotkey.mainHotkey == "InvalidHotkey" {
+            errors.append("Invalid hotkey format")
+        }
+        
+        if configuration.menu.itemOrder.isEmpty {
+            errors.append("Menu item order cannot be empty")
+        }
+        
+        return ValidationResult(isValid: errors.isEmpty, errors: errors)
+    }
+    
+    func validateHotkeyConfiguration(_ hotkey: HotkeyConfiguration) -> ValidationResult {
+        var errors: [String] = []
+        
+        if hotkey.mainHotkey.isEmpty {
+            errors.append("Main hotkey cannot be empty")
+        }
+        
+        return ValidationResult(isValid: errors.isEmpty, errors: errors)
+    }
+}

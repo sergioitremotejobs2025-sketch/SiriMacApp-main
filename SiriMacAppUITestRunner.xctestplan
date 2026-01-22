@@ -1,0 +1,35 @@
+{
+  "configurations" : [
+    {
+      "id" : "791041E3-BAEB-4020-A328-24CE46CEF1CE",
+      "name" : "Test Scheme Action",
+      "options" : {
+
+      }
+    }
+  ],
+  "defaultOptions" : {
+    "targetForVariableExpansion" : {
+      "containerPath" : "container:SiriMacAppUITestRunner.xcodeproj",
+      "identifier" : "A1234567890123456789012M",
+      "name" : "SiriMacAppUITestRunner"
+    }
+  },
+  "testTargets" : [
+    {
+      "target" : {
+        "containerPath" : "container:SiriMacAppUITestRunner.xcodeproj",
+        "identifier" : "A1234567890123456789013B",
+        "name" : "SiriMacAppUITestRunnerUITests"
+      }
+    },
+    {
+      "target" : {
+        "containerPath" : "container:SiriMacAppUITestRunner.xcodeproj",
+        "identifier" : "A1234567890123456789012M",
+        "name" : "SiriMacAppUITestRunner"
+      }
+    }
+  ],
+  "version" : 1
+}

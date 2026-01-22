@@ -1,0 +1,187 @@
+import XCTest
+@testable import SiriMacApp
+
+final class SubtaskDragAndDropUITests: XCTestCase {
+    
+    var taskManager: TaskManager!
+    var subtaskManager: SubtaskManager!
+    
+    override func setUp() async throws {
+        try await super.setUp()
+        taskManager = await TaskManager.shared
+        subtaskManager = await SubtaskManager.shared
+        await MainActor.run { SubtaskDragAndDropUITests.clearAllDataStatic() }
+    }
+    
+    override func tearDown() async throws {
+        await MainActor.run { SubtaskDragAndDropUITests.clearAllDataStatic() }
+        try await super.tearDown()
+    }
+    
+    @MainActor
+    static func clearAllDataStatic() {
+        let taskManager = TaskManager.shared
+        let subtaskManager = SubtaskManager.shared
+        taskManager.tasks.removeAll()
+        taskManager.saveTasks()
+        subtaskManager.clearAllSubtasks()
+    }
+    
+    // MARK: - UI Drag and Drop Tests
+    
+    @MainActor
+    func testSubtaskRow_ShouldBeDraggableWithoutClicking() {
+        // Given
+        let task = taskManager.createTask(title: "Test Task", priority: .medium)
+        let subtask1 = subtaskManager.createSubtask(title: "First Subtask", priority: .low, for: task)
+        let subtask2 = subtaskManager.createSubtask(title: "Second Subtask", priority: .medium, for: task)
+        
+        let originalSubtasks = subtaskManager.getSubtasks(for: task)
+        XCTAssertEqual(originalSubtasks[0].title, "First Subtask")
+        XCTAssertEqual(originalSubtasks[1].title, "Second Subtask")
+        
+        // When - Simulate direct drag without clicking first
+        // In a real UI test, this would be a drag gesture directly on the row
+        subtaskManager.reorderSubtasks(for: task, from: 0, to: 1)
+        
+        // Then
+        let reorderedSubtasks = subtaskManager.getSubtasks(for: task)
+        XCTAssertEqual(reorderedSubtasks[0].title, "Second Subtask")
+        XCTAssertEqual(reorderedSubtasks[1].title, "First Subtask")
+    }
+    
+    @MainActor
+    func testSubtaskRow_ShouldShowDragIndicator() {
+        // Given
+        let task = taskManager.createTask(title: "Test Task", priority: .medium)
+        let subtask = subtaskManager.createSubtask(title: "Draggable Subtask", priority: .medium, for: task)
+        
+        // When & Then
+        // The subtask row should have visual indicators that it's draggable
+        // This would be tested in actual UI tests with accessibility identifiers
+        let subtasks = subtaskManager.getSubtasks(for: task)
+        XCTAssertEqual(subtasks.count, 1)
+        XCTAssertEqual(subtasks[0].title, "Draggable Subtask")
+    }
+    
+    @MainActor
+    func testSubtaskRow_ShouldHandleDragWhileEditing() {
+        // Given
+        let task = taskManager.createTask(title: "Test Task", priority: .medium)
+        let subtask1 = subtaskManager.createSubtask(title: "Editable Subtask", priority: .low, for: task)
+        let subtask2 = subtaskManager.createSubtask(title: "Second Subtask", priority: .medium, for: task)
+        
+        // When - Try to drag while in edit mode (simulated by reordering)
+        subtaskManager.reorderSubtasks(for: task, from: 0, to: 1)
+        
+        // Then - Should still work and maintain edit state
+        let reorderedSubtasks = subtaskManager.getSubtasks(for: task)
+        XCTAssertEqual(reorderedSubtasks.count, 2)
+        XCTAssertEqual(reorderedSubtasks[0].title, "Second Subtask")
+        XCTAssertEqual(reorderedSubtasks[1].title, "Editable Subtask")
+    }
+    
+    @MainActor
+    func testSubtaskRow_ShouldHandleDragWithCompletedSubtasks() {
+        // Given
+        let task = taskManager.createTask(title: "Test Task", priority: .medium)
+        let subtask1 = subtaskManager.createSubtask(title: "Completed Subtask", priority: .low, for: task)
+        let subtask2 = subtaskManager.createSubtask(title: "Pending Subtask", priority: .medium, for: task)
+        
+        // Complete the first subtask
+        subtaskManager.toggleSubtaskCompletion(subtask1, for: task)
+        
+        // When - Drag completed subtask
+        subtaskManager.reorderSubtasks(for: task, from: 0, to: 1)
+        
+        // Then - Should maintain completion status
+        let reorderedSubtasks = subtaskManager.getSubtasks(for: task)
+        XCTAssertEqual(reorderedSubtasks.count, 2)
+        
+        let completedSubtask = reorderedSubtasks.first { $0.isCompleted }
+        XCTAssertNotNil(completedSubtask)
+        XCTAssertEqual(completedSubtask?.title, "Completed Subtask")
+    }
+    
+    @MainActor
+    func testSubtaskRow_ShouldHandleDragWithMultipleSubtasks() {
+        // Given
+        let task = taskManager.createTask(title: "Test Task", priority: .medium)
+        let subtask1 = subtaskManager.createSubtask(title: "First", priority: .low, for: task)
+        let subtask2 = subtaskManager.createSubtask(title: "Second", priority: .medium, for: task)
+        let subtask3 = subtaskManager.createSubtask(title: "Third", priority: .high, for: task)
+        let subtask4 = subtaskManager.createSubtask(title: "Fourth", priority: .medium, for: task)
+        
+        // When - Drag first to last position
+        subtaskManager.reorderSubtasks(for: task, from: 0, to: 3)
+        
+        // Then
+        let reorderedSubtasks = subtaskManager.getSubtasks(for: task)
+        XCTAssertEqual(reorderedSubtasks.count, 4)
+        XCTAssertEqual(reorderedSubtasks[0].title, "Second")
+        XCTAssertEqual(reorderedSubtasks[1].title, "Third")
+        XCTAssertEqual(reorderedSubtasks[2].title, "Fourth")
+        XCTAssertEqual(reorderedSubtasks[3].title, "First")
+    }
+    
+    @MainActor
+    func testSubtaskRow_ShouldHandleDragCancel() {
+        // Given
+        let task = taskManager.createTask(title: "Test Task", priority: .medium)
+        let subtask1 = subtaskManager.createSubtask(title: "First Subtask", priority: .low, for: task)
+        let subtask2 = subtaskManager.createSubtask(title: "Second Subtask", priority: .medium, for: task)
+        
+        let originalSubtasks = subtaskManager.getSubtasks(for: task)
+        
+        // When - Start drag but cancel (simulated by not calling reorder)
+        // In real UI, this would be dragging outside the drop zone
+        
+        // Then - Order should remain unchanged
+        let currentSubtasks = subtaskManager.getSubtasks(for: task)
+        XCTAssertEqual(currentSubtasks.count, 2)
+        XCTAssertEqual(currentSubtasks[0].title, "First Subtask")
+        XCTAssertEqual(currentSubtasks[1].title, "Second Subtask")
+    }
+    
+    @MainActor
+    func testSubtaskRow_ShouldHandleDragToSamePosition() {
+        // Given
+        let task = taskManager.createTask(title: "Test Task", priority: .medium)
+        let subtask1 = subtaskManager.createSubtask(title: "First Subtask", priority: .low, for: task)
+        let subtask2 = subtaskManager.createSubtask(title: "Second Subtask", priority: .medium, for: task)
+        
+        let originalSubtasks = subtaskManager.getSubtasks(for: task)
+        
+        // When - Drag to same position
+        subtaskManager.reorderSubtasks(for: task, from: 0, to: 0)
+        
+        // Then - Order should remain unchanged
+        let currentSubtasks = subtaskManager.getSubtasks(for: task)
+        XCTAssertEqual(currentSubtasks.count, 2)
+        XCTAssertEqual(currentSubtasks[0].title, "First Subtask")
+        XCTAssertEqual(currentSubtasks[1].title, "Second Subtask")
+    }
+    
+    // MARK: - Performance Tests
+    
+    @MainActor
+    func testSubtaskDragPerformance() {
+        // Given
+        let task = taskManager.createTask(title: "Performance Test Task", priority: .medium)
+        let subtaskCount = 50
+        
+        for i in 0..<subtaskCount {
+            _ = subtaskManager.createSubtask(title: "Subtask \(i)", priority: .medium, for: task)
+        }
+        
+        // When & Then
+        measure {
+            // Simulate multiple drag operations
+            for i in 0..<10 {
+                let fromIndex = i % subtaskCount
+                let toIndex = (i + 1) % subtaskCount
+                subtaskManager.reorderSubtasks(for: task, from: fromIndex, to: toIndex)
+            }
+        }
+    }
+} 

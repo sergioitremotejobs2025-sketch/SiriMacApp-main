@@ -1,0 +1,368 @@
+import XCTest
+@testable import SiriMacApp
+
+@MainActor
+final class TDDTeamGuidelinesTests: XCTestCase {
+    
+    var guidelinesEngine: TDDTeamGuidelinesEngine!
+    var teamStructure: MockTeamStructure!
+    var complianceTracker: MockComplianceTracker!
+    
+    override func setUp() {
+        super.setUp()
+        teamStructure = MockTeamStructure()
+        complianceTracker = MockComplianceTracker()
+        guidelinesEngine = TDDTeamGuidelinesEngine(teamStructure: teamStructure, complianceTracker: complianceTracker)
+    }
+    
+    override func tearDown() {
+        guidelinesEngine = nil
+        teamStructure = nil
+        complianceTracker = nil
+        super.tearDown()
+    }
+    
+    // MARK: - Guidelines Structure Tests
+    
+    func testTeamGuidelinesCompletenessValidation() throws {
+        let guidelines = try guidelinesEngine.generateComprehensiveGuidelines()
+        
+        XCTAssertNotNil(guidelines, "Guidelines should be generated")
+        XCTAssertGreaterThanOrEqual(guidelines.sections.count, 8, "Should have comprehensive sections")
+        
+        let requiredSections = ["TDD Fundamentals", "Role Responsibilities", "Process Integration", "Quality Standards", "Anti-Pattern Prevention", "Metrics & Compliance", "Training Pathways", "Continuous Improvement"]
+        for section in requiredSections {
+            XCTAssertTrue(guidelines.containsSection(section), "Should include section: \(section)")
+        }
+        
+        XCTAssertGreaterThan(guidelines.totalGuidelines, 50, "Should have comprehensive guideline coverage")
+        XCTAssertNotNil(guidelines.versionInfo, "Should have version information")
+        XCTAssertNotNil(guidelines.lastUpdated, "Should have last updated timestamp")
+    }
+    
+    func testGuidelinesHierarchyAndOrganization() throws {
+        let guidelines = try guidelinesEngine.generateComprehensiveGuidelines()
+        
+        XCTAssertNotNil(guidelines.navigationStructure, "Should have navigation structure")
+        XCTAssertGreaterThan(guidelines.navigationStructure!.depth, 2, "Should have multi-level hierarchy")
+        XCTAssertTrue(guidelines.hasSearchCapability, "Should support search functionality")
+        XCTAssertTrue(guidelines.hasCrossReferences, "Should have cross-references between sections")
+        
+        for section in guidelines.sections {
+            XCTAssertNotNil(section.title, "Each section should have title")
+            XCTAssertNotNil(section.description, "Each section should have description")
+            XCTAssertGreaterThan(section.subsections.count, 0, "Each section should have subsections")
+        }
+    }
+    
+    func testGuidelinesVersionControlAndMaintenance() throws {
+        let guidelines = try guidelinesEngine.generateComprehensiveGuidelines()
+        let updatedGuidelines = try guidelinesEngine.updateGuidelines(guidelines, with: MockGuidelinesUpdate())
+        
+        XCTAssertNotEqual(guidelines.version, updatedGuidelines.version, "Version should increment on updates")
+        XCTAssertNotNil(updatedGuidelines.changeLog, "Should maintain change log")
+        XCTAssertGreaterThan(updatedGuidelines.changeLog!.count, 0, "Should record changes")
+        XCTAssertTrue(guidelinesEngine.canRollbackToVersion(guidelines.version), "Should support version rollback")
+    }
+    
+    func testGuidelinesAccessibilityAndUsability() throws {
+        let guidelines = try guidelinesEngine.generateComprehensiveGuidelines()
+        let accessibilityReport = try guidelinesEngine.validateAccessibility(guidelines)
+        
+        XCTAssertTrue(accessibilityReport.isAccessible, "Guidelines should be accessible to all team members")
+        XCTAssertTrue(accessibilityReport.supportsScreenReader, "Should support screen readers")
+        XCTAssertTrue(accessibilityReport.hasKeyboardNavigation, "Should support keyboard navigation")
+        XCTAssertLessThan(accessibilityReport.averageReadingLevel, 12, "Should have appropriate reading level")
+        XCTAssertTrue(guidelines.supportsMultipleFormats, "Should support multiple output formats")
+    }
+    
+    // MARK: - Role-Based Guidelines Tests
+    
+    func testDeveloperSpecificGuidelines() throws {
+        let juniorGuidelines = try guidelinesEngine.generateRoleBasedGuidelines(for: .juniorDeveloper)
+        let seniorGuidelines = try guidelinesEngine.generateRoleBasedGuidelines(for: .seniorDeveloper)
+        
+        XCTAssertNotNil(juniorGuidelines, "Should generate junior developer guidelines")
+        XCTAssertNotNil(seniorGuidelines, "Should generate senior developer guidelines")
+        
+        XCTAssertTrue(juniorGuidelines.includesBasicTDDConcepts, "Junior guidelines should include TDD basics")
+        XCTAssertTrue(seniorGuidelines.includesAdvancedTechniques, "Senior guidelines should include advanced techniques")
+        XCTAssertTrue(seniorGuidelines.includesMentoringResponsibilities, "Senior guidelines should include mentoring")
+        
+        XCTAssertGreaterThan(seniorGuidelines.responsibilities.count, juniorGuidelines.responsibilities.count, "Senior should have more responsibilities")
+    }
+    
+    func testTeamLeadAndMentorGuidelines() throws {
+        let teamLeadGuidelines = try guidelinesEngine.generateRoleBasedGuidelines(for: .teamLead)
+        let mentorGuidelines = try guidelinesEngine.generateRoleBasedGuidelines(for: .mentor)
+        
+        XCTAssertNotNil(teamLeadGuidelines, "Should generate team lead guidelines")
+        XCTAssertNotNil(mentorGuidelines, "Should generate mentor guidelines")
+        
+        XCTAssertTrue(teamLeadGuidelines.includesTeamManagement, "Should include team management")
+        XCTAssertTrue(teamLeadGuidelines.includesQualityOversight, "Should include quality oversight")
+        XCTAssertTrue(mentorGuidelines.includesTrainingDelivery, "Should include training delivery")
+        XCTAssertTrue(mentorGuidelines.includesProgressTracking, "Should include progress tracking")
+    }
+    
+    func testCodeReviewerGuidelines() throws {
+        let reviewerGuidelines = try guidelinesEngine.generateRoleBasedGuidelines(for: .codeReviewer)
+        
+        XCTAssertNotNil(reviewerGuidelines, "Should generate code reviewer guidelines")
+        XCTAssertTrue(reviewerGuidelines.includesTDDSpecificCriteria, "Should include TDD-specific review criteria")
+        XCTAssertTrue(reviewerGuidelines.includesAntiPatternDetection, "Should include anti-pattern detection")
+        XCTAssertNotNil(reviewerGuidelines.reviewChecklist, "Should provide review checklist")
+        XCTAssertGreaterThan(reviewerGuidelines.reviewChecklist!.items.count, 10, "Should have comprehensive checklist")
+    }
+    
+    func testNewTeamMemberOnboardingGuidelines() throws {
+        let onboardingGuidelines = try guidelinesEngine.generateOnboardingGuidelines()
+        
+        XCTAssertNotNil(onboardingGuidelines, "Should generate onboarding guidelines")
+        XCTAssertNotNil(onboardingGuidelines.learningPath, "Should have structured learning path")
+        XCTAssertGreaterThan(onboardingGuidelines.milestones.count, 5, "Should have multiple milestones")
+        XCTAssertNotNil(onboardingGuidelines.assessments, "Should include skill assessments")
+        XCTAssertGreaterThan(onboardingGuidelines.estimatedDuration, 0, "Should have realistic duration estimate")
+    }
+    
+    // MARK: - Process Integration Tests
+    
+    func testTDDWorkflowIntegrationWithDevelopmentProcess() throws {
+        let workflowIntegration = try guidelinesEngine.generateWorkflowIntegration()
+        
+        XCTAssertNotNil(workflowIntegration, "Should generate workflow integration")
+        XCTAssertTrue(workflowIntegration.includesSprintPlanning, "Should include sprint planning guidance")
+        XCTAssertTrue(workflowIntegration.includesCIIntegration, "Should include CI integration")
+        XCTAssertTrue(workflowIntegration.includesCodeReviewProcess, "Should include code review process")
+        XCTAssertNotNil(workflowIntegration.toolIntegration, "Should specify tool integration")
+    }
+    
+    func testGuidelinesComplianceTrackingMechanisms() throws {
+        let complianceSystem = try guidelinesEngine.generateComplianceSystem()
+        
+        XCTAssertNotNil(complianceSystem, "Should generate compliance system")
+        XCTAssertTrue(complianceSystem.hasAutomatedChecking, "Should have automated checking")
+        XCTAssertTrue(complianceSystem.hasProgressTracking, "Should have progress tracking")
+        XCTAssertNotNil(complianceSystem.reportingMechanism, "Should have reporting mechanism")
+        XCTAssertGreaterThan(complianceSystem.complianceMetrics.count, 5, "Should track multiple metrics")
+    }
+    
+    func testGuidelinesEnforcementAndAccountabilitySystem() throws {
+        let enforcementSystem = try guidelinesEngine.generateEnforcementSystem()
+        
+        XCTAssertNotNil(enforcementSystem, "Should generate enforcement system")
+        XCTAssertNotNil(enforcementSystem.escalationProcedure, "Should have escalation procedure")
+        XCTAssertTrue(enforcementSystem.hasProgressiveConsequences, "Should have progressive consequences")
+        XCTAssertTrue(enforcementSystem.hasRecognitionSystem, "Should have recognition for compliance")
+        XCTAssertNotNil(enforcementSystem.appealsProcess, "Should have appeals process")
+    }
+    
+    // MARK: - Quality Standards Tests
+    
+    func testCodeQualityStandardsDefinition() throws {
+        let qualityStandards = try guidelinesEngine.generateQualityStandards()
+        
+        XCTAssertNotNil(qualityStandards, "Should generate quality standards")
+        XCTAssertNotNil(qualityStandards.codeQualityMetrics, "Should define code quality metrics")
+        XCTAssertNotNil(qualityStandards.testQualityMetrics, "Should define test quality metrics")
+        XCTAssertGreaterThan(qualityStandards.thresholds.count, 8, "Should have multiple quality thresholds")
+        XCTAssertTrue(qualityStandards.includesPerformanceStandards, "Should include performance standards")
+    }
+    
+    func testTestQualityMetricsAndThresholds() throws {
+        let testQualityMetrics = try guidelinesEngine.generateTestQualityMetrics()
+        
+        XCTAssertNotNil(testQualityMetrics, "Should generate test quality metrics")
+        XCTAssertGreaterThan(testQualityMetrics.coverageThreshold, 0.8, "Should have high coverage threshold")
+        XCTAssertLessThan(testQualityMetrics.maxTestMethodLength, 50, "Should limit test method length")
+        XCTAssertGreaterThan(testQualityMetrics.assertionGuidelines.count, 3, "Should have assertion guidelines")
+        XCTAssertTrue(testQualityMetrics.requiresRedGreenRefactor, "Should require Red-Green-Refactor")
+    }
+    
+    func testAntiPatternPreventionIntegration() throws {
+        let antiPatternIntegration = try guidelinesEngine.generateAntiPatternIntegration()
+        
+        XCTAssertNotNil(antiPatternIntegration, "Should generate anti-pattern integration")
+        XCTAssertTrue(antiPatternIntegration.includesPreventionGuidelines, "Should include prevention guidelines")
+        XCTAssertTrue(antiPatternIntegration.includesDetectionRules, "Should include detection rules")
+        XCTAssertTrue(antiPatternIntegration.includesRemediationSteps, "Should include remediation steps")
+        XCTAssertNotNil(antiPatternIntegration.educationalContent, "Should link to educational content")
+    }
+    
+    // MARK: - Training and Support Tests
+    
+    func testGuidelinesTrainingProgramIntegration() throws {
+        let trainingIntegration = try guidelinesEngine.generateTrainingIntegration()
+        
+        XCTAssertNotNil(trainingIntegration, "Should generate training integration")
+        XCTAssertTrue(trainingIntegration.alignsWithTrainingMaterials, "Should align with training materials")
+        XCTAssertTrue(trainingIntegration.includesProgressiveSkillBuilding, "Should include skill building")
+        XCTAssertNotNil(trainingIntegration.competencyMapping, "Should map to competencies")
+        XCTAssertGreaterThan(trainingIntegration.learningPaths.count, 3, "Should have multiple learning paths")
+    }
+    
+    func testMentoringGuidelinesAlignment() throws {
+        let mentoringAlignment = try guidelinesEngine.generateMentoringAlignment()
+        
+        XCTAssertNotNil(mentoringAlignment, "Should generate mentoring alignment")
+        XCTAssertTrue(mentoringAlignment.consistentWithMentoringProgram, "Should be consistent with mentoring")
+        XCTAssertTrue(mentoringAlignment.includesMentorResponsibilities, "Should include mentor responsibilities")
+        XCTAssertTrue(mentoringAlignment.includesMenteeExpectations, "Should include mentee expectations")
+        XCTAssertNotNil(mentoringAlignment.progressTracking, "Should track mentoring progress")
+    }
+    
+    func testContinuousLearningPathwaysDefinition() throws {
+        let learningPathways = try guidelinesEngine.generateLearningPathways()
+        
+        XCTAssertNotNil(learningPathways, "Should generate learning pathways")
+        XCTAssertGreaterThan(learningPathways.pathways.count, 4, "Should have multiple pathways")
+        XCTAssertTrue(learningPathways.includesSkillAssessments, "Should include skill assessments")
+        XCTAssertTrue(learningPathways.includesPersonalizedRecommendations, "Should include personalized recommendations")
+        XCTAssertNotNil(learningPathways.certificationLevels, "Should define certification levels")
+    }
+    
+    // MARK: - Metrics and Assessment Tests
+    
+    func testGuidelinesEffectivenessMeasurement() throws {
+        let effectivenessMeasurement = try guidelinesEngine.generateEffectivenessMeasurement()
+        
+        XCTAssertNotNil(effectivenessMeasurement, "Should generate effectiveness measurement")
+        XCTAssertGreaterThan(effectivenessMeasurement.metrics.count, 8, "Should track multiple effectiveness metrics")
+        XCTAssertTrue(effectivenessMeasurement.includesTeamSatisfaction, "Should include team satisfaction")
+        XCTAssertTrue(effectivenessMeasurement.includesAdoptionRates, "Should include adoption rates")
+        XCTAssertNotNil(effectivenessMeasurement.benchmarkComparison, "Should compare to benchmarks")
+    }
+    
+    func testTeamComplianceAndImprovementTracking() throws {
+        let complianceTracking = try guidelinesEngine.generateComplianceTracking()
+        
+        XCTAssertNotNil(complianceTracking, "Should generate compliance tracking")
+        XCTAssertTrue(complianceTracking.tracksIndividualProgress, "Should track individual progress")
+        XCTAssertTrue(complianceTracking.tracksTeamProgress, "Should track team progress")
+        XCTAssertNotNil(complianceTracking.improvementRecommendations, "Should provide improvement recommendations")
+        XCTAssertTrue(complianceTracking.supportsRealTimeMonitoring, "Should support real-time monitoring")
+    }
+    
+    // MARK: - Customization and Scaling Tests
+    
+    func testGuidelinesCustomizationForDifferentTeamContexts() throws {
+        let webTeamGuidelines = try guidelinesEngine.generateCustomizedGuidelines(for: MockProjectContext(.webDevelopment))
+        let mobileTeamGuidelines = try guidelinesEngine.generateCustomizedGuidelines(for: MockProjectContext(.mobileDevelopment))
+        
+        XCTAssertNotNil(webTeamGuidelines, "Should generate web team guidelines")
+        XCTAssertNotNil(mobileTeamGuidelines, "Should generate mobile team guidelines")
+        
+        XCTAssertNotEqual(webTeamGuidelines.technologySpecificGuidance, mobileTeamGuidelines.technologySpecificGuidance, "Should have different tech-specific guidance")
+        XCTAssertTrue(webTeamGuidelines.includesPlatformSpecificConsiderations, "Should include platform considerations")
+        XCTAssertTrue(mobileTeamGuidelines.includesPlatformSpecificConsiderations, "Should include platform considerations")
+    }
+}
+
+// MARK: - Mock Data Structures
+
+class MockTeamStructure {
+    var roles: [TeamRole] = []
+    var members: [TeamMember] = []
+    var projects: [ProjectContext] = []
+    
+    init() {
+        setupDefaultStructure()
+    }
+    
+    private func setupDefaultStructure() {
+        roles = [
+            TeamRole(name: "Junior Developer", level: .junior),
+            TeamRole(name: "Senior Developer", level: .senior),
+            TeamRole(name: "Team Lead", level: .lead),
+            TeamRole(name: "Mentor", level: .mentor),
+            TeamRole(name: "Code Reviewer", level: .reviewer)
+        ]
+    }
+}
+
+class MockComplianceTracker {
+    var complianceData: [String: ComplianceMetric] = [:]
+    
+    func trackCompliance(for guideline: String, value: Double) {
+        complianceData[guideline] = ComplianceMetric(value: value, timestamp: Date())
+    }
+    
+    func getComplianceReport() -> ComplianceReport {
+        return ComplianceReport(
+            overallCompliance: 0.85,
+            metrics: complianceData,
+            trends: [],
+            recommendations: []
+        )
+    }
+}
+
+struct MockProjectContext {
+    let type: ProjectType
+    let techStack: [String]
+    let teamSize: Int
+    
+    init(_ type: ProjectType) {
+        self.type = type
+        switch type {
+        case .webDevelopment:
+            self.techStack = ["Swift", "JavaScript", "React"]
+            self.teamSize = 8
+        case .mobileDevelopment:
+            self.techStack = ["Swift", "UIKit", "SwiftUI"]
+            self.teamSize = 6
+        case .backendDevelopment:
+            self.techStack = ["Swift", "Vapor", "PostgreSQL"]
+            self.teamSize = 10
+        }
+    }
+}
+
+struct MockGuidelinesUpdate {
+    let description: String = "Updated TDD guidelines for better compliance"
+    let sections: [String] = ["Quality Standards", "Process Integration"]
+    let impact: UpdateImpact = .moderate
+}
+
+// MARK: - Supporting Enums and Structs
+
+enum TeamRoleLevel {
+    case junior, mid, senior, lead, mentor, reviewer
+}
+
+enum ProjectType {
+    case webDevelopment, mobileDevelopment, backendDevelopment
+}
+
+enum UpdateImpact {
+    case minor, moderate, major
+}
+
+struct TeamRole {
+    let name: String
+    let level: TeamRoleLevel
+}
+
+struct TeamMember {
+    let name: String
+    let role: TeamRole
+    let skillLevel: Int
+}
+
+struct ProjectContext {
+    let name: String
+    let type: ProjectType
+    let requirements: [String]
+}
+
+struct ComplianceMetric {
+    let value: Double
+    let timestamp: Date
+}
+
+struct ComplianceReport {
+    let overallCompliance: Double
+    let metrics: [String: ComplianceMetric]
+    let trends: [String]
+    let recommendations: [String]
+}

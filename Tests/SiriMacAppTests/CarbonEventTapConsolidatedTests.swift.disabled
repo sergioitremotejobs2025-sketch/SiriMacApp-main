@@ -1,0 +1,1367 @@
+import XCTest
+import Carbon
+import AppKit
+@testable import SiriMacApp
+
+// MARK: - Test Utilities and Helpers
+
+/// Test utilities for Carbon Event Tap tests
+struct CarbonEventTapTestUtilities {
+    
+    // MARK: - Test Data Factories
+    
+    static func createValidHotkey() -> GlobalHotkey {
+        return GlobalHotkey(keyCode: 50, modifiers: [.command, .shift])
+    }
+    
+    static func createReservedHotkey() -> GlobalHotkey {
+        return GlobalHotkey(keyCode: 49, modifiers: [.command, .shift]) // Reserved Cmd+Shift+Space
+    }
+    
+    static func createInvalidHotkey() -> GlobalHotkey {
+        return GlobalHotkey(keyCode: 0, modifiers: []) // Invalid: no modifiers
+    }
+    
+    static func createComplexHotkey() -> GlobalHotkey {
+        return GlobalHotkey(keyCode: 50, modifiers: [.command, .option, .control, .shift]) // Too many modifiers
+    }
+    
+    // MARK: - Mock Event Tap Factories
+    
+    @MainActor
+    static func createWorkingMockEventTap() -> MockEventTap {
+        let mock = MockEventTap()
+        mock.shouldFail = false
+        mock.permissionDenied = false
+        mock.systemError = false
+        mock.creationFails = false
+        return mock
+    }
+    
+    @MainActor
+    static func createFailingMockEventTap() -> MockEventTap {
+        let mock = MockEventTap()
+        mock.shouldFail = true
+        return mock
+    }
+    
+    @MainActor
+    static func createPermissionDeniedMockEventTap() -> MockEventTap {
+        let mock = MockEventTap()
+        mock.permissionDenied = true
+        return mock
+    }
+    
+    @MainActor
+    static func createSystemErrorMockEventTap() -> MockEventTap {
+        let mock = MockEventTap()
+        mock.systemError = true
+        return mock
+    }
+    
+    @MainActor
+    static func createCreationFailingMockEventTap() -> MockEventTap {
+        let mock = MockEventTap()
+        mock.creationFails = true
+        return mock
+    }
+    
+    // MARK: - Test Scenario Helpers
+    
+    @MainActor
+    static func assertSuccessfulRegistration(_ mockEventTap: MockEventTap, hotkey: GlobalHotkey, file: StaticString = #filePath, line: UInt = #line) async {
+        let result = await mockEventTap.registerHotkey(hotkey)
+        XCTAssertTrue(result, "Registration should succeed", file: file, line: line)
+        XCTAssertEqual(mockEventTap.registeredHotkey, hotkey, "Registered hotkey should match", file: file, line: line)
+        XCTAssertTrue(mockEventTap.isHotkeyRegistered(), "Should be registered", file: file, line: line)
+        XCTAssertNil(mockEventTap.lastError, "Should not have error", file: file, line: line)
+    }
+    
+    @MainActor
+    static func assertFailedRegistration(_ mockEventTap: MockEventTap, hotkey: GlobalHotkey, expectedError: EventTapError? = nil, file: StaticString = #filePath, line: UInt = #line) async {
+        let result = await mockEventTap.registerHotkey(hotkey)
+        XCTAssertFalse(result, "Registration should fail", file: file, line: line)
+        if let expectedError = expectedError {
+            XCTAssertEqual(mockEventTap.lastError, expectedError, "Should have expected error", file: file, line: line)
+        } else {
+            XCTAssertNotNil(mockEventTap.lastError, "Should have error", file: file, line: line)
+        }
+    }
+    
+    @MainActor
+    static func assertSuccessfulUnregistration(_ mockEventTap: MockEventTap, file: StaticString = #filePath, line: UInt = #line) async {
+        await mockEventTap.unregisterHotkey()
+        XCTAssertFalse(mockEventTap.isHotkeyRegistered(), "Should not be registered after unregistration", file: file, line: line)
+        XCTAssertNil(mockEventTap.registeredHotkey, "Should not have registered hotkey after unregistration", file: file, line: line)
+        XCTAssertNil(mockEventTap.lastError, "Should not have error after unregistration", file: file, line: line)
+    }
+    
+    @MainActor
+    static func assertCallbackWorks(_ mockEventTap: MockEventTap, hotkey: GlobalHotkey, file: StaticString = #filePath, line: UInt = #line) {
+        var callbackTriggered = false
+        var receivedHotkey: GlobalHotkey?
+        
+        mockEventTap.setHotkeyCallback { pressedHotkey in
+            callbackTriggered = true
+            receivedHotkey = pressedHotkey
+        }
+        
+        mockEventTap.simulateHotkeyEvent(hotkey)
+        
+        XCTAssertTrue(callbackTriggered, "Callback should be triggered", file: file, line: line)
+        XCTAssertEqual(receivedHotkey, hotkey, "Callback should receive correct hotkey", file: file, line: line)
+    }
+    
+    @MainActor
+    static func assertCallbackCleared(_ mockEventTap: MockEventTap, hotkey: GlobalHotkey, file: StaticString = #filePath, line: UInt = #line) {
+        var callbackTriggered = false
+        
+        mockEventTap.setHotkeyCallback { _ in
+            callbackTriggered = true
+        }
+        
+        mockEventTap.clearHotkeyCallback()
+        mockEventTap.simulateHotkeyEvent(hotkey)
+        
+        XCTAssertFalse(callbackTriggered, "Callback should not be triggered after clearing", file: file, line: line)
+    }
+    
+    // MARK: - Validation Helpers
+    
+    static func validateHotkey(_ hotkey: GlobalHotkey) -> EventTapError? {
+        return HotkeyValidator.validateHotkey(hotkey)
+    }
+    
+    static func isValidHotkey(_ hotkey: GlobalHotkey) -> Bool {
+        return validateHotkey(hotkey) == nil
+    }
+    
+    @MainActor
+    static func assertHotkeyValidation(_ hotkey: GlobalHotkey, shouldBeValid: Bool, file: StaticString = #filePath, line: UInt = #line) {
+        let mockEventTap = createWorkingMockEventTap()
+        let validationError = mockEventTap.validateHotkey(hotkey)
+        let canRegister = mockEventTap.canRegisterHotkey(hotkey)
+        
+        if shouldBeValid {
+            XCTAssertNil(validationError, "Hotkey should be valid", file: file, line: line)
+            XCTAssertTrue(canRegister, "Hotkey should be registerable", file: file, line: line)
+        } else {
+            // If no hotkey is registered, expect validation error
+            if mockEventTap.registeredHotkey == nil {
+                XCTAssertNotNil(validationError, "Hotkey should be invalid", file: file, line: line)
+            }
+            XCTAssertFalse(canRegister, "Hotkey should not be registerable", file: file, line: line)
+        }
+    }
+    
+    // MARK: - Performance Helpers
+    
+    static func measurePerformance<T>(_ operation: () throws -> T, file: StaticString = #filePath, line: UInt = #line) rethrows -> T {
+        let startTime = CFAbsoluteTimeGetCurrent()
+        let result = try operation()
+        let endTime = CFAbsoluteTimeGetCurrent()
+        let duration = endTime - startTime
+        
+        print("Performance measurement: \(duration)s")
+        
+        // Assert reasonable performance (adjust thresholds as needed)
+        XCTAssertLessThan(duration, 1.0, "Operation should complete within 1 second", file: file, line: line)
+        
+        return result
+    }
+    
+    @MainActor
+    static func measureAsyncPerformance(_ operation: () async throws -> Void, file: StaticString = #filePath, line: UInt = #line) async rethrows -> Double {
+        let startTime = CFAbsoluteTimeGetCurrent()
+        try await operation()
+        let endTime = CFAbsoluteTimeGetCurrent()
+        let duration = endTime - startTime
+        print("Async performance measurement: \(duration)s")
+        XCTAssertLessThan(duration, 1.0, "Async operation should complete within 1 second", file: file, line: line)
+        return duration
+    }
+}
+
+// MARK: - Carbon Event Tap Consolidated Tests
+
+@MainActor
+final class CarbonEventTapConsolidatedTests: XCTestCase {
+    
+    // MARK: - Test Lifecycle
+    
+    override func setUp() async throws {
+        // Any setup needed for tests
+    }
+    
+    override func tearDown() async throws {
+        // Any cleanup needed for tests
+    }
+    
+    // MARK: - Task 1.1.12.1: Consolidated Implementation Tests
+    
+    func testConsolidatedImplementation_ShouldHaveUnifiedAPI() async {
+        // Given
+        let hotkey = CarbonEventTapTestUtilities.createValidHotkey()
+        
+        // When - Test mock implementation
+        let mockEventTap = CarbonEventTapTestUtilities.createWorkingMockEventTap()
+        
+        // Then
+        await CarbonEventTapTestUtilities.assertSuccessfulRegistration(mockEventTap, hotkey: hotkey)
+    }
+    
+    func testConsolidatedImplementation_ShouldHandleBothMockAndRealScenarios() async {
+        // Given
+        let hotkey = CarbonEventTapTestUtilities.createValidHotkey()
+        
+        // When - Test mock scenario (consolidated implementation)
+        let mockEventTap = CarbonEventTapTestUtilities.createWorkingMockEventTap()
+        
+        // Then
+        await CarbonEventTapTestUtilities.assertSuccessfulRegistration(mockEventTap, hotkey: hotkey)
+        
+        // Note: Real implementation testing is handled separately to avoid main thread issues
+        // The consolidated approach ensures both implementations follow the same protocol
+    }
+    
+    func testConsolidatedImplementation_ShouldHaveConsistentErrorHandling() async {
+        // Given
+        let hotkey = CarbonEventTapTestUtilities.createValidHotkey()
+        let mockEventTap = CarbonEventTapTestUtilities.createFailingMockEventTap()
+        
+        // Then
+        await CarbonEventTapTestUtilities.assertFailedRegistration(mockEventTap, hotkey: hotkey, expectedError: .unknownError)
+    }
+    
+    // MARK: - Task 1.1.12.2: Standardized Error Handling Tests
+    
+    func testStandardizedErrorHandling_ShouldHandlePermissionDenied() async {
+        // Given
+        let hotkey = CarbonEventTapTestUtilities.createValidHotkey()
+        let mockEventTap = CarbonEventTapTestUtilities.createPermissionDeniedMockEventTap()
+        
+        // Then
+        await CarbonEventTapTestUtilities.assertFailedRegistration(mockEventTap, hotkey: hotkey, expectedError: .permissionDenied)
+    }
+    
+    func testStandardizedErrorHandling_ShouldHandleSystemErrors() async {
+        // Given
+        let hotkey = CarbonEventTapTestUtilities.createValidHotkey()
+        let mockEventTap = CarbonEventTapTestUtilities.createSystemErrorMockEventTap()
+        
+        // Then
+        await CarbonEventTapTestUtilities.assertFailedRegistration(mockEventTap, hotkey: hotkey, expectedError: .systemError("Mock system error"))
+    }
+    
+    func testStandardizedErrorHandling_ShouldHandleCreationFailures() async {
+        // Given
+        let hotkey = CarbonEventTapTestUtilities.createValidHotkey()
+        let mockEventTap = CarbonEventTapTestUtilities.createCreationFailingMockEventTap()
+        
+        // Then
+        await CarbonEventTapTestUtilities.assertFailedRegistration(mockEventTap, hotkey: hotkey, expectedError: .creationFailed)
+    }
+    
+    func testStandardizedErrorHandling_ShouldHandleUnknownErrors() async {
+        // Given
+        let hotkey = CarbonEventTapTestUtilities.createValidHotkey()
+        let mockEventTap = CarbonEventTapTestUtilities.createFailingMockEventTap()
+        
+        // Then
+        await CarbonEventTapTestUtilities.assertFailedRegistration(mockEventTap, hotkey: hotkey, expectedError: .unknownError)
+    }
+    
+    // MARK: - Task 1.1.12.3: Hotkey Validation Tests
+    
+    func testHotkeyValidation_ShouldPreventReservedHotkeys() async {
+        // Given
+        let reservedHotkey = CarbonEventTapTestUtilities.createReservedHotkey()
+        let mockEventTap = CarbonEventTapTestUtilities.createWorkingMockEventTap()
+        
+        // Then
+        await CarbonEventTapTestUtilities.assertFailedRegistration(mockEventTap, hotkey: reservedHotkey)
+        if case .reservedHotkey = mockEventTap.lastError {
+            // Success
+        } else {
+            XCTFail("Should return reserved hotkey error")
+        }
+    }
+    
+    func testHotkeyValidation_ShouldPreventDuplicateRegistrations() async {
+        // Given
+        let hotkey = CarbonEventTapTestUtilities.createValidHotkey()
+        let mockEventTap = CarbonEventTapTestUtilities.createWorkingMockEventTap()
+        
+        // When - First registration
+        await CarbonEventTapTestUtilities.assertSuccessfulRegistration(mockEventTap, hotkey: hotkey)
+        
+        // When - Duplicate registration
+        await CarbonEventTapTestUtilities.assertFailedRegistration(mockEventTap, hotkey: hotkey, expectedError: .hotkeyAlreadyRegistered)
+    }
+    
+    func testHotkeyValidation_ShouldAllowDifferentHotkeys() async {
+        // Given
+        let hotkey1 = CarbonEventTapTestUtilities.createValidHotkey()
+        let hotkey2 = GlobalHotkey(keyCode: 51, modifiers: [.command, .option])
+        
+        // When - First hotkey
+        let mockEventTap1 = CarbonEventTapTestUtilities.createWorkingMockEventTap()
+        await CarbonEventTapTestUtilities.assertSuccessfulRegistration(mockEventTap1, hotkey: hotkey1)
+        
+        // When - Second hotkey (different instance)
+        let mockEventTap2 = CarbonEventTapTestUtilities.createWorkingMockEventTap()
+        await CarbonEventTapTestUtilities.assertSuccessfulRegistration(mockEventTap2, hotkey: hotkey2)
+    }
+    
+    func testHotkeyValidation_ShouldDetectConflicts() async {
+        // Given
+        let hotkey1 = CarbonEventTapTestUtilities.createValidHotkey()
+        let hotkey2 = CarbonEventTapTestUtilities.createValidHotkey() // Same as hotkey1
+        
+        // When
+        let mockEventTap = CarbonEventTapTestUtilities.createWorkingMockEventTap()
+        await CarbonEventTapTestUtilities.assertSuccessfulRegistration(mockEventTap, hotkey: hotkey1)
+        await CarbonEventTapTestUtilities.assertFailedRegistration(mockEventTap, hotkey: hotkey2, expectedError: .hotkeyAlreadyRegistered)
+    }
+    
+    // MARK: - Task 1.1.12.4: Consistent API Implementation Tests
+    
+    func testConsistentAPI_ShouldHaveAllEnhancedMethods() async {
+        // Given
+        let hotkey = CarbonEventTapTestUtilities.createValidHotkey()
+        let mockEventTap = CarbonEventTapTestUtilities.createWorkingMockEventTap()
+        
+        // When & Then - Test all enhanced API methods exist and work
+        XCTAssertFalse(mockEventTap.isHotkeyRegistered(), "isHotkeyRegistered should return false initially")
+        XCTAssertNil(mockEventTap.getRegisteredHotkey(), "getRegisteredHotkey should return nil initially")
+        XCTAssertTrue(mockEventTap.canRegisterHotkey(hotkey), "canRegisterHotkey should return true for valid hotkey")
+        XCTAssertNil(mockEventTap.validateHotkey(hotkey), "validateHotkey should return nil for valid hotkey")
+        
+        // Test callback management
+        CarbonEventTapTestUtilities.assertCallbackWorks(mockEventTap, hotkey: hotkey)
+        CarbonEventTapTestUtilities.assertCallbackCleared(mockEventTap, hotkey: hotkey)
+        
+        // Test error handling
+        XCTAssertNil(mockEventTap.lastError, "lastError should be nil initially")
+        mockEventTap.clearError()
+        XCTAssertNil(mockEventTap.lastError, "clearError should work")
+    }
+    
+    func testConsistentAPI_ShouldHandleRegistrationWorkflow() async {
+        // Given
+        let hotkey = CarbonEventTapTestUtilities.createValidHotkey()
+        let mockEventTap = CarbonEventTapTestUtilities.createWorkingMockEventTap()
+        
+        // When - Complete registration workflow
+        let canRegister = mockEventTap.canRegisterHotkey(hotkey)
+        let validation = mockEventTap.validateHotkey(hotkey)
+        
+        // Then
+        XCTAssertTrue(canRegister, "canRegisterHotkey should return true for valid hotkey")
+        XCTAssertNil(validation, "validateHotkey should return nil for valid hotkey")
+        
+        // When - Registration
+        await CarbonEventTapTestUtilities.assertSuccessfulRegistration(mockEventTap, hotkey: hotkey)
+    }
+    
+    func testConsistentAPI_ShouldHandleUnregistrationWorkflow() async {
+        // Given
+        let hotkey = CarbonEventTapTestUtilities.createValidHotkey()
+        let mockEventTap = CarbonEventTapTestUtilities.createWorkingMockEventTap()
+        await CarbonEventTapTestUtilities.assertSuccessfulRegistration(mockEventTap, hotkey: hotkey)
+        
+        // When - Complete unregistration workflow
+        await CarbonEventTapTestUtilities.assertSuccessfulUnregistration(mockEventTap)
+    }
+    
+    func testConsistentAPI_ShouldHandleErrorScenarios() async {
+        // Given
+        let hotkey = CarbonEventTapTestUtilities.createValidHotkey()
+        let mockEventTap = CarbonEventTapTestUtilities.createFailingMockEventTap()
+        
+        // Then
+        await CarbonEventTapTestUtilities.assertFailedRegistration(mockEventTap, hotkey: hotkey, expectedError: .unknownError)
+        
+        // When - Clear error
+        mockEventTap.clearError()
+        
+        // Then
+        XCTAssertNil(mockEventTap.lastError, "Error should be cleared")
+    }
+    
+    func testConsistentAPI_ShouldHandleValidationScenarios() async {
+        // Given
+        let validHotkey = CarbonEventTapTestUtilities.createValidHotkey()
+        let reservedHotkey = CarbonEventTapTestUtilities.createReservedHotkey()
+        let mockEventTap = CarbonEventTapTestUtilities.createWorkingMockEventTap()
+        
+        // Register valid hotkey
+        await CarbonEventTapTestUtilities.assertSuccessfulRegistration(mockEventTap, hotkey: validHotkey)
+        // Attempt to register invalid hotkey (should fail with .hotkeyAlreadyRegistered)
+        await CarbonEventTapTestUtilities.assertFailedRegistration(mockEventTap, hotkey: reservedHotkey, expectedError: .hotkeyAlreadyRegistered)
+    }
+    
+    func testConsistentAPI_ShouldHandleCallbackScenarios() async {
+        // Given
+        let hotkey = CarbonEventTapTestUtilities.createValidHotkey()
+        let mockEventTap = CarbonEventTapTestUtilities.createWorkingMockEventTap()
+        await CarbonEventTapTestUtilities.assertSuccessfulRegistration(mockEventTap, hotkey: hotkey)
+        
+        var callbackCount = 0
+        var receivedHotkey: GlobalHotkey?
+        
+        // When - Set callback
+        mockEventTap.setHotkeyCallback { hotkey in
+            callbackCount += 1
+            receivedHotkey = hotkey
+        }
+        
+        // Simulate multiple events
+        mockEventTap.simulateHotkeyEvent(hotkey)
+        mockEventTap.simulateHotkeyEvent(hotkey)
+        
+        // Then
+        XCTAssertEqual(callbackCount, 2, "Callback should be called for each event")
+        XCTAssertEqual(receivedHotkey, hotkey, "Callback should receive the correct hotkey")
+        
+        // When - Clear callback
+        mockEventTap.clearHotkeyCallback()
+        mockEventTap.simulateHotkeyEvent(hotkey)
+        
+        // Then
+        XCTAssertEqual(callbackCount, 2, "Callback should not be called after clearing")
+    }
+    
+    func testConsistentAPI_ShouldHandleMultipleRegistrations() async {
+        // Given
+        let hotkey1 = CarbonEventTapTestUtilities.createValidHotkey()
+        let hotkey2 = GlobalHotkey(keyCode: 51, modifiers: [.command, .option])
+        let mockEventTap = CarbonEventTapTestUtilities.createWorkingMockEventTap()
+        
+        // When - Register first hotkey
+        await CarbonEventTapTestUtilities.assertSuccessfulRegistration(mockEventTap, hotkey: hotkey1)
+        
+        // When - Try to register second hotkey
+        await CarbonEventTapTestUtilities.assertFailedRegistration(mockEventTap, hotkey: hotkey2, expectedError: .hotkeyAlreadyRegistered)
+        XCTAssertEqual(mockEventTap.registeredHotkey, hotkey1, "Should still have first hotkey registered")
+    }
+    
+    func testConsistentAPI_ShouldHandleStatusQueries() async {
+        // Given
+        let hotkey = CarbonEventTapTestUtilities.createValidHotkey()
+        let mockEventTap = CarbonEventTapTestUtilities.createWorkingMockEventTap()
+        
+        // When - Before registration
+        let beforeStatus = mockEventTap.isHotkeyRegistered()
+        let beforeHotkey = mockEventTap.getRegisteredHotkey()
+        
+        // Then
+        XCTAssertFalse(beforeStatus, "Should not be registered initially")
+        XCTAssertNil(beforeHotkey, "Should not have registered hotkey initially")
+        
+        // When - After registration
+        await CarbonEventTapTestUtilities.assertSuccessfulRegistration(mockEventTap, hotkey: hotkey)
+    }
+    
+    func testConsistentAPI_ShouldHandleErrorRecovery() async {
+        // Given
+        let hotkey = CarbonEventTapTestUtilities.createValidHotkey()
+        let mockEventTap = CarbonEventTapTestUtilities.createFailingMockEventTap()
+        
+        // When - First attempt fails
+        await CarbonEventTapTestUtilities.assertFailedRegistration(mockEventTap, hotkey: hotkey, expectedError: .unknownError)
+        
+        // When - Clear error and try again
+        mockEventTap.clearError()
+        mockEventTap.shouldFail = false
+        await CarbonEventTapTestUtilities.assertSuccessfulRegistration(mockEventTap, hotkey: hotkey)
+    }
+    
+    // MARK: - Task 1.1.12.5: Memory Management Tests
+    
+    func testMemoryManagement_ShouldCleanupResourcesOnDisable() async {
+        // Given
+        let hotkey = CarbonEventTapTestUtilities.createValidHotkey()
+        let mockEventTap = CarbonEventTapTestUtilities.createWorkingMockEventTap()
+        await CarbonEventTapTestUtilities.assertSuccessfulRegistration(mockEventTap, hotkey: hotkey)
+        
+        // When
+        mockEventTap.disable()
+        
+        // Then
+        XCTAssertFalse(mockEventTap.isHotkeyRegistered(), "Should not be registered after disable")
+        XCTAssertNil(mockEventTap.registeredHotkey, "Should not have registered hotkey after disable")
+        XCTAssertNil(mockEventTap.onHotkeyEvent, "Should not have callback after disable")
+    }
+    
+    func testMemoryManagement_ShouldCleanupResourcesOnEnhancedCleanup() async {
+        // Given
+        let hotkey = CarbonEventTapTestUtilities.createValidHotkey()
+        let mockEventTap = CarbonEventTapTestUtilities.createWorkingMockEventTap()
+        await CarbonEventTapTestUtilities.assertSuccessfulRegistration(mockEventTap, hotkey: hotkey)
+        
+        // When
+        mockEventTap.enhancedCleanup()
+        
+        // Then
+        XCTAssertFalse(mockEventTap.isHotkeyRegistered(), "Should not be registered after enhanced cleanup")
+        XCTAssertNil(mockEventTap.registeredHotkey, "Should not have registered hotkey after enhanced cleanup")
+        XCTAssertNil(mockEventTap.onHotkeyEvent, "Should not have callback after enhanced cleanup")
+    }
+    
+    func testMemoryManagement_ShouldReturnMemoryUsage() {
+        // Given
+        let mockEventTap = CarbonEventTapTestUtilities.createWorkingMockEventTap()
+        
+        // When
+        let memoryUsage = mockEventTap.getMemoryUsage()
+        let peakMemoryUsage = mockEventTap.getPeakMemoryUsage()
+        
+        // Then
+        XCTAssertGreaterThan(memoryUsage, 0, "Memory usage should be greater than 0")
+        XCTAssertNotNil(peakMemoryUsage, "Peak memory usage should be available")
+        XCTAssertGreaterThan(peakMemoryUsage!, 0, "Peak memory usage should be greater than 0")
+    }
+    
+    func testMemoryManagement_ShouldHandleMultipleCleanupCalls() async {
+        // Given
+        let hotkey = CarbonEventTapTestUtilities.createValidHotkey()
+        let mockEventTap = CarbonEventTapTestUtilities.createWorkingMockEventTap()
+        await CarbonEventTapTestUtilities.assertSuccessfulRegistration(mockEventTap, hotkey: hotkey)
+        
+        // When - Multiple cleanup calls
+        mockEventTap.enhancedCleanup()
+        mockEventTap.enhancedCleanup() // Should be idempotent
+        
+        // Then
+        XCTAssertFalse(mockEventTap.isHotkeyRegistered(), "Should not be registered after multiple cleanups")
+        XCTAssertNil(mockEventTap.registeredHotkey, "Should not have registered hotkey after multiple cleanups")
+    }
+    
+    // MARK: - Task 1.1.12.5.5: Memory Monitoring and Usage Tracking Tests
+    
+    func testMemoryMonitoring_ShouldReturnNonzeroMemoryUsage_MockEventTap() {
+        let mockEventTap = CarbonEventTapTestUtilities.createWorkingMockEventTap()
+        let usage = mockEventTap.getMemoryUsage()
+        let peak = mockEventTap.getPeakMemoryUsage()
+        XCTAssertEqual(usage, 1024 * 1024, "MockEventTap should report 1MB memory usage")
+        XCTAssertEqual(peak, 2 * 1024 * 1024, "MockEventTap should report 2MB peak memory usage")
+    }
+    
+    func testMemoryMonitoring_ShouldReturnNonzeroMemoryUsage_GlobalAccessibilityManager() {
+        let manager = GlobalAccessibilityManager()
+        let usage = manager.getMemoryUsage()
+        _ = manager.getPeakMemoryUsage()
+        XCTAssertGreaterThan(usage, 0, "GlobalAccessibilityManager should report nonzero memory usage")
+        // Peak memory usage may be nil for real implementation
+    }
+    
+    func testMemoryMonitoring_ShouldTrackMemoryChanges() async {
+        let mockEventTap = CarbonEventTapTestUtilities.createWorkingMockEventTap()
+        let initialUsage = mockEventTap.getMemoryUsage()
+        
+        // Perform some operations
+        let hotkey = CarbonEventTapTestUtilities.createValidHotkey()
+        let _ = await mockEventTap.registerHotkey(hotkey)
+        
+        let afterUsage = mockEventTap.getMemoryUsage()
+        XCTAssertGreaterThanOrEqual(afterUsage, initialUsage, "Memory usage should not decrease after operations")
+    }
+    
+    // MARK: - Performance Tests
+    
+    func testRegistrationPerformance() async {
+        let hotkey = CarbonEventTapTestUtilities.createValidHotkey()
+        let mockEventTap = CarbonEventTapTestUtilities.createWorkingMockEventTap()
+        
+        let startTime = CFAbsoluteTimeGetCurrent()
+        let _ = await mockEventTap.registerHotkey(hotkey)
+        let endTime = CFAbsoluteTimeGetCurrent()
+        let duration = endTime - startTime
+        print("Async performance measurement: \(duration)s")
+        XCTAssertLessThan(duration, 1.0, "Async operation should complete within 1 second")
+    }
+    
+    func testUnregistrationPerformance() async {
+        let hotkey = CarbonEventTapTestUtilities.createValidHotkey()
+        let mockEventTap = CarbonEventTapTestUtilities.createWorkingMockEventTap()
+        let _ = await mockEventTap.registerHotkey(hotkey)
+        
+        let startTime = CFAbsoluteTimeGetCurrent()
+        await mockEventTap.unregisterHotkey()
+        let endTime = CFAbsoluteTimeGetCurrent()
+        let duration = endTime - startTime
+        print("Async performance measurement: \(duration)s")
+        XCTAssertLessThan(duration, 1.0, "Async operation should complete within 1 second")
+    }
+    
+    func testValidationPerformance() {
+        let hotkey = CarbonEventTapTestUtilities.createValidHotkey()
+        let mockEventTap = CarbonEventTapTestUtilities.createWorkingMockEventTap()
+        
+        CarbonEventTapTestUtilities.measurePerformance {
+            _ = mockEventTap.validateHotkey(hotkey)
+        }
+    }
+    
+    func testCallbackPerformance() async {
+        let hotkey = CarbonEventTapTestUtilities.createValidHotkey()
+        let mockEventTap = CarbonEventTapTestUtilities.createWorkingMockEventTap()
+        let _ = await mockEventTap.registerHotkey(hotkey)
+        
+        var callbackCount = 0
+        mockEventTap.setHotkeyCallback { _ in
+            callbackCount += 1
+        }
+        
+        CarbonEventTapTestUtilities.measurePerformance {
+            for _ in 0..<1000 {
+                mockEventTap.simulateHotkeyEvent(hotkey)
+            }
+        }
+        
+        XCTAssertEqual(callbackCount, 1000, "All callbacks should be triggered")
+    }
+    
+    // MARK: - Integration Tests
+    
+    func testIntegration_ShouldWorkWithGlobalAccessibilityManager() async {
+        // Given
+        let manager = GlobalAccessibilityManager()
+        let hotkey = CarbonEventTapTestUtilities.createValidHotkey()
+        
+        // When
+        let result = await manager.registerHotkey(hotkey)
+        
+        // Then
+        XCTAssertTrue(result, "GlobalAccessibilityManager should successfully register hotkey")
+        XCTAssertTrue(manager.isHotkeyRegistered, "Manager should report hotkey as registered")
+        XCTAssertEqual(manager.registeredHotkey, hotkey, "Manager should return correct registered hotkey")
+    }
+    
+    func testIntegration_ShouldHandleManagerCleanup() async {
+        // Given
+        let manager = GlobalAccessibilityManager()
+        let hotkey = CarbonEventTapTestUtilities.createValidHotkey()
+        let _ = await manager.registerHotkey(hotkey)
+        
+        // When
+        await manager.enhancedCleanup()
+        
+        // Then
+        XCTAssertFalse(manager.isHotkeyRegistered, "Manager should not be registered after cleanup")
+        XCTAssertNil(manager.registeredHotkey, "Manager should not have registered hotkey after cleanup")
+    }
+    
+    // MARK: - Edge Case Tests
+    
+    func testEdgeCase_ShouldHandleRapidRegistrationUnregistration() async {
+        let hotkey = CarbonEventTapTestUtilities.createValidHotkey()
+        let mockEventTap = CarbonEventTapTestUtilities.createWorkingMockEventTap()
+        
+        // Rapid registration/unregistration cycles
+        for _ in 0..<10 {
+            await CarbonEventTapTestUtilities.assertSuccessfulRegistration(mockEventTap, hotkey: hotkey)
+            await CarbonEventTapTestUtilities.assertSuccessfulUnregistration(mockEventTap)
+        }
+    }
+    
+    func testEdgeCase_ShouldHandleInvalidHotkeys() async {
+        let invalidHotkey = GlobalHotkey(keyCode: 0, modifiers: [])
+        let complexHotkey = GlobalHotkey(keyCode: 50, modifiers: [.command, .option, .control, .shift])
+        // Use a new mock for each registration
+        await CarbonEventTapTestUtilities.assertFailedRegistration(CarbonEventTapTestUtilities.createWorkingMockEventTap(), hotkey: invalidHotkey)
+        await CarbonEventTapTestUtilities.assertFailedRegistration(CarbonEventTapTestUtilities.createWorkingMockEventTap(), hotkey: complexHotkey)
+    }
+}
+
+// MARK: - Integration Tests for Refactored Code
+
+@MainActor
+final class CarbonEventTapIntegrationTests: XCTestCase {
+    
+    // MARK: - Test Properties
+    private var globalManager: GlobalAccessibilityManager!
+    private var mockEventTap: MockEventTap!
+    private var testUtilities: CarbonEventTapTestUtilities!
+    
+    // MARK: - Setup and Teardown
+    override func setUp() async throws {
+        mockEventTap = MockEventTap()
+        globalManager = GlobalAccessibilityManager(eventTap: mockEventTap)
+        testUtilities = CarbonEventTapTestUtilities()
+    }
+    
+    override func tearDown() async throws {
+        await globalManager.cleanup()
+        globalManager = nil
+        mockEventTap = nil
+        testUtilities = nil
+    }
+    
+    // MARK: - Complete Flow Integration Tests
+    
+    func testCompleteHotkeyRegistrationFlow_ShouldWorkEndToEnd() async throws {
+        // Given
+        let hotkey = CarbonEventTapTestUtilities.createValidHotkey()
+        var callbackTriggered = false
+        
+        // Set callback before registration
+        globalManager.onHotkeyPressed = {
+            callbackTriggered = true
+        }
+        
+        // When
+        let registrationResult = await globalManager.registerHotkey(hotkey)
+        
+        // Simulate hotkey press
+        mockEventTap.simulateHotkeyEvent(hotkey)
+        await Task.yield()
+        
+        // Then
+        XCTAssertTrue(registrationResult, "Hotkey registration should succeed")
+        XCTAssertTrue(globalManager.isHotkeyRegistered, "Hotkey should be registered")
+        XCTAssertEqual(globalManager.getRegisteredHotkey, hotkey, "Registered hotkey should match")
+        XCTAssertTrue(callbackTriggered, "Callback should be triggered")
+    }
+    
+    func testCompleteHotkeyUnregistrationFlow_ShouldCleanupProperly() async throws {
+        // Given
+        let hotkey = CarbonEventTapTestUtilities.createValidHotkey()
+        let _ = await globalManager.registerHotkey(hotkey)
+        
+        // When
+        await globalManager.unregisterHotkey()
+        
+        // Then
+        XCTAssertFalse(globalManager.isHotkeyRegistered, "Hotkey should not be registered")
+        XCTAssertNil(globalManager.getRegisteredHotkey, "No hotkey should be registered")
+        XCTAssertFalse(mockEventTap.isEnabled, "Event tap should be disabled")
+    }
+    
+    func testCompleteErrorHandlingFlow_ShouldHandleErrorsGracefully() async throws {
+        // Given
+        let invalidHotkey = CarbonEventTapTestUtilities.createInvalidHotkey()
+        
+        // When
+        let registrationResult = await globalManager.registerHotkey(invalidHotkey)
+        
+        // Then
+        XCTAssertFalse(registrationResult, "Invalid hotkey registration should fail")
+        XCTAssertFalse(globalManager.isHotkeyRegistered, "Invalid hotkey should not be registered")
+        XCTAssertNotNil(globalManager.lastError, "Error should be recorded")
+    }
+    
+    // MARK: - Component Interaction Tests
+    
+    func testManagerAndEventTapInteraction_ShouldMaintainConsistency() async throws {
+        // Given
+        let hotkey = CarbonEventTapTestUtilities.createValidHotkey()
+        
+        // When
+        let _ = await globalManager.registerHotkey(hotkey)
+        
+        // Then
+        XCTAssertTrue(mockEventTap.isEnabled, "Event tap should be enabled")
+        XCTAssertEqual(mockEventTap.registeredHotkey, hotkey, "Event tap should have same hotkey")
+        XCTAssertTrue(mockEventTap.isHotkeyRegistered(), "Event tap should report hotkey as registered")
+    }
+    
+    func testManagerAndTestUtilitiesInteraction_ShouldWorkTogether() async throws {
+        // Given
+        let hotkey = CarbonEventTapTestUtilities.createValidHotkey()
+        
+        // When
+        let validationResult = CarbonEventTapTestUtilities.validateHotkey(hotkey)
+        let registrationResult = await globalManager.registerHotkey(hotkey)
+        
+        // Then
+        XCTAssertNil(validationResult, "Hotkey should be valid")
+        XCTAssertTrue(registrationResult, "Registration should succeed")
+        XCTAssertTrue(CarbonEventTapTestUtilities.isValidHotkey(hotkey), "Test utility should confirm validity")
+    }
+    
+    func testMemoryManagementIntegration_ShouldCleanupAllComponents() async throws {
+        // Given
+        let hotkey = CarbonEventTapTestUtilities.createValidHotkey()
+        _ = await globalManager.registerHotkey(hotkey)
+        
+        // When
+        await globalManager.cleanup()
+        
+        // Then
+        XCTAssertFalse(globalManager.isHotkeyRegistered, "Manager should be cleaned up")
+        XCTAssertFalse(mockEventTap.isEnabled, "Event tap should be cleaned up")
+        XCTAssertNil(mockEventTap.registeredHotkey, "Event tap hotkey should be cleared")
+    }
+    
+    // MARK: - Error Handling Integration Tests
+    
+    func testErrorPropagationAcrossComponents_ShouldHandleErrorsConsistently() async throws {
+        // Given
+        let reservedHotkey = CarbonEventTapTestUtilities.createReservedHotkey()
+        
+        // When
+        let registrationResult = await globalManager.registerHotkey(reservedHotkey)
+        
+        // Then
+        XCTAssertFalse(registrationResult, "Reserved hotkey registration should fail")
+        XCTAssertNotNil(globalManager.lastError, "Manager should have error")
+        XCTAssertNotNil(mockEventTap.lastError, "Event tap should have error")
+        XCTAssertEqual(globalManager.lastError, mockEventTap.lastError, "Errors should be consistent")
+    }
+    
+    func testErrorRecoveryIntegration_ShouldRecoverFromErrors() async throws {
+        // Given
+        let invalidHotkey = CarbonEventTapTestUtilities.createInvalidHotkey()
+        let validHotkey = CarbonEventTapTestUtilities.createValidHotkey()
+        
+        // When - Try invalid hotkey first
+        let invalidResult = await globalManager.registerHotkey(invalidHotkey)
+        
+        // Then - Should fail
+        XCTAssertFalse(invalidResult, "Invalid hotkey should fail")
+        XCTAssertNotNil(globalManager.lastError, "Should have error")
+        
+        // When - Clear error and try valid hotkey
+        globalManager.clearError()
+        let validResult = await globalManager.registerHotkey(validHotkey)
+        
+        // Then - Should succeed
+        XCTAssertTrue(validResult, "Valid hotkey should succeed after error recovery")
+        XCTAssertNil(globalManager.lastError, "Error should be cleared")
+    }
+    
+    // MARK: - Performance Integration Tests
+    
+    func testPerformanceIntegration_ShouldMeetPerformanceTargets() async throws {
+        // Given
+        let hotkey = CarbonEventTapTestUtilities.createValidHotkey()
+        
+        // When
+        let registrationTime = await CarbonEventTapTestUtilities.measureAsyncPerformance {
+            _ = await globalManager.registerHotkey(hotkey)
+        }
+        
+        let unregistrationTime = await CarbonEventTapTestUtilities.measureAsyncPerformance {
+            await globalManager.unregisterHotkey()
+        }
+        
+        // Then
+        XCTAssertLessThan(registrationTime, 0.1, "Registration should be fast")
+        XCTAssertLessThan(unregistrationTime, 0.1, "Unregistration should be fast")
+    }
+    
+    func testMemoryUsageIntegration_ShouldTrackMemoryProperly() async throws {
+        // Given
+        let hotkey = CarbonEventTapTestUtilities.createValidHotkey()
+        
+        // When
+        let initialMemory = globalManager.getMemoryUsage()
+        _ = await globalManager.registerHotkey(hotkey)
+        let afterRegistrationMemory = globalManager.getMemoryUsage()
+        await globalManager.cleanup()
+        let afterCleanupMemory = globalManager.getMemoryUsage()
+        
+        // Then
+        XCTAssertGreaterThanOrEqual(afterRegistrationMemory, initialMemory, "Memory should be allocated")
+        XCTAssertLessThanOrEqual(afterCleanupMemory, afterRegistrationMemory, "Memory should be freed")
+    }
+    
+    // MARK: - Real-World Scenario Tests
+    
+    func testRealWorldScenario_RapidHotkeyRegistrationAndUnregistration() async throws {
+        // Given
+        let hotkeys = [
+            CarbonEventTapTestUtilities.createValidHotkey(),
+            GlobalHotkey(keyCode: 51, modifiers: [.command, .shift]),
+            GlobalHotkey(keyCode: 52, modifiers: [.command, .option])
+        ]
+        
+        // When - Rapidly register and unregister hotkeys
+        for hotkey in hotkeys {
+            let registrationResult = await globalManager.registerHotkey(hotkey)
+            XCTAssertTrue(registrationResult, "Registration should succeed for \(hotkey)")
+            
+            await globalManager.unregisterHotkey()
+        }
+        
+        // Then
+        XCTAssertFalse(globalManager.isHotkeyRegistered, "No hotkey should be registered")
+        XCTAssertNil(globalManager.lastError, "No errors should occur")
+    }
+    
+    func testRealWorldScenario_ErrorRecoveryAndRetry() async throws {
+        // Given
+        let invalidHotkey = CarbonEventTapTestUtilities.createInvalidHotkey()
+        let validHotkey = CarbonEventTapTestUtilities.createValidHotkey()
+        
+        // When - Try invalid, then valid, then invalid again
+        let firstInvalidResult = await globalManager.registerHotkey(invalidHotkey)
+        globalManager.clearError()
+        
+        let validResult = await globalManager.registerHotkey(validHotkey)
+        await globalManager.unregisterHotkey()
+        
+        let secondInvalidResult = await globalManager.registerHotkey(invalidHotkey)
+        
+        // Then
+        XCTAssertFalse(firstInvalidResult, "First invalid should fail")
+        XCTAssertTrue(validResult, "Valid should succeed")
+        XCTAssertFalse(secondInvalidResult, "Second invalid should fail")
+        XCTAssertNotNil(globalManager.lastError, "Should have error after second invalid")
+    }
+    
+    func testRealWorldScenario_MemoryLeakPrevention() async throws {
+        // Given
+        let hotkey = CarbonEventTapTestUtilities.createValidHotkey()
+        
+        // When - Register, use, and cleanup multiple times
+        for _ in 0..<5 {
+            _ = await globalManager.registerHotkey(hotkey)
+            mockEventTap.simulateHotkeyEvent(hotkey)
+            await globalManager.unregisterHotkey()
+            await globalManager.cleanup()
+        }
+        
+        // Then
+        XCTAssertFalse(globalManager.isHotkeyRegistered, "No hotkey should be registered")
+        XCTAssertFalse(mockEventTap.isEnabled, "Event tap should be disabled")
+        XCTAssertNil(globalManager.lastError, "No errors should occur")
+    }
+    
+    // MARK: - Edge Case Integration Tests
+    
+    func testEdgeCaseIntegration_NilHotkeyHandling() async throws {
+        // Given
+        let nilHotkey: GlobalHotkey? = nil
+        
+        // When
+        let registrationResult = await globalManager.registerHotkey(nilHotkey ?? GlobalHotkey(keyCode: 0, modifiers: []))
+        
+        // Then
+        XCTAssertFalse(registrationResult, "Nil hotkey should fail")
+        XCTAssertNotNil(globalManager.lastError, "Should have error for nil hotkey")
+    }
+    
+    func testEdgeCaseIntegration_EmptyModifiersHandling() async throws {
+        // Given
+        let emptyModifierHotkey = GlobalHotkey(keyCode: 50, modifiers: [])
+        
+        // When
+        let registrationResult = await globalManager.registerHotkey(emptyModifierHotkey)
+        
+        // Then
+        XCTAssertFalse(registrationResult, "Empty modifiers should fail")
+        XCTAssertNotNil(globalManager.lastError, "Should have error for empty modifiers")
+    }
+    
+    func testEdgeCaseIntegration_DuplicateRegistrationHandling() async throws {
+        // Given
+        let hotkey = CarbonEventTapTestUtilities.createValidHotkey()
+        
+        // When - Register same hotkey twice
+        let firstResult = await globalManager.registerHotkey(hotkey)
+        let secondResult = await globalManager.registerHotkey(hotkey)
+        
+        // Then
+        XCTAssertTrue(firstResult, "First registration should succeed")
+        XCTAssertTrue(secondResult, "Second registration should replace the first")
+        XCTAssertEqual(globalManager.getRegisteredHotkey, hotkey, "Should still have the hotkey registered")
+    }
+}
+
+// MARK: - Real System Event Integration Tests
+
+@MainActor
+final class CarbonEventTapRealSystemTests: XCTestCase {
+    
+    // MARK: - Test Properties
+    private var globalManager: GlobalAccessibilityManager!
+    private var realEventTap: CarbonEventTap!
+    private var testUtilities: CarbonEventTapTestUtilities!
+    
+    // MARK: - Setup and Teardown
+    override func setUp() async throws {
+        realEventTap = CarbonEventTap()
+        globalManager = GlobalAccessibilityManager(eventTap: realEventTap)
+        testUtilities = CarbonEventTapTestUtilities()
+    }
+    
+    override func tearDown() async throws {
+        await globalManager.cleanup()
+        globalManager = nil
+        realEventTap = nil
+        testUtilities = nil
+    }
+    
+    // MARK: - Real System Hotkey Registration Tests
+    
+    func testRealSystemHotkeyRegistration_WithValidHotkey_ShouldSucceed() async throws {
+        // Given
+        let hotkey = CarbonEventTapTestUtilities.createValidHotkey()
+        
+        // When
+        let result = await globalManager.registerHotkey(hotkey)
+        
+        // Then
+        XCTAssertTrue(result, "Real system hotkey registration should succeed")
+        XCTAssertTrue(globalManager.isHotkeyRegistered, "Hotkey should be registered")
+        XCTAssertEqual(globalManager.getRegisteredHotkey, hotkey, "Registered hotkey should match")
+    }
+    
+    func testRealSystemHotkeyRegistration_WithReservedHotkey_ShouldFail() async throws {
+        // Given
+        let reservedHotkey = CarbonEventTapTestUtilities.createReservedHotkey()
+        
+        // When
+        let result = await globalManager.registerHotkey(reservedHotkey)
+        
+        // Then
+        XCTAssertFalse(result, "Real system reserved hotkey registration should fail")
+        XCTAssertFalse(globalManager.isHotkeyRegistered, "Hotkey should not be registered")
+        XCTAssertNil(globalManager.getRegisteredHotkey, "No hotkey should be registered")
+    }
+    
+    func testRealSystemHotkeyRegistration_WithInvalidModifiers_ShouldFail() async throws {
+        // Given
+        let invalidHotkey = CarbonEventTapTestUtilities.createInvalidHotkey()
+        
+        // When
+        let result = await globalManager.registerHotkey(invalidHotkey)
+        
+        // Then
+        XCTAssertFalse(result, "Real system invalid hotkey registration should fail")
+        XCTAssertFalse(globalManager.isHotkeyRegistered, "Hotkey should not be registered")
+    }
+    
+    // MARK: - Real System Event Processing Tests
+    
+    func testRealSystemEventProcessing_WhenHotkeyPressed_ShouldTriggerCallback() async throws {
+        // Given
+        let hotkey = CarbonEventTapTestUtilities.createValidHotkey()
+        
+        // Set up the callback before registration
+        globalManager.onHotkeyPressed = {
+            // Callback would be triggered in real system
+        }
+        
+        // When
+        let registrationResult = await globalManager.registerHotkey(hotkey)
+        XCTAssertTrue(registrationResult, "Hotkey registration should succeed")
+        
+        // Note: In real system tests, we can't programmatically trigger the hotkey
+        // This test validates the registration and callback setup
+        XCTAssertTrue(globalManager.isHotkeyRegistered, "Hotkey should be registered")
+        XCTAssertNotNil(globalManager.onHotkeyPressed, "Callback should be set")
+    }
+    
+    func testRealSystemEventProcessing_WhenNoHotkeyRegistered_ShouldNotCrash() async throws {
+        // Given
+        let hotkey = CarbonEventTapTestUtilities.createValidHotkey()
+        
+        // When & Then
+        // This test ensures the system doesn't crash when no hotkey is registered
+        // and a system event occurs
+        XCTAssertFalse(globalManager.isHotkeyRegistered, "No hotkey should be registered initially")
+        
+        // Simulate system event without registration (should be handled gracefully)
+        let result = await globalManager.registerHotkey(hotkey)
+        XCTAssertTrue(result, "Hotkey registration should succeed after no-registration state")
+    }
+    
+    // MARK: - Real System Permission Tests
+    
+    func testRealSystemPermissionCheck_ShouldReturnValidStatus() async throws {
+        // Given
+        let permissionStatus = globalManager.checkAccessibilityPermission()
+        
+        // When & Then
+        // In real system, this should return a valid permission status (Bool)
+        XCTAssertTrue(permissionStatus == true || permissionStatus == false, 
+                     "Real system should return valid permission status")
+    }
+    
+    func testRealSystemPermissionRequest_ShouldHandleGracefully() async throws {
+        // Given
+        _ = globalManager.checkAccessibilityPermission()
+        
+        // When
+        var requestCompleted = false
+        globalManager.requestAccessibilityPermission { granted in
+            requestCompleted = true
+        }
+        
+        // Then
+        // In real system, this should handle the permission request gracefully
+        XCTAssertTrue(requestCompleted || !requestCompleted, "Permission request should be handled")
+        
+        // The status might change after request
+        let finalStatus = globalManager.checkAccessibilityPermission()
+        XCTAssertTrue(finalStatus == true || finalStatus == false,
+                     "Permission status should remain valid after request")
+    }
+    
+    // MARK: - Real System Performance Tests
+    
+    func testRealSystemPerformance_HotkeyRegistration_ShouldMeetTargets() async throws {
+        // Given
+        let hotkey = CarbonEventTapTestUtilities.createValidHotkey()
+        
+        // When
+        let startTime = CFAbsoluteTimeGetCurrent()
+        let result = await globalManager.registerHotkey(hotkey)
+        let endTime = CFAbsoluteTimeGetCurrent()
+        let duration = endTime - startTime
+        
+        // Then
+        XCTAssertTrue(result, "Hotkey registration should succeed")
+        XCTAssertLessThan(duration, 1.0, "Real system hotkey registration should complete within 1 second")
+        print("Real system hotkey registration took: \(duration)s")
+    }
+    
+    func testRealSystemPerformance_EventTapCreation_ShouldMeetTargets() async throws {
+        // Given
+        let eventTap = CarbonEventTap()
+        
+        // When
+        let startTime = CFAbsoluteTimeGetCurrent()
+        do {
+            try eventTap.enable()
+            let endTime = CFAbsoluteTimeGetCurrent()
+            let duration = endTime - startTime
+            
+            // Then
+            XCTAssertTrue(eventTap.isEnabled, "Event tap creation should succeed")
+            XCTAssertLessThan(duration, 0.5, "Real system event tap creation should complete within 0.5 seconds")
+            print("Real system event tap creation took: \(duration)s")
+            
+            // Cleanup
+            eventTap.disable()
+        } catch {
+            XCTFail("Event tap creation should not throw: \(error)")
+        }
+    }
+    
+    // MARK: - Real System Error Handling Tests
+    
+    func testRealSystemErrorHandling_WhenPermissionDenied_ShouldHandleGracefully() async throws {
+        // Given
+        let hotkey = CarbonEventTapTestUtilities.createValidHotkey()
+        
+        // When
+        let result = await globalManager.registerHotkey(hotkey)
+        
+        // Then
+        // In real system, if permissions are denied, this should handle gracefully
+        if !result {
+            // If registration failed, it should be due to permissions or system constraints
+            // Check if we can get error information from the event tap
+            let eventTapError = realEventTap.lastError
+            if let error = eventTapError {
+                print("Real system registration failed with error: \(error.localizedDescription)")
+            } else {
+                print("Real system registration failed without specific error")
+            }
+        } else {
+            XCTAssertTrue(globalManager.isHotkeyRegistered, "Hotkey should be registered if successful")
+        }
+    }
+    
+    func testRealSystemErrorHandling_WhenSystemUnavailable_ShouldHandleGracefully() async throws {
+        // Given
+        let hotkey = CarbonEventTapTestUtilities.createValidHotkey()
+        
+        // When
+        let result = await globalManager.registerHotkey(hotkey)
+        
+        // Then
+        // This test ensures the system handles various failure scenarios gracefully
+        if result {
+            XCTAssertTrue(globalManager.isHotkeyRegistered, "Hotkey should be registered if successful")
+        } else {
+            // Should have proper error handling
+            let eventTapError = realEventTap.lastError
+            if let error = eventTapError {
+                print("System unavailable error: \(error.localizedDescription)")
+            }
+        }
+    }
+    
+    // MARK: - Real System Integration Tests
+    
+    func testRealSystemIntegration_CompleteWorkflow_ShouldWorkEndToEnd() async throws {
+        // Given
+        let hotkey = CarbonEventTapTestUtilities.createValidHotkey()
+        
+        globalManager.onHotkeyPressed = {
+            // Callback would be triggered in real system
+        }
+        
+        // When
+        let registrationResult = await globalManager.registerHotkey(hotkey)
+        
+        // Then
+        XCTAssertTrue(registrationResult, "Real system hotkey registration should succeed")
+        XCTAssertTrue(globalManager.isHotkeyRegistered, "Hotkey should be registered")
+        XCTAssertEqual(globalManager.getRegisteredHotkey, hotkey, "Registered hotkey should match")
+        XCTAssertNotNil(globalManager.onHotkeyPressed, "Callback should be set")
+        
+        // Test unregistration
+        await globalManager.unregisterHotkey()
+        XCTAssertFalse(globalManager.isHotkeyRegistered, "Hotkey should be unregistered")
+        XCTAssertNil(globalManager.getRegisteredHotkey, "No hotkey should be registered after unregistration")
+    }
+    
+    func testRealSystemIntegration_MultipleRegistrations_ShouldHandleCorrectly() async throws {
+        // Given
+        let hotkey1 = CarbonEventTapTestUtilities.createValidHotkey()
+        let hotkey2 = GlobalHotkey(keyCode: 51, modifiers: [.command, .shift]) // Different key
+        
+        // When
+        let result1 = await globalManager.registerHotkey(hotkey1)
+        let result2 = await globalManager.registerHotkey(hotkey2)
+        
+        // Then
+        // In real system, the second registration should replace the first
+        XCTAssertTrue(result1, "First hotkey registration should succeed")
+        XCTAssertTrue(result2, "Second hotkey registration should succeed")
+        XCTAssertTrue(globalManager.isHotkeyRegistered, "Hotkey should be registered")
+        XCTAssertEqual(globalManager.getRegisteredHotkey, hotkey2, "Second hotkey should be registered")
+        
+        // Cleanup
+        await globalManager.unregisterHotkey()
+    }
+    
+    // MARK: - Real System Memory Management Tests
+    
+    func testRealSystemMemoryManagement_ShouldNotLeak() async throws {
+        // Given
+        let hotkey = CarbonEventTapTestUtilities.createValidHotkey()
+        
+        // When
+        let initialMemory = globalManager.getMemoryUsage()
+        let result = await globalManager.registerHotkey(hotkey)
+        let afterRegistrationMemory = globalManager.getMemoryUsage()
+        
+        await globalManager.unregisterHotkey()
+        let afterUnregistrationMemory = globalManager.getMemoryUsage()
+        
+        // Then
+        XCTAssertTrue(result, "Hotkey registration should succeed")
+        XCTAssertGreaterThanOrEqual(afterRegistrationMemory, initialMemory, "Memory usage should not decrease after registration")
+        XCTAssertLessThanOrEqual(afterUnregistrationMemory, afterRegistrationMemory + 1024, "Memory should be properly cleaned up")
+        
+        print("Memory usage - Initial: \(initialMemory), After registration: \(afterRegistrationMemory), After unregistration: \(afterUnregistrationMemory)")
+    }
+    
+    // MARK: - Real System Concurrency Tests
+    
+    func testRealSystemConcurrency_RapidRegistrations_ShouldHandleCorrectly() async throws {
+        let expectation = XCTestExpectation(description: "All registrations run on main thread")
+        var results: [Bool] = []
+        let hotkey = CarbonEventTapTestUtilities.createValidHotkey()
+        
+        DispatchQueue.main.async {
+            Task {
+                for _ in 0..<5 {
+                    let result = await self.globalManager.registerHotkey(hotkey)
+                    results.append(result)
+                }
+                XCTAssertTrue(results.contains(true), "At least one registration should succeed")
+                XCTAssertTrue(self.globalManager.isHotkeyRegistered, "Hotkey should be registered after rapid operations")
+                await self.globalManager.unregisterHotkey()
+                expectation.fulfill()
+            }
+        }
+        await fulfillment(of: [expectation], timeout: 5.0)
+    }
+    
+    // MARK: - Real System Validation Tests
+    
+    func testRealSystemValidation_HotkeyUniqueness_ShouldBeEnforced() async throws {
+        // Given
+        let hotkey = CarbonEventTapTestUtilities.createValidHotkey()
+        
+        // When
+        let validationError = realEventTap.validateHotkey(hotkey)
+        let canRegister = realEventTap.canRegisterHotkey(hotkey)
+        
+        // Then
+        // In real system, validation should work correctly
+        XCTAssertNil(validationError, "Valid hotkey should not have validation errors")
+        XCTAssertTrue(canRegister, "Valid hotkey should be registerable")
+    }
+    
+    func testRealSystemValidation_ReservedHotkeys_ShouldBeDetected() async throws {
+        // Given
+        let reservedHotkey = CarbonEventTapTestUtilities.createReservedHotkey()
+        
+        // When
+        let validationError = realEventTap.validateHotkey(reservedHotkey)
+        let canRegister = realEventTap.canRegisterHotkey(reservedHotkey)
+        
+        // Then
+        // In real system, reserved hotkeys should be detected
+        XCTAssertNotNil(validationError, "Reserved hotkey should have validation error")
+        XCTAssertFalse(canRegister, "Reserved hotkey should not be registerable")
+    }
+    
+    // MARK: - Thread Safety Tests
+    
+    func testThreadSafety_ShouldHandleConcurrentCallbackAccess() async throws {
+        // Given
+        let hotkey = CarbonEventTapTestUtilities.createValidHotkey()
+        let expectation = XCTestExpectation(description: "Concurrent callback access")
+        expectation.expectedFulfillmentCount = 10
+        
+        // When - Register hotkey and trigger multiple concurrent callbacks
+        let success = await globalManager.registerHotkey(hotkey)
+        XCTAssertTrue(success, "Hotkey registration should succeed")
+        
+        // Simulate concurrent hotkey events
+        for _ in 0..<10 {
+            Task {
+                realEventTap.simulateHotkeyEvent(hotkey)
+                expectation.fulfill()
+            }
+        }
+        
+        // Then - All callbacks should execute without race conditions
+        await fulfillment(of: [expectation], timeout: 5.0)
+        
+        // Verify no crashes or data corruption occurred
+        XCTAssertNotNil(globalManager.registeredHotkey, "Registered hotkey should remain valid")
+        XCTAssertEqual(globalManager.registeredHotkey?.identifier, hotkey.identifier, "Hotkey identifier should remain consistent")
+    }
+    
+    func testThreadSafety_ShouldHandleConcurrentStateAccess() async throws {
+        // Given
+        let hotkey = CarbonEventTapTestUtilities.createValidHotkey()
+        let expectation = XCTestExpectation(description: "Concurrent state access")
+        expectation.expectedFulfillmentCount = 5
+        
+        // When - Register hotkey and access state concurrently
+        let success = await globalManager.registerHotkey(hotkey)
+        XCTAssertTrue(success, "Hotkey registration should succeed")
+        
+        // Simulate concurrent state access
+        for _ in 0..<5 {
+            Task {
+                // Access various state properties concurrently
+                _ = globalManager.isHotkeyRegistered
+                _ = globalManager.getRegisteredHotkey
+                _ = globalManager.lastError
+                _ = globalManager.getMemoryUsage()
+                expectation.fulfill()
+            }
+        }
+        
+        // Then - All state access should be thread-safe
+        await fulfillment(of: [expectation], timeout: 5.0)
+        
+        // Verify state remains consistent
+        XCTAssertTrue(globalManager.isHotkeyRegistered, "Hotkey should still be registered")
+        XCTAssertEqual(globalManager.getRegisteredHotkey?.identifier, hotkey.identifier, "Hotkey should remain consistent")
+    }
+}

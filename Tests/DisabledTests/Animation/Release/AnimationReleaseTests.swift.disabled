@@ -1,0 +1,1005 @@
+// Project 3 Task 3.0.9: Animation System CI/CD Testing and Quality Assurance
+// Integration tests for release management and version control
+
+import XCTest
+@testable import SiriMacApp
+
+@MainActor
+final class AnimationReleaseTests: XCTestCase {
+    var releaseManager: AnimationReleaseManager!
+    var deploymentManager: AnimationDeploymentManager!
+    
+    override func setUp() async throws {
+        let ciPipeline = AnimationCIPipeline(
+            configuration: CIPipelineConfiguration(
+                environment: .development,
+                qualityThresholds: QualityThresholds(
+                    minimumQualityScore: 85.0,
+                    maximumFailedGates: 2,
+                    minimumTestCoverage: 80.0,
+                    maximumResponseTime: 0.2
+                ),
+                performanceThresholds: PerformanceThresholds(
+                    minimumFrameRate: 50.0,
+                    maximumCPUUsage: 15.0,
+                    maximumMemoryUsage: 150.0,
+                    maximumResponseTime: 0.2
+                ),
+                accessibilityThresholds: AccessibilityThresholds(
+                    minimumVoiceOverCompliance: 95.0,
+                    minimumReducedMotionCompliance: 95.0,
+                    minimumHighContrastCompliance: 90.0,
+                    minimumKeyboardNavigationCompliance: 95.0
+                ),
+                testConfiguration: TestConfiguration(
+                    runUnitTests: true,
+                    runIntegrationTests: true,
+                    runPerformanceTests: true,
+                    runAccessibilityTests: true,
+                    runQualityTests: true,
+                    generateReports: true
+                )
+            ),
+            qualityManager: AnimationQualityGateManager(),
+            analyticsManager: AnimationAnalyticsManager(),
+            themeManager: AnimationThemeManager(),
+            uiPolishManager: UIPolishAndRefinementsManager()
+        )
+        
+        deploymentManager = AnimationDeploymentManager(
+            configuration: DeploymentConfiguration(
+                environment: .staging,
+                buildConfiguration: BuildConfiguration(
+                    scheme: "SiriMacApp",
+                    configuration: "Release",
+                    destination: "platform=macOS",
+                    enableCodeCoverage: true,
+                    enableParallelTesting: true
+                ),
+                signingConfiguration: SigningConfiguration(
+                    teamId: "TEAM123",
+                    certificateName: "Developer Certificate",
+                    provisioningProfile: "SiriMacApp_Staging",
+                    entitlements: "SiriMacApp.entitlements"
+                ),
+                distributionConfiguration: DistributionConfiguration(
+                    method: .adHoc,
+                    exportOptions: ExportOptions(
+                        method: "ad-hoc",
+                        teamId: "TEAM123",
+                        compileBitcode: false,
+                        uploadBitcode: false,
+                        uploadSymbols: true,
+                        manageVersionAndBuildNumber: true
+                    ),
+                    uploadConfiguration: nil
+                ),
+                monitoringConfiguration: MonitoringConfiguration(
+                    enableCrashReporting: true,
+                    enableAnalytics: true,
+                    enablePerformanceMonitoring: true,
+                    alertConfiguration: AlertConfiguration(
+                        enableAlerts: true,
+                        alertChannels: [
+                            .email("dev@example.com"),
+                            .slack("alerts")
+                        ],
+                        thresholds: AlertThresholds(
+                            crashRate: 1.0,
+                            responseTime: 0.3,
+                            errorRate: 5.0,
+                            memoryUsage: 200.0
+                        )
+                    )
+                )
+            ),
+            ciPipeline: ciPipeline
+        )
+        
+        let releaseConfig = ReleaseConfiguration(
+            version: "1.3.0",
+            buildNumber: "150",
+            releaseType: .minor,
+            releaseNotes: "Enhanced animation system with improved performance and accessibility features.",
+            changelog: [
+                ChangelogEntry(
+                    type: .feature,
+                    title: "Enhanced Animation Performance",
+                    description: "Improved frame rates and reduced CPU usage across all animations.",
+                    author: "Animation Team",
+                    date: Date(),
+                    issueNumber: "ANIM-123",
+                    breaking: false
+                ),
+                ChangelogEntry(
+                    type: .bugfix,
+                    title: "Fixed Accessibility Issues",
+                    description: "Resolved VoiceOver navigation issues in animation menus.",
+                    author: "Accessibility Team",
+                    date: Date(),
+                    issueNumber: "ACC-456",
+                    breaking: false
+                ),
+                ChangelogEntry(
+                    type: .performance,
+                    title: "Optimized Memory Usage",
+                    description: "Reduced memory footprint by 20% through better resource management.",
+                    author: "Performance Team",
+                    date: Date(),
+                    issueNumber: "PERF-789",
+                    breaking: false
+                )
+            ],
+            artifacts: [],
+            deploymentTargets: [
+                DeploymentTarget(
+                    environment: .staging,
+                    configuration: DeploymentConfiguration(
+                        environment: .staging,
+                        buildConfiguration: BuildConfiguration(
+                            scheme: "SiriMacApp",
+                            configuration: "Release",
+                            destination: "platform=macOS",
+                            enableCodeCoverage: true,
+                            enableParallelTesting: true
+                        ),
+                        signingConfiguration: SigningConfiguration(
+                            teamId: "TEAM123",
+                            certificateName: "Developer Certificate",
+                            provisioningProfile: "SiriMacApp_Staging",
+                            entitlements: "SiriMacApp.entitlements"
+                        ),
+                        distributionConfiguration: DistributionConfiguration(
+                            method: .adHoc,
+                            exportOptions: ExportOptions(
+                                method: "ad-hoc",
+                                teamId: "TEAM123",
+                                compileBitcode: false,
+                                uploadBitcode: false,
+                                uploadSymbols: true,
+                                manageVersionAndBuildNumber: true
+                            ),
+                            uploadConfiguration: nil
+                        ),
+                        monitoringConfiguration: MonitoringConfiguration(
+                            enableCrashReporting: true,
+                            enableAnalytics: true,
+                            enablePerformanceMonitoring: true,
+                            alertConfiguration: AlertConfiguration(
+                                enableAlerts: true,
+                                alertChannels: [
+                                    .email("dev@example.com"),
+                                    .slack("alerts")
+                                ],
+                                thresholds: AlertThresholds(
+                                    crashRate: 1.0,
+                                    responseTime: 0.3,
+                                    errorRate: 5.0,
+                                    memoryUsage: 200.0
+                                )
+                            )
+                        )
+                    ),
+                    autoDeploy: true
+                )
+            ]
+        )
+        
+        releaseManager = AnimationReleaseManager(
+            configuration: releaseConfig,
+            deploymentManager: deploymentManager
+        )
+    }
+    
+    override func tearDown() async throws {
+        releaseManager = nil
+        deploymentManager = nil
+    }
+    
+    // MARK: - Release Manager Initialization Tests
+    
+    func testReleaseManagerInitialization() async throws {
+        // Given: Release configuration
+        let config = ReleaseConfiguration(
+            version: "2.0.0",
+            buildNumber: "200",
+            releaseType: .major,
+            releaseNotes: "Major release with new features.",
+            changelog: [
+                ChangelogEntry(
+                    type: .feature,
+                    title: "New Feature",
+                    description: "Description",
+                    author: "Author",
+                    date: Date(),
+                    issueNumber: "ISSUE-123",
+                    breaking: true
+                )
+            ],
+            artifacts: [],
+            deploymentTargets: []
+        )
+        
+        // When: Creating release manager
+        let manager = AnimationReleaseManager(
+            configuration: config,
+            deploymentManager: deploymentManager
+        )
+        
+        // Then: Release manager should be properly initialized
+        XCTAssertNotNil(manager)
+        XCTAssertFalse(manager.isReleasing)
+        XCTAssertNil(manager.currentStep)
+        XCTAssertNil(manager.releaseResults)
+        XCTAssertTrue(manager.releaseLogs.isEmpty)
+    }
+    
+    func testReleaseConfigurationValidation() async throws {
+        // Given: Release configuration
+        let config = releaseManager.configuration
+        
+        // When & Then: Configuration should be valid
+        XCTAssertEqual(config.version, "1.3.0")
+        XCTAssertEqual(config.buildNumber, "150")
+        XCTAssertEqual(config.releaseType, .minor)
+        XCTAssertFalse(config.releaseNotes.isEmpty)
+        XCTAssertFalse(config.changelog.isEmpty)
+        XCTAssertFalse(config.deploymentTargets.isEmpty)
+    }
+    
+    // MARK: - Pre-release Validation Tests
+    
+    func testPreReleaseValidationSuccess() async throws {
+        // Given: Release manager ready
+        XCTAssertFalse(releaseManager.isReleasing)
+        
+        // When: Running pre-release validation
+        let result = await releaseManager.runPreReleaseValidation()
+        
+        // Then: Validation should succeed
+        XCTAssertTrue(result.success)
+        XCTAssertTrue(result.stagingValidation)
+        XCTAssertTrue(result.productionValidation)
+        XCTAssertTrue(result.developmentValidation)
+        XCTAssertTrue(result.buildConfigurationValid)
+        XCTAssertTrue(result.signingConfigurationValid)
+        XCTAssertFalse(result.breakingChangesIdentified)
+        XCTAssertNil(result.error)
+    }
+    
+    func testPreReleaseValidationWithBreakingChanges() async throws {
+        // Given: Release configuration with breaking changes
+        let breakingConfig = ReleaseConfiguration(
+            version: "2.0.0",
+            buildNumber: "200",
+            releaseType: .major,
+            releaseNotes: "Major release with breaking changes.",
+            changelog: [
+                ChangelogEntry(
+                    type: .breaking,
+                    title: "Breaking Change",
+                    description: "This is a breaking change.",
+                    author: "Team",
+                    date: Date(),
+                    issueNumber: "BREAK-123",
+                    breaking: true
+                )
+            ],
+            artifacts: [],
+            deploymentTargets: releaseManager.configuration.deploymentTargets
+        )
+        
+        let breakingReleaseManager = AnimationReleaseManager(
+            configuration: breakingConfig,
+            deploymentManager: deploymentManager
+        )
+        
+        // When: Running pre-release validation
+        let result = await breakingReleaseManager.runPreReleaseValidation()
+        
+        // Then: Validation should succeed but identify breaking changes
+        XCTAssertTrue(result.success)
+        XCTAssertTrue(result.breakingChangesIdentified)
+    }
+    
+    func testPreReleaseValidationWithInvalidConfiguration() async throws {
+        // Given: Release configuration with invalid data
+        let invalidConfig = ReleaseConfiguration(
+            version: "", // Invalid empty version
+            buildNumber: "", // Invalid empty build number
+            releaseType: .major,
+            releaseNotes: "", // Invalid empty release notes
+            changelog: [], // Invalid empty changelog
+            artifacts: [],
+            deploymentTargets: [] // Invalid empty deployment targets
+        )
+        
+        let invalidReleaseManager = AnimationReleaseManager(
+            configuration: invalidConfig,
+            deploymentManager: deploymentManager
+        )
+        
+        // When: Running pre-release validation
+        let result = await invalidReleaseManager.runPreReleaseValidation()
+        
+        // Then: Validation should fail
+        XCTAssertFalse(result.success)
+        XCTAssertNotNil(result.error)
+    }
+    
+    // MARK: - Version Management Tests
+    
+    func testVersionManagementSuccess() async throws {
+        // Given: Release manager ready
+        XCTAssertFalse(releaseManager.isReleasing)
+        
+        // When: Managing version
+        let result = await releaseManager.manageVersion()
+        
+        // Then: Version management should succeed
+        XCTAssertTrue(result.success)
+        XCTAssertEqual(result.version, "1.3.0")
+        XCTAssertEqual(result.buildNumber, "150")
+        XCTAssertEqual(result.tagName, "v1.3.0")
+        XCTAssertNil(result.error)
+    }
+    
+    func testVersionManagementWithDifferentVersions() async throws {
+        // Test different version formats
+        let versions = [
+            ("1.0.0", "100", .major),
+            ("1.1.0", "110", .minor),
+            ("1.1.1", "111", .patch),
+            ("2.0.0-beta", "200", .preRelease("beta"))
+        ]
+        
+        for (version, buildNumber, releaseType) in versions {
+            let versionConfig = ReleaseConfiguration(
+                version: version,
+                buildNumber: buildNumber,
+                releaseType: releaseType,
+                releaseNotes: "Test release",
+                changelog: [
+                    ChangelogEntry(
+                        type: .feature,
+                        title: "Test Feature",
+                        description: "Test description",
+                        author: "Test Author",
+                        date: Date(),
+                        issueNumber: "TEST-123",
+                        breaking: false
+                    )
+                ],
+                artifacts: [],
+                deploymentTargets: releaseManager.configuration.deploymentTargets
+            )
+            
+            let versionReleaseManager = AnimationReleaseManager(
+                configuration: versionConfig,
+                deploymentManager: deploymentManager
+            )
+            
+            let result = await versionReleaseManager.manageVersion()
+            
+            XCTAssertTrue(result.success)
+            XCTAssertEqual(result.version, version)
+            XCTAssertEqual(result.buildNumber, buildNumber)
+            XCTAssertEqual(result.tagName, "v\(version)")
+        }
+    }
+    
+    // MARK: - Release Notes Generation Tests
+    
+    func testGenerateReleaseNotesSuccess() async throws {
+        // Given: Release manager ready
+        XCTAssertFalse(releaseManager.isReleasing)
+        
+        // When: Generating release notes
+        let result = await releaseManager.generateReleaseNotes()
+        
+        // Then: Release notes should be generated
+        XCTAssertTrue(result.success)
+        XCTAssertFalse(result.releaseNotes.isEmpty)
+        XCTAssertFalse(result.releaseNotesPath.isEmpty)
+        XCTAssertNil(result.error)
+        
+        // Verify release notes content
+        XCTAssertTrue(result.releaseNotes.contains("Animation System 1.3.0"))
+        XCTAssertTrue(result.releaseNotes.contains("Minor Release"))
+        XCTAssertTrue(result.releaseNotes.contains("Build Number: 150"))
+        XCTAssertTrue(result.releaseNotes.contains("Enhanced animation system"))
+        XCTAssertTrue(result.releaseNotes.contains("Enhanced Animation Performance"))
+        XCTAssertTrue(result.releaseNotes.contains("Fixed Accessibility Issues"))
+        XCTAssertTrue(result.releaseNotes.contains("Optimized Memory Usage"))
+    }
+    
+    func testGenerateReleaseNotesWithBreakingChanges() async throws {
+        // Given: Release configuration with breaking changes
+        let breakingConfig = ReleaseConfiguration(
+            version: "2.0.0",
+            buildNumber: "200",
+            releaseType: .major,
+            releaseNotes: "Major release with breaking changes.",
+            changelog: [
+                ChangelogEntry(
+                    type: .breaking,
+                    title: "Breaking Change",
+                    description: "This is a breaking change.",
+                    author: "Team",
+                    date: Date(),
+                    issueNumber: "BREAK-123",
+                    breaking: true
+                ),
+                ChangelogEntry(
+                    type: .feature,
+                    title: "New Feature",
+                    description: "New feature description.",
+                    author: "Team",
+                    date: Date(),
+                    issueNumber: "FEAT-123",
+                    breaking: false
+                )
+            ],
+            artifacts: [],
+            deploymentTargets: releaseManager.configuration.deploymentTargets
+        )
+        
+        let breakingReleaseManager = AnimationReleaseManager(
+            configuration: breakingConfig,
+            deploymentManager: deploymentManager
+        )
+        
+        // When: Generating release notes
+        let result = await breakingReleaseManager.generateReleaseNotes()
+        
+        // Then: Release notes should include breaking changes warning
+        XCTAssertTrue(result.success)
+        XCTAssertTrue(result.releaseNotes.contains("⚠️ Breaking Changes"))
+        XCTAssertTrue(result.releaseNotes.contains("This release contains breaking changes"))
+        XCTAssertTrue(result.releaseNotes.contains("Breaking Change"))
+        XCTAssertTrue(result.releaseNotes.contains("New Feature"))
+    }
+    
+    // MARK: - Changelog Generation Tests
+    
+    func testGenerateChangelogSuccess() async throws {
+        // Given: Release manager ready
+        XCTAssertFalse(releaseManager.isReleasing)
+        
+        // When: Generating changelog
+        let result = await releaseManager.generateChangelog()
+        
+        // Then: Changelog should be generated
+        XCTAssertTrue(result.success)
+        XCTAssertFalse(result.changelog.isEmpty)
+        XCTAssertFalse(result.changelogPath.isEmpty)
+        XCTAssertNil(result.error)
+        
+        // Verify changelog content
+        XCTAssertTrue(result.changelog.contains("Changelog - Animation System 1.3.0"))
+        XCTAssertTrue(result.changelog.contains("✨ Features"))
+        XCTAssertTrue(result.changelog.contains("🐛 Bug Fixes"))
+        XCTAssertTrue(result.changelog.contains("⚡ Performance"))
+        XCTAssertTrue(result.changelog.contains("Enhanced Animation Performance"))
+        XCTAssertTrue(result.changelog.contains("Fixed Accessibility Issues"))
+        XCTAssertTrue(result.changelog.contains("Optimized Memory Usage"))
+        XCTAssertTrue(result.changelog.contains("Animation Team"))
+        XCTAssertTrue(result.changelog.contains("Accessibility Team"))
+        XCTAssertTrue(result.changelog.contains("Performance Team"))
+        XCTAssertTrue(result.changelog.contains("ANIM-123"))
+        XCTAssertTrue(result.changelog.contains("ACC-456"))
+        XCTAssertTrue(result.changelog.contains("PERF-789"))
+        XCTAssertTrue(result.changelog.contains("Statistics"))
+        XCTAssertTrue(result.changelog.contains("Total changes: 3"))
+        XCTAssertTrue(result.changelog.contains("Breaking changes: 0"))
+        XCTAssertTrue(result.changelog.contains("Contributors: 3"))
+    }
+    
+    func testGenerateChangelogWithBreakingChanges() async throws {
+        // Given: Release configuration with breaking changes
+        let breakingConfig = ReleaseConfiguration(
+            version: "2.0.0",
+            buildNumber: "200",
+            releaseType: .major,
+            releaseNotes: "Major release with breaking changes.",
+            changelog: [
+                ChangelogEntry(
+                    type: .breaking,
+                    title: "Breaking Change",
+                    description: "This is a breaking change.",
+                    author: "Team",
+                    date: Date(),
+                    issueNumber: "BREAK-123",
+                    breaking: true
+                ),
+                ChangelogEntry(
+                    type: .feature,
+                    title: "New Feature",
+                    description: "New feature description.",
+                    author: "Team",
+                    date: Date(),
+                    issueNumber: "FEAT-123",
+                    breaking: false
+                )
+            ],
+            artifacts: [],
+            deploymentTargets: releaseManager.configuration.deploymentTargets
+        )
+        
+        let breakingReleaseManager = AnimationReleaseManager(
+            configuration: breakingConfig,
+            deploymentManager: deploymentManager
+        )
+        
+        // When: Generating changelog
+        let result = await breakingReleaseManager.generateChangelog()
+        
+        // Then: Changelog should include breaking changes
+        XCTAssertTrue(result.success)
+        XCTAssertTrue(result.changelog.contains("💥 Breaking Changes"))
+        XCTAssertTrue(result.changelog.contains("Breaking Change"))
+        XCTAssertTrue(result.changelog.contains("✨ Features"))
+        XCTAssertTrue(result.changelog.contains("New Feature"))
+        XCTAssertTrue(result.changelog.contains("Breaking changes: 1"))
+    }
+    
+    // MARK: - Artifact Creation Tests
+    
+    func testCreateArtifactsSuccess() async throws {
+        // Given: Release manager ready
+        XCTAssertFalse(releaseManager.isReleasing)
+        
+        // When: Creating artifacts
+        let result = await releaseManager.createArtifacts()
+        
+        // Then: Artifacts should be created
+        XCTAssertTrue(result.success)
+        XCTAssertFalse(result.artifacts.isEmpty)
+        XCTAssertGreaterThan(result.totalSize, 0)
+        XCTAssertNil(result.error)
+        
+        // Verify artifact types
+        let appArtifacts = result.artifacts.filter { $0.type == .app }
+        let dSYMArtifacts = result.artifacts.filter { $0.type == .dSYM }
+        let documentationArtifacts = result.artifacts.filter { $0.type == .documentation }
+        let releaseNotesArtifacts = result.artifacts.filter { $0.type == .releaseNotes }
+        let changelogArtifacts = result.artifacts.filter { $0.type == .changelog }
+        
+        XCTAssertGreaterThan(appArtifacts.count, 0)
+        XCTAssertGreaterThan(dSYMArtifacts.count, 0)
+        XCTAssertGreaterThan(documentationArtifacts.count, 0)
+        XCTAssertGreaterThan(releaseNotesArtifacts.count, 0)
+        XCTAssertGreaterThan(changelogArtifacts.count, 0)
+        
+        // Verify artifact properties
+        for artifact in result.artifacts {
+            XCTAssertFalse(artifact.name.isEmpty)
+            XCTAssertFalse(artifact.path.isEmpty)
+            XCTAssertGreaterThan(artifact.size, 0)
+            XCTAssertFalse(artifact.checksum.isEmpty)
+        }
+    }
+    
+    // MARK: - Deployment to Targets Tests
+    
+    func testDeployToTargetsSuccess() async throws {
+        // Given: Release manager ready
+        XCTAssertFalse(releaseManager.isReleasing)
+        
+        // When: Deploying to targets
+        let result = await releaseManager.deployToTargets()
+        
+        // Then: Deployment should succeed
+        XCTAssertTrue(result.success)
+        XCTAssertFalse(result.deploymentResults.isEmpty)
+        XCTAssertGreaterThan(result.successfulDeployments, 0)
+        XCTAssertEqual(result.failedDeployments, 0)
+        XCTAssertNil(result.error)
+        
+        // Verify deployment results
+        for deploymentResult in result.deploymentResults {
+            XCTAssertTrue(deploymentResult.success)
+            XCTAssertNotNil(deploymentResult.deploymentId)
+            XCTAssertNotNil(deploymentResult.deploymentUrl)
+        }
+    }
+    
+    func testDeployToTargetsWithFailures() async throws {
+        // Given: Release configuration with failing deployment targets
+        let failingConfig = ReleaseConfiguration(
+            version: "1.3.0",
+            buildNumber: "150",
+            releaseType: .minor,
+            releaseNotes: "Test release",
+            changelog: [
+                ChangelogEntry(
+                    type: .feature,
+                    title: "Test Feature",
+                    description: "Test description",
+                    author: "Test Author",
+                    date: Date(),
+                    issueNumber: "TEST-123",
+                    breaking: false
+                )
+            ],
+            artifacts: [],
+            deploymentTargets: [
+                DeploymentTarget(
+                    environment: SiriMacApp.DeploymentEnvironment.production,
+                    configuration: DeploymentConfiguration(
+                        environment: SiriMacApp.DeploymentEnvironment.production,
+                        buildConfiguration: BuildConfiguration(
+                            scheme: "InvalidScheme",
+                            configuration: "InvalidConfig",
+                            destination: "invalid",
+                            enableCodeCoverage: true,
+                            enableParallelTesting: true
+                        ),
+                        signingConfiguration: SigningConfiguration(
+                            teamId: "INVALID_TEAM",
+                            certificateName: "Invalid Certificate",
+                            provisioningProfile: "Invalid Profile",
+                            entitlements: "Invalid.entitlements"
+                        ),
+                        distributionConfiguration: DistributionConfiguration(
+                            method: .appStore,
+                            exportOptions: ExportOptions(
+                                method: "invalid",
+                                teamId: "INVALID_TEAM",
+                                compileBitcode: true,
+                                uploadBitcode: true,
+                                uploadSymbols: true,
+                                manageVersionAndBuildNumber: true
+                            ),
+                            uploadConfiguration: UploadConfiguration(
+                                destination: .appStore,
+                                credentials: UploadCredentials(
+                                    apiKey: "INVALID_KEY",
+                                    apiIssuer: "INVALID_ISSUER",
+                                    keyId: "INVALID_ID"
+                                ),
+                                metadata: UploadMetadata(
+                                    version: "invalid",
+                                    buildNumber: "invalid",
+                                    releaseNotes: "",
+                                    whatsNew: ""
+                                )
+                            )
+                        ),
+                        monitoringConfiguration: MonitoringConfiguration(
+                            enableCrashReporting: true,
+                            enableAnalytics: true,
+                            enablePerformanceMonitoring: true,
+                            enableErrorTracking: true,
+                            alertConfiguration: AlertConfiguration(
+                                enableAlerts: true,
+                                alertChannels: [.email("invalid@invalid")],
+                                thresholds: AlertThresholds(
+                                    criticalThreshold: -1.0,
+                                    warningThreshold: -1.0,
+                                    infoThreshold: -1.0
+                                ),
+                                escalationPolicy: EscalationPolicy(
+                                    autoEscalate: true,
+                                    levels: []
+                                )
+                            ),
+                            dashboardConfiguration: DashboardConfiguration(
+                                enableRealTimeMonitoring: true,
+                                refreshInterval: -1.0
+                            )
+                        )
+                    ),
+                    autoDeploy: true
+                )
+            ]
+        )
+        
+        let failingReleaseManager = AnimationReleaseManager(
+            configuration: failingConfig,
+            deploymentManager: deploymentManager
+        )
+        
+        // When: Deploying to failing targets
+        let result = await failingReleaseManager.deployToTargets()
+        
+        // Then: Deployment should fail
+        XCTAssertFalse(result.success)
+        XCTAssertGreaterThan(result.failedDeployments, 0)
+        XCTAssertNotNil(result.error)
+    }
+    
+    // MARK: - GitHub Release Creation Tests
+    
+    func testCreateGitHubReleaseSuccess() async throws {
+        // Given: Release manager ready
+        XCTAssertFalse(releaseManager.isReleasing)
+        
+        // When: Creating GitHub release
+        let result = await releaseManager.createGitHubRelease()
+        
+        // Then: GitHub release should be created
+        XCTAssertTrue(result.success)
+        XCTAssertFalse(result.releaseId.isEmpty)
+        XCTAssertFalse(result.releaseUrl.isEmpty)
+        XCTAssertEqual(result.tagName, "v1.3.0")
+        XCTAssertNil(result.error)
+        
+        // Verify release URL format
+        XCTAssertTrue(result.releaseUrl.contains("github.com"))
+        XCTAssertTrue(result.releaseUrl.contains("SiriMacApp"))
+        XCTAssertTrue(result.releaseUrl.contains("v1.3.0"))
+    }
+    
+    func testCreateGitHubReleaseWithPreRelease() async throws {
+        // Given: Release configuration with pre-release
+        let preReleaseConfig = ReleaseConfiguration(
+            version: "1.3.0-beta",
+            buildNumber: "150",
+            releaseType: .preRelease("beta"),
+            releaseNotes: "Beta release",
+            changelog: [
+                ChangelogEntry(
+                    type: .feature,
+                    title: "Beta Feature",
+                    description: "Beta feature description",
+                    author: "Team",
+                    date: Date(),
+                    issueNumber: "BETA-123",
+                    breaking: false
+                )
+            ],
+            artifacts: [],
+            deploymentTargets: releaseManager.configuration.deploymentTargets
+        )
+        
+        let preReleaseManager = AnimationReleaseManager(
+            configuration: preReleaseConfig,
+            deploymentManager: deploymentManager
+        )
+        
+        // When: Creating GitHub release
+        let result = await preReleaseManager.createGitHubRelease()
+        
+        // Then: GitHub release should be created as pre-release
+        XCTAssertTrue(result.success)
+        XCTAssertEqual(result.tagName, "v1.3.0-beta")
+        XCTAssertTrue(result.releaseUrl.contains("v1.3.0-beta"))
+    }
+    
+    // MARK: - Full Release Tests
+    
+    func testFullReleaseSuccess() async throws {
+        // Given: Release manager ready
+        XCTAssertFalse(releaseManager.isReleasing)
+        XCTAssertNil(releaseManager.currentStep)
+        XCTAssertNil(releaseManager.releaseResults)
+        
+        // When: Running full release
+        let results = await releaseManager.createRelease()
+        
+        // Then: Release should complete successfully
+        XCTAssertTrue(results.success)
+        XCTAssertNotNil(results.startTime)
+        XCTAssertNotNil(results.endTime)
+        XCTAssertNil(results.failureReason)
+        XCTAssertEqual(results.version, "1.3.0")
+        XCTAssertEqual(results.buildNumber, "150")
+        XCTAssertEqual(results.releaseType, .minor)
+        
+        // Verify all components executed
+        XCTAssertNotNil(results.preReleaseValidation)
+        XCTAssertNotNil(results.versionManagement)
+        XCTAssertNotNil(results.generateReleaseNotes)
+        XCTAssertNotNil(results.generateChangelog)
+        XCTAssertNotNil(results.createArtifacts)
+        XCTAssertNotNil(results.deployToTargets)
+        XCTAssertNotNil(results.createGitHubRelease)
+        
+        // Verify release state
+        XCTAssertFalse(releaseManager.isReleasing)
+        XCTAssertNil(releaseManager.currentStep)
+        XCTAssertNotNil(releaseManager.releaseResults)
+        XCTAssertFalse(releaseManager.releaseLogs.isEmpty)
+    }
+    
+    func testReleaseWithFailures() async throws {
+        // Given: Release configuration with invalid data
+        let invalidConfig = ReleaseConfiguration(
+            version: "", // Invalid empty version
+            buildNumber: "", // Invalid empty build number
+            releaseType: .major,
+            releaseNotes: "", // Invalid empty release notes
+            changelog: [], // Invalid empty changelog
+            artifacts: [],
+            deploymentTargets: [] // Invalid empty deployment targets
+        )
+        
+        let invalidReleaseManager = AnimationReleaseManager(
+            configuration: invalidConfig,
+            deploymentManager: deploymentManager
+        )
+        
+        // When: Running release with invalid configuration
+        let results = await invalidReleaseManager.createRelease()
+        
+        // Then: Release should fail gracefully
+        XCTAssertFalse(results.success)
+        XCTAssertNotNil(results.failureReason)
+        XCTAssertNotNil(results.startTime)
+        XCTAssertNotNil(results.endTime)
+        XCTAssertEqual(results.version, "")
+        XCTAssertEqual(results.buildNumber, "")
+        
+        // Verify release state
+        XCTAssertFalse(invalidReleaseManager.isReleasing)
+        XCTAssertNil(invalidReleaseManager.currentStep)
+        XCTAssertNotNil(invalidReleaseManager.releaseResults)
+    }
+    
+    // MARK: - Logging Tests
+    
+    func testReleaseLogging() async throws {
+        // Given: Release manager ready
+        XCTAssertTrue(releaseManager.releaseLogs.isEmpty)
+        
+        // When: Running release
+        _ = await releaseManager.createRelease()
+        
+        // Then: Logs should be generated
+        XCTAssertFalse(releaseManager.releaseLogs.isEmpty)
+        
+        // Verify log structure
+        for log in releaseManager.releaseLogs {
+            XCTAssertNotNil(log.timestamp)
+            XCTAssertFalse(log.message.isEmpty)
+            XCTAssertTrue([.info, .success, .warning, .error].contains(log.level))
+        }
+        
+        // Verify specific log entries
+        let infoLogs = releaseManager.releaseLogs.filter { $0.level == .info }
+        let successLogs = releaseManager.releaseLogs.filter { $0.level == .success }
+        
+        XCTAssertGreaterThan(infoLogs.count, 0)
+        XCTAssertGreaterThan(successLogs.count, 0)
+    }
+    
+    // MARK: - Release Type Tests
+    
+    func testDifferentReleaseTypes() async throws {
+        // Test different release types
+        let releaseTypes: [(ReleaseType, String, String)] = [
+            (.major, "2.0.0", "200"),
+            (.minor, "1.3.0", "150"),
+            (.patch, "1.2.1", "121"),
+            (.preRelease("beta"), "1.3.0-beta", "150"),
+            (.preRelease("alpha"), "1.3.0-alpha", "150"),
+            (.preRelease("rc"), "1.3.0-rc", "150")
+        ]
+        
+        for (releaseType, version, buildNumber) in releaseTypes {
+            let typeConfig = ReleaseConfiguration(
+                version: version,
+                buildNumber: buildNumber,
+                releaseType: releaseType,
+                releaseNotes: "Test release",
+                changelog: [
+                    ChangelogEntry(
+                        type: .feature,
+                        title: "Test Feature",
+                        description: "Test description",
+                        author: "Test Author",
+                        date: Date(),
+                        issueNumber: "TEST-123",
+                        breaking: false
+                    )
+                ],
+                artifacts: [],
+                deploymentTargets: releaseManager.configuration.deploymentTargets
+            )
+            
+            let typeReleaseManager = AnimationReleaseManager(
+                configuration: typeConfig,
+                deploymentManager: deploymentManager
+            )
+            
+            let results = await typeReleaseManager.createRelease()
+            
+            // All release types should complete successfully
+            XCTAssertTrue(results.success)
+            XCTAssertEqual(results.version, version)
+            XCTAssertEqual(results.buildNumber, buildNumber)
+            XCTAssertEqual(results.releaseType, releaseType)
+        }
+    }
+    
+    // MARK: - Performance Tests
+    
+    func testReleasePerformance() async throws {
+        // Given: Release manager ready
+        let startTime = CFAbsoluteTimeGetCurrent()
+        
+        // When: Running release
+        _ = await releaseManager.createRelease()
+        
+        // Then: Release should complete within reasonable time
+        let endTime = CFAbsoluteTimeGetCurrent()
+        let executionTime = endTime - startTime
+        
+        // Release should complete within 30 seconds (allowing for simulation delays)
+        XCTAssertLessThan(executionTime, 30.0, "Release execution took too long: \(executionTime)s")
+        
+        // Verify reasonable execution time (should be at least 1 second due to simulation delays)
+        XCTAssertGreaterThan(executionTime, 1.0, "Release execution was too fast: \(executionTime)s")
+    }
+    
+    // MARK: - Error Handling Tests
+    
+    func testReleaseErrorHandling() async throws {
+        // Given: Release manager with invalid configuration
+        let invalidConfig = ReleaseConfiguration(
+            version: "", // Invalid empty version
+            buildNumber: "", // Invalid empty build number
+            releaseType: .major,
+            releaseNotes: "", // Invalid empty release notes
+            changelog: [], // Invalid empty changelog
+            artifacts: [],
+            deploymentTargets: [] // Invalid empty deployment targets
+        )
+        
+        let invalidReleaseManager = AnimationReleaseManager(
+            configuration: invalidConfig,
+            deploymentManager: deploymentManager
+        )
+        
+        // When: Running release with invalid configuration
+        let results = await invalidReleaseManager.createRelease()
+        
+        // Then: Release should handle errors gracefully
+        XCTAssertFalse(results.success)
+        XCTAssertNotNil(results.failureReason)
+        
+        // Verify error logging
+        let errorLogs = invalidReleaseManager.releaseLogs.filter { $0.level == .error }
+        XCTAssertGreaterThan(errorLogs.count, 0)
+    }
+}
+
+// MARK: - Test Extensions
+
+extension AnimationReleaseManager {
+    func runPreReleaseValidation() async -> PreReleaseValidationResult {
+        // Expose runPreReleaseValidation for testing
+        return await self.runPreReleaseValidation()
+    }
+    
+    func manageVersion() async -> VersionManagementResult {
+        // Expose manageVersion for testing
+        return await self.manageVersion()
+    }
+    
+    func generateReleaseNotes() async -> GenerateReleaseNotesResult {
+        // Expose generateReleaseNotes for testing
+        return await self.generateReleaseNotes()
+    }
+    
+    func generateChangelog() async -> GenerateChangelogResult {
+        // Expose generateChangelog for testing
+        return await self.generateChangelog()
+    }
+    
+    func createArtifacts() async -> CreateArtifactsResult {
+        // Expose createArtifacts for testing
+        return await self.createArtifacts()
+    }
+    
+    func deployToTargets() async -> DeployToTargetsResult {
+        // Expose deployToTargets for testing
+        return await self.deployToTargets()
+    }
+    
+    func createGitHubRelease() async -> CreateGitHubReleaseResult {
+        // Expose createGitHubRelease for testing
+        return await self.createGitHubRelease()
+    }
+} 

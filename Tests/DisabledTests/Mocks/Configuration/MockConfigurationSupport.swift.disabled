@@ -1,0 +1,794 @@
+import Foundation
+@testable import SiriMacApp
+
+/// Mock Configuration Support - Task 4.0.2 RED PHASE
+/// Comprehensive mock infrastructure for configuration testing
+/// Provides realistic behavior simulation for all configuration operations
+
+// MARK: - Mock Configuration Manager
+
+/// Primary mock for configuration management operations
+class MockConfigurationManager {
+    
+    // MARK: - State Tracking
+    var loadConfigurationCalled = false
+    var saveConfigurationCalled = false
+    var setUserPreferenceCalled = false
+    var getUserPreferenceCalled = false
+    var migrationCalled = false
+    var validationCalled = false
+    
+    // MARK: - Call History
+    var loadConfigurationCallHistory: [Date] = []
+    var saveConfigurationCallHistory: [(config: AppConfiguration, timestamp: Date)] = []
+    var userPreferenceCallHistory: [(key: String, value: UserPreference?, timestamp: Date)] = []
+    
+    // MARK: - Mock Configuration
+    var shouldSimulateSlowLoading = false
+    var shouldSimulateLoadFailure = false
+    var shouldSimulateSaveFailure = false
+    var shouldSimulateValidationFailure = false
+    var shouldSimulateMigrationFailure = false
+    
+    var loadDelay: TimeInterval = 0.0
+    var saveDelay: TimeInterval = 0.0
+    
+    // MARK: - Mock Data
+    var configurationToReturn: AppConfiguration?
+    var errorToReturn: ConfigurationError = .storageError
+    var userPreferences: [String: UserPreference] = [:]
+    
+    // MARK: - Configuration Management
+    
+    func loadConfiguration(completion: @escaping (Result<AppConfiguration, Error>) -> Void) {
+        loadConfigurationCalled = true
+        loadConfigurationCallHistory.append(Date())
+        
+        let executeCompletion = {
+            if self.shouldSimulateLoadFailure {
+                completion(.failure(self.errorToReturn))
+            } else {
+                let config = self.configurationToReturn ?? AppConfiguration.defaultConfiguration()
+                completion(.success(config))
+            }
+        }
+        
+        if shouldSimulateSlowLoading || loadDelay > 0 {
+            let delay = loadDelay > 0 ? loadDelay : 2.0
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+                executeCompletion()
+            }
+        } else {
+            executeCompletion()
+        }
+    }
+    
+    func saveConfiguration(_ configuration: AppConfiguration, completion: @escaping (Result<Void, Error>) -> Void) {
+        saveConfigurationCalled = true
+        saveConfigurationCallHistory.append((config: configuration, timestamp: Date()))
+        
+        let executeCompletion = {
+            if self.shouldSimulateSaveFailure {
+                completion(.failure(self.errorToReturn))
+            } else {
+                // Simulate successful save by updating our stored configuration
+                self.configurationToReturn = configuration
+                completion(.success(()))
+            }
+        }
+        
+        if saveDelay > 0 {
+            DispatchQueue.main.asyncAfter(deadline: .now() + saveDelay) {
+                executeCompletion()
+            }
+        } else {
+            executeCompletion()
+        }
+    }
+    
+    func setUserPreference(_ preference: UserPreference, completion: @escaping (Result<Void, Error>) -> Void) {
+        setUserPreferenceCalled = true
+        userPreferenceCallHistory.append((key: preference.key, value: preference, timestamp: Date()))
+        
+        // Store preference in mock storage
+        userPreferences[preference.key] = preference
+        completion(.success(()))
+    }
+    
+    func getUserPreference(key: String, completion: @escaping (Result<UserPreference, Error>) -> Void) {
+        getUserPreferenceCalled = true
+        userPreferenceCallHistory.append((key: key, value: nil, timestamp: Date()))
+        
+        if let preference = userPreferences[key] {
+            completion(.success(preference))
+        } else {
+            completion(.failure(ConfigurationError.storageError))
+        }
+    }
+    
+    func migrateConfiguration(from oldVersion: String, to newVersion: String, completion: @escaping (Result<AppConfiguration, Error>) -> Void) {
+        migrationCalled = true
+        
+        if shouldSimulateMigrationFailure {
+            completion(.failure(ConfigurationError.migrationFailed))
+        } else {
+            var config = configurationToReturn ?? AppConfiguration.defaultConfiguration()
+            // Simulate migration by updating version
+            config = AppConfiguration(
+                hotkey: config.hotkey,
+                menu: config.menu,
+                version: newVersion,
+                lastModified: Date()
+            )
+            completion(.success(config))
+        }
+    }
+    
+    // MARK: - Test Utilities
+    
+    func reset() {
+        loadConfigurationCalled = false
+        saveConfigurationCalled = false
+        setUserPreferenceCalled = false
+        getUserPreferenceCalled = false
+        migrationCalled = false
+        validationCalled = false
+        
+        loadConfigurationCallHistory.removeAll()
+        saveConfigurationCallHistory.removeAll()
+        userPreferenceCallHistory.removeAll()
+        
+        shouldSimulateSlowLoading = false
+        shouldSimulateLoadFailure = false
+        shouldSimulateSaveFailure = false
+        shouldSimulateValidationFailure = false
+        shouldSimulateMigrationFailure = false
+        
+        loadDelay = 0.0
+        saveDelay = 0.0
+        
+        configurationToReturn = nil
+        userPreferences.removeAll()
+    }
+    
+    func getCallCount(for operation: ConfigurationOperation) -> Int {
+        switch operation {
+        case .load:
+            return loadConfigurationCallHistory.count
+        case .save:
+            return saveConfigurationCallHistory.count
+        case .setPreference:
+            return userPreferenceCallHistory.filter { $0.value != nil }.count
+        case .getPreference:
+            return userPreferenceCallHistory.filter { $0.value == nil }.count
+        }
+    }
+}
+
+// MARK: - Mock Configuration Storage
+
+/// Mock storage layer for configuration persistence
+class MockConfigurationStorage {
+    
+    // MARK: - State Tracking
+    var saveWasCalled = false
+    var loadWasCalled = false
+    var deleteWasCalled = false
+    var existsWasCalled = false
+    
+    // MARK: - Mock Configuration
+    var shouldReturnError = false
+    var errorToReturn: Error = ConfigurationError.storageError
+    var storageDelay: TimeInterval = 0.0
+    
+    // MARK: - Mock Data
+    var storedConfiguration: AppConfiguration?
+    var fileExists = true
+    var storageMode: StorageMode = .memory
+    
+    // MARK: - Storage Operations
+    
+    func save(_ configuration: AppConfiguration, to url: URL? = nil, completion: @escaping (Result<Void, Error>) -> Void) {
+        saveWasCalled = true
+        
+        let executeCompletion = {
+            if self.shouldReturnError {
+                completion(.failure(self.errorToReturn))
+            } else {
+                self.storedConfiguration = configuration
+                completion(.success(()))
+            }
+        }
+        
+        if storageDelay > 0 {
+            DispatchQueue.main.asyncAfter(deadline: .now() + storageDelay) {
+                executeCompletion()
+            }
+        } else {
+            executeCompletion()
+        }
+    }
+    
+    func load(from url: URL? = nil, completion: @escaping (Result<AppConfiguration, Error>) -> Void) {
+        loadWasCalled = true
+        
+        let executeCompletion = {
+            if self.shouldReturnError {
+                completion(.failure(self.errorToReturn))
+            } else if let config = self.storedConfiguration {
+                completion(.success(config))
+            } else {
+                completion(.success(AppConfiguration.defaultConfiguration()))
+            }
+        }
+        
+        if storageDelay > 0 {
+            DispatchQueue.main.asyncAfter(deadline: .now() + storageDelay) {
+                executeCompletion()
+            }
+        } else {
+            executeCompletion()
+        }
+    }
+    
+    func delete(at url: URL? = nil, completion: @escaping (Result<Void, Error>) -> Void) {
+        deleteWasCalled = true
+        
+        if shouldReturnError {
+            completion(.failure(errorToReturn))
+        } else {
+            storedConfiguration = nil
+            completion(.success(()))
+        }
+    }
+    
+    func exists(at url: URL? = nil) -> Bool {
+        existsWasCalled = true
+        return fileExists
+    }
+    
+    // MARK: - Test Utilities
+    
+    func reset() {
+        saveWasCalled = false
+        loadWasCalled = false
+        deleteWasCalled = false
+        existsWasCalled = false
+        shouldReturnError = false
+        storageDelay = 0.0
+        storedConfiguration = nil
+        fileExists = true
+        storageMode = .memory
+    }
+    
+    func simulateCorruptedData() {
+        shouldReturnError = true
+        errorToReturn = ConfigurationError.corruptedData
+    }
+    
+    func simulateStorageFailure() {
+        shouldReturnError = true
+        errorToReturn = ConfigurationError.storageError
+    }
+    
+    func simulateSlowStorage(delay: TimeInterval = 1.0) {
+        storageDelay = delay
+    }
+}
+
+// MARK: - Mock Configuration Validator
+
+/// Mock validator for configuration validation logic
+class MockConfigurationValidator {
+    
+    // MARK: - State Tracking
+    var validateConfigurationCalled = false
+    var validateHotkeyCalled = false
+    var validateMenuCalled = false
+    var validatePreferenceCalled = false
+    
+    // MARK: - Call History
+    var validationCallHistory: [(type: ValidationType, timestamp: Date)] = []
+    
+    // MARK: - Mock Configuration
+    var shouldFailValidation = false
+    var validationErrors: [String] = []
+    var customValidationRules: [String: (Any) -> ValidationResult] = [:]
+    
+    // MARK: - Validation Methods
+    
+    func validateConfiguration(_ configuration: AppConfiguration) -> ValidationResult {
+        validateConfigurationCalled = true
+        validationCallHistory.append((type: .configuration, timestamp: Date()))
+        
+        if shouldFailValidation {
+            return ValidationResult(isValid: false, errors: validationErrors)
+        }
+        
+        var errors: [String] = []
+        
+        // Validate hotkey configuration
+        let hotkeyResult = validateHotkeyConfiguration(configuration.hotkey)
+        errors.append(contentsOf: hotkeyResult.errors)
+        
+        // Validate menu configuration
+        let menuResult = validateMenuConfiguration(configuration.menu)
+        errors.append(contentsOf: menuResult.errors)
+        
+        // Validate version format
+        if !isValidVersionFormat(configuration.version) {
+            errors.append("Invalid version format")
+        }
+        
+        return ValidationResult(isValid: errors.isEmpty, errors: errors)
+    }
+    
+    func validateHotkeyConfiguration(_ hotkey: HotkeyConfiguration) -> ValidationResult {
+        validateHotkeyCalled = true
+        validationCallHistory.append((type: .hotkey, timestamp: Date()))
+        
+        if shouldFailValidation {
+            return ValidationResult(isValid: false, errors: validationErrors)
+        }
+        
+        var errors: [String] = []
+        
+        if hotkey.mainHotkey.isEmpty {
+            errors.append("Main hotkey cannot be empty")
+        }
+        
+        if hotkey.mainHotkey == "InvalidHotkey" {
+            errors.append("Invalid hotkey format")
+        }
+        
+        if !isValidHotkeyFormat(hotkey.mainHotkey) {
+            errors.append("Hotkey format is invalid")
+        }
+        
+        // Check for conflicts with system shortcuts
+        if isSystemReservedHotkey(hotkey.mainHotkey) {
+            errors.append("Hotkey conflicts with system shortcut")
+        }
+        
+        return ValidationResult(isValid: errors.isEmpty, errors: errors)
+    }
+    
+    func validateMenuConfiguration(_ menu: MenuConfiguration) -> ValidationResult {
+        validateMenuCalled = true
+        validationCallHistory.append((type: .menu, timestamp: Date()))
+        
+        if shouldFailValidation {
+            return ValidationResult(isValid: false, errors: validationErrors)
+        }
+        
+        var errors: [String] = []
+        
+        if menu.itemOrder.isEmpty {
+            errors.append("Menu item order cannot be empty")
+        }
+        
+        if menu.visibleItems.isEmpty {
+            errors.append("At least one menu item must be visible")
+        }
+        
+        // Check for invalid item references
+        let validItems = Set(["AI Chat", "Task Management", "Text Summarization", "Weather", "Notes"])
+        let invalidItems = menu.visibleItems.subtracting(validItems)
+        if !invalidItems.isEmpty {
+            errors.append("Invalid menu items: \(invalidItems.joined(separator: ", "))")
+        }
+        
+        return ValidationResult(isValid: errors.isEmpty, errors: errors)
+    }
+    
+    func validateUserPreference(_ preference: UserPreference) -> ValidationResult {
+        validatePreferenceCalled = true
+        validationCallHistory.append((type: .preference, timestamp: Date()))
+        
+        if shouldFailValidation {
+            return ValidationResult(isValid: false, errors: validationErrors)
+        }
+        
+        var errors: [String] = []
+        
+        if preference.key.isEmpty {
+            errors.append("Preference key cannot be empty")
+        }
+        
+        // Validate value type matches declared type
+        switch (preference.type, preference.value) {
+        case (.string, .string):
+            break
+        case (.boolean, .boolean):
+            break
+        case (.integer, .integer):
+            break
+        case (.double, .double):
+            break
+        default:
+            errors.append("Preference value type mismatch")
+        }
+        
+        // Apply custom validation rules if any
+        if let customRule = customValidationRules[preference.key] {
+            let customResult = customRule(preference.value)
+            errors.append(contentsOf: customResult.errors)
+        }
+        
+        return ValidationResult(isValid: errors.isEmpty, errors: errors)
+    }
+    
+    // MARK: - Helper Methods
+    
+    private func isValidVersionFormat(_ version: String) -> Bool {
+        let versionRegex = #"^\d+\.\d+\.\d+$"#
+        return version.range(of: versionRegex, options: .regularExpression) != nil
+    }
+    
+    private func isValidHotkeyFormat(_ hotkey: String) -> Bool {
+        // Simple validation for hotkey format (Cmd+Shift+Key, etc.)
+        let components = hotkey.split(separator: "+")
+        return components.count >= 2 && !components.contains("")
+    }
+    
+    private func isSystemReservedHotkey(_ hotkey: String) -> Bool {
+        let systemReservedHotkeys = [
+            "Cmd+Space", // Spotlight
+            "Cmd+Tab",   // App Switcher
+            "Cmd+Q",     // Quit
+            "Cmd+W",     // Close Window
+            "Cmd+Option+Esc" // Force Quit
+        ]
+        return systemReservedHotkeys.contains(hotkey)
+    }
+    
+    // MARK: - Test Utilities
+    
+    func reset() {
+        validateConfigurationCalled = false
+        validateHotkeyCalled = false
+        validateMenuCalled = false
+        validatePreferenceCalled = false
+        validationCallHistory.removeAll()
+        shouldFailValidation = false
+        validationErrors.removeAll()
+        customValidationRules.removeAll()
+    }
+    
+    func addCustomValidationRule(for key: String, rule: @escaping (Any) -> ValidationResult) {
+        customValidationRules[key] = rule
+    }
+    
+    func simulateValidationFailure(with errors: [String]) {
+        shouldFailValidation = true
+        validationErrors = errors
+    }
+    
+    func getValidationCallCount(for type: ValidationType) -> Int {
+        return validationCallHistory.filter { $0.type == type }.count
+    }
+}
+
+// MARK: - Mock User Interface
+
+/// Mock UI components for settings interface testing
+class MockUserInterface {
+    
+    // MARK: - State Tracking
+    var showDialogCalled = false
+    var showNotificationCalled = false
+    var updateUICalled = false
+    var validateInputCalled = false
+    
+    // MARK: - Mock Configuration
+    var shouldSimulateUserCancellation = false
+    var shouldSimulateInvalidInput = false
+    var userResponseDelay: TimeInterval = 0.0
+    
+    // MARK: - Mock Data
+    var lastDialogMessage: String?
+    var lastNotificationText: String?
+    var mockUserInputs: [String: Any] = [:]
+    var dialogResults: [String: Bool] = [:]
+    
+    // MARK: - UI Operations
+    
+    func showConfigurationDialog(title: String, message: String, completion: @escaping (Bool) -> Void) {
+        showDialogCalled = true
+        lastDialogMessage = message
+        
+        let executeCompletion = {
+            let result = self.shouldSimulateUserCancellation ? false : (self.dialogResults[title] ?? true)
+            completion(result)
+        }
+        
+        if userResponseDelay > 0 {
+            DispatchQueue.main.asyncAfter(deadline: .now() + userResponseDelay) {
+                executeCompletion()
+            }
+        } else {
+            executeCompletion()
+        }
+    }
+    
+    func showNotification(text: String, type: NotificationType) {
+        showNotificationCalled = true
+        lastNotificationText = text
+    }
+    
+    func updateConfigurationUI(with configuration: AppConfiguration) {
+        updateUICalled = true
+        // Simulate UI update
+    }
+    
+    func validateUserInput(key: String, value: Any) -> ValidationResult {
+        validateInputCalled = true
+        
+        if shouldSimulateInvalidInput {
+            return ValidationResult(isValid: false, errors: ["Invalid input"])
+        }
+        
+        // Store mock input for testing
+        mockUserInputs[key] = value
+        
+        return ValidationResult(isValid: true, errors: [])
+    }
+    
+    // MARK: - Test Utilities
+    
+    func reset() {
+        showDialogCalled = false
+        showNotificationCalled = false
+        updateUICalled = false
+        validateInputCalled = false
+        shouldSimulateUserCancellation = false
+        shouldSimulateInvalidInput = false
+        userResponseDelay = 0.0
+        lastDialogMessage = nil
+        lastNotificationText = nil
+        mockUserInputs.removeAll()
+        dialogResults.removeAll()
+    }
+    
+    func setMockUserResponse(for dialogTitle: String, response: Bool) {
+        dialogResults[dialogTitle] = response
+    }
+    
+    func simulateSlowUserResponse(delay: TimeInterval = 2.0) {
+        userResponseDelay = delay
+    }
+}
+
+// MARK: - Mock Data Factory
+
+/// Factory for creating realistic test data and scenarios
+class MockConfigurationDataFactory {
+    
+    static func createValidConfiguration() -> AppConfiguration {
+        return AppConfiguration(
+            hotkey: HotkeyConfiguration(
+                mainHotkey: "Cmd+Shift+Space",
+                alternativeHotkeys: ["Cmd+Option+Space", "Cmd+Shift+A"],
+                isEnabled: true
+            ),
+            menu: MenuConfiguration(
+                size: .medium,
+                theme: .auto,
+                itemOrder: ["AI Chat", "Task Management", "Text Summarization"],
+                visibleItems: Set(["AI Chat", "Task Management", "Text Summarization"]),
+                animationEnabled: true
+            ),
+            version: "1.0.0",
+            lastModified: Date()
+        )
+    }
+    
+    static func createInvalidConfiguration() -> AppConfiguration {
+        return AppConfiguration(
+            hotkey: HotkeyConfiguration(
+                mainHotkey: "", // Invalid empty hotkey
+                alternativeHotkeys: [],
+                isEnabled: true
+            ),
+            menu: MenuConfiguration(
+                size: .medium,
+                theme: .auto,
+                itemOrder: [], // Invalid empty order
+                visibleItems: Set(),
+                animationEnabled: true
+            ),
+            version: "invalid.version", // Invalid version format
+            lastModified: Date()
+        )
+    }
+    
+    static func createOldVersionConfiguration() -> AppConfiguration {
+        return AppConfiguration(
+            hotkey: HotkeyConfiguration(
+                mainHotkey: "Cmd+Shift+Space",
+                alternativeHotkeys: [],
+                isEnabled: true
+            ),
+            menu: MenuConfiguration(
+                size: .small,
+                theme: .light,
+                itemOrder: ["AI Chat"], // Minimal old configuration
+                visibleItems: Set(["AI Chat"]),
+                animationEnabled: false
+            ),
+            version: "0.9.0", // Old version
+            lastModified: Date().addingTimeInterval(-86400) // Yesterday
+        )
+    }
+    
+    static func createCorruptedConfiguration() -> AppConfiguration {
+        // Create a configuration that appears valid but has internal inconsistencies
+        return AppConfiguration(
+            hotkey: HotkeyConfiguration(
+                mainHotkey: "Cmd+Space", // System reserved hotkey
+                alternativeHotkeys: ["InvalidFormat"], // Invalid format
+                isEnabled: true
+            ),
+            menu: MenuConfiguration(
+                size: .medium,
+                theme: .auto,
+                itemOrder: ["NonExistentItem"], // Invalid menu item
+                visibleItems: Set(["AnotherNonExistentItem"]),
+                animationEnabled: true
+            ),
+            version: "1.0.0",
+            lastModified: Date()
+        )
+    }
+    
+    static func createUserCustomizedConfiguration() -> AppConfiguration {
+        return AppConfiguration(
+            hotkey: HotkeyConfiguration(
+                mainHotkey: "Cmd+Option+G", // User's custom hotkey
+                alternativeHotkeys: ["Cmd+Shift+G"],
+                isEnabled: true
+            ),
+            menu: MenuConfiguration(
+                size: .large, // User prefers large menu
+                theme: .dark, // User prefers dark theme
+                itemOrder: ["Task Management", "AI Chat", "Text Summarization"], // Custom order
+                visibleItems: Set(["Task Management", "AI Chat"]), // User hid some items
+                animationEnabled: false // User disabled animations
+            ),
+            version: "1.0.0",
+            lastModified: Date()
+        )
+    }
+    
+    static func createPerformanceTestConfiguration() -> AppConfiguration {
+        // Large configuration for performance testing
+        let manyItems = (1...100).map { "Item \($0)" }
+        
+        return AppConfiguration(
+            hotkey: HotkeyConfiguration(
+                mainHotkey: "Cmd+Shift+Space",
+                alternativeHotkeys: (1...10).map { "Cmd+Shift+\($0)" }, // Many alternatives
+                isEnabled: true
+            ),
+            menu: MenuConfiguration(
+                size: .large,
+                theme: .auto,
+                itemOrder: manyItems,
+                visibleItems: Set(manyItems),
+                animationEnabled: true
+            ),
+            version: "1.0.0",
+            lastModified: Date()
+        )
+    }
+    
+    static func createUserPreferences() -> [UserPreference] {
+        return [
+            UserPreference(key: "showAnimations", value: .boolean(true), type: .boolean, isUserModified: false),
+            UserPreference(key: "menuSize", value: .string("medium"), type: .string, isUserModified: true),
+            UserPreference(key: "autoHide", value: .boolean(false), type: .boolean, isUserModified: true),
+            UserPreference(key: "maxItems", value: .integer(10), type: .integer, isUserModified: false),
+            UserPreference(key: "opacity", value: .double(0.9), type: .double, isUserModified: true)
+        ]
+    }
+}
+
+// MARK: - Supporting Types
+
+enum ConfigurationOperation {
+    case load, save, setPreference, getPreference
+}
+
+enum StorageMode {
+    case memory, disk, network
+}
+
+enum ValidationType {
+    case configuration, hotkey, menu, preference
+}
+
+enum NotificationType {
+    case info, warning, error, success
+}
+
+// MARK: - Test Scenario Manager
+
+/// Manages complex test scenarios and state transitions
+class MockConfigurationScenarioManager {
+    
+    private var mockManager: MockConfigurationManager
+    private var mockStorage: MockConfigurationStorage
+    private var mockValidator: MockConfigurationValidator
+    private var mockUI: MockUserInterface
+    
+    init() {
+        mockManager = MockConfigurationManager()
+        mockStorage = MockConfigurationStorage()
+        mockValidator = MockConfigurationValidator()
+        mockUI = MockUserInterface()
+    }
+    
+    // MARK: - Scenario Setup
+    
+    func setupHappyPathScenario() {
+        // All operations succeed with reasonable timing
+        mockStorage.reset()
+        mockValidator.reset()
+        mockUI.reset()
+        
+        mockManager.configurationToReturn = MockConfigurationDataFactory.createValidConfiguration()
+    }
+    
+    func setupSlowNetworkScenario() {
+        // Simulate slow network conditions
+        mockStorage.simulateSlowStorage(delay: 2.0)
+        mockManager.loadDelay = 1.5
+        mockManager.saveDelay = 1.0
+        mockUI.simulateSlowUserResponse(delay: 3.0)
+    }
+    
+    func setupCorruptedDataScenario() {
+        // Simulate corrupted configuration data
+        mockStorage.simulateCorruptedData()
+        mockManager.configurationToReturn = MockConfigurationDataFactory.createCorruptedConfiguration()
+    }
+    
+    func setupMigrationScenario() {
+        // Simulate configuration migration from old version
+        mockManager.configurationToReturn = MockConfigurationDataFactory.createOldVersionConfiguration()
+        mockValidator.addCustomValidationRule(for: "version") { value in
+            if let versionString = value as? String, versionString.starts(with: "0.") {
+                return ValidationResult(isValid: false, errors: ["Version requires migration"])
+            }
+            return ValidationResult(isValid: true, errors: [])
+        }
+    }
+    
+    func setupUserConflictScenario() {
+        // Simulate user customization conflicts
+        mockManager.configurationToReturn = MockConfigurationDataFactory.createUserCustomizedConfiguration()
+        mockUI.setMockUserResponse(for: "Configuration Conflict", response: true)
+    }
+    
+    func setupPerformanceTestScenario() {
+        // Setup for performance testing
+        mockManager.configurationToReturn = MockConfigurationDataFactory.createPerformanceTestConfiguration()
+        mockStorage.storageMode = .memory // Fast storage for performance tests
+    }
+    
+    // MARK: - Access Methods
+    
+    func getManager() -> MockConfigurationManager { return mockManager }
+    func getStorage() -> MockConfigurationStorage { return mockStorage }
+    func getValidator() -> MockConfigurationValidator { return mockValidator }
+    func getUI() -> MockUserInterface { return mockUI }
+    
+    // MARK: - Reset
+    
+    func resetAll() {
+        mockManager.reset()
+        mockStorage.reset()
+        mockValidator.reset()
+        mockUI.reset()
+    }
+}

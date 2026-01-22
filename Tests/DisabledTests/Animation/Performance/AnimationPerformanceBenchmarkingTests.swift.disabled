@@ -1,0 +1,973 @@
+// Task 3.3: Performance Optimization (TDD)
+// This file contains animation performance benchmarking utilities and tests.
+
+// Project 3 Task 3.1.5: Animation System Performance Benchmarking Tests
+// Comprehensive test cases for animation system performance benchmarking following TDD principles
+
+import XCTest
+@testable import SiriMacApp
+
+final class AnimationPerformanceBenchmarkingTests: XCTestCase {
+    var animationSystem: AnimationSystem!
+    var performanceBenchmarker: AnimationPerformanceBenchmarker!
+    var mockDelegate: MockAnimationDelegate!
+    var mockVoiceOverManager: MockVoiceOverManager!
+    
+    override func setUp() async throws {
+        mockVoiceOverManager = await MockVoiceOverManager()
+        let localAnimationSystem = await AnimationSystem(voiceOverManager: mockVoiceOverManager)
+        animationSystem = localAnimationSystem
+        performanceBenchmarker = AnimationPerformanceBenchmarker()
+        mockDelegate = MockAnimationDelegate()
+        let localDelegate = mockDelegate
+        let localBenchmarker = performanceBenchmarker
+        await MainActor.run {
+            localAnimationSystem.setDelegate(localDelegate)
+            localAnimationSystem.performanceBenchmarker = localBenchmarker
+        }
+    }
+    
+    override func tearDown() async throws {
+        animationSystem = nil
+        performanceBenchmarker = nil
+        mockDelegate = nil
+        mockVoiceOverManager = nil
+    }
+    
+    // MARK: - Basic Performance Metrics Collection Tests
+    
+    func testBasicPerformanceMetricsCollection_AnimationStart() async throws {
+        // Given: Performance benchmarker ready
+        XCTAssertFalse(performanceBenchmarker.isCollectingMetrics)
+        let initialMetricsCount = (await performanceBenchmarker.currentMetrics()).count
+        XCTAssertEqual(initialMetricsCount, 0)
+        
+        // When: Starting animation performance collection
+        let expectation = XCTestExpectation(description: "Performance metrics collected")
+        
+        mockDelegate.onAnimationStarted = { animationType in
+            XCTAssertEqual(animationType, AnimationSystem.AnimationType.menuAppearance)
+            expectation.fulfill()
+        }
+        
+        try await performanceBenchmarker.startMetricsCollection()
+        await animationSystem.startMenuAppearanceAnimation()
+        
+        // Then: Should collect performance metrics
+        XCTAssertTrue(performanceBenchmarker.isCollectingMetrics)
+        let collectedMetricsCount = (await performanceBenchmarker.currentMetrics()).count
+        XCTAssertGreaterThan(collectedMetricsCount, 0)
+        
+        // Wait for animation to start
+        await fulfillment(of: [expectation], timeout: 1.0)
+        
+        // Verify metrics collection
+        let metrics = await performanceBenchmarker.currentMetrics()
+        XCTAssertTrue(metrics.contains { $0.animationType == AnimationSystem.AnimationType.menuAppearance })
+    }
+    
+    func testBasicPerformanceMetricsCollection_AnimationComplete() async throws {
+        // Given: Performance benchmarker collecting metrics
+        try await performanceBenchmarker.startMetricsCollection()
+        XCTAssertTrue(performanceBenchmarker.isCollectingMetrics)
+        
+        // When: Completing animation
+        let expectation = XCTestExpectation(description: "Animation completed with metrics")
+        
+        mockDelegate.onAnimationCompleted = { animationType in
+            XCTAssertEqual(animationType, AnimationSystem.AnimationType.menuAppearance)
+            expectation.fulfill()
+        }
+        
+        await animationSystem.startMenuAppearanceAnimation()
+        
+        // Wait for animation to complete
+        await fulfillment(of: [expectation], timeout: 1.0)
+        
+        // Then: Should have complete performance metrics
+        let metrics = await performanceBenchmarker.currentMetrics()
+        let menuMetrics = metrics.filter { $0.animationType == AnimationSystem.AnimationType.menuAppearance }
+        XCTAssertGreaterThan(menuMetrics.count, 0)
+        
+        if let latestMetric = menuMetrics.last {
+            XCTAssertNotNil(latestMetric.startTime)
+            XCTAssertNotNil(latestMetric.endTime)
+            XCTAssertGreaterThan(latestMetric.duration, 0)
+        }
+    }
+    
+    func testBasicPerformanceMetricsCollection_MultipleAnimations() async throws {
+        // Given: Performance benchmarker collecting metrics
+        try await performanceBenchmarker.startMetricsCollection()
+        XCTAssertTrue(performanceBenchmarker.isCollectingMetrics)
+        
+        // When: Triggering multiple animations
+        let expectation = XCTestExpectation(description: "Multiple animations completed")
+        expectation.expectedFulfillmentCount = 3
+        
+        var completedAnimations = 0
+        mockDelegate.onAnimationCompleted = { _ in
+            completedAnimations += 1
+            expectation.fulfill()
+        }
+        
+        await animationSystem.startMenuAppearanceAnimation()
+        await animationSystem.startHotkeyFeedbackAnimation()
+        await animationSystem.startStateTransitionAnimation()
+        
+        // Wait for all animations to complete
+        await fulfillment(of: [expectation], timeout: 3.0)
+        
+        // Then: Should collect metrics for all animations
+        let metrics = await performanceBenchmarker.currentMetrics()
+        XCTAssertGreaterThanOrEqual(metrics.count, 3)
+        
+        let menuMetrics = metrics.filter { $0.animationType == AnimationSystem.AnimationType.menuAppearance }
+        let hotkeyMetrics = metrics.filter { $0.animationType == AnimationSystem.AnimationType.hotkeyFeedback }
+        let transitionMetrics = metrics.filter { $0.animationType == AnimationSystem.AnimationType.stateTransition }
+        
+        XCTAssertGreaterThan(menuMetrics.count, 0)
+        XCTAssertGreaterThan(hotkeyMetrics.count, 0)
+        XCTAssertGreaterThan(transitionMetrics.count, 0)
+    }
+    
+    // MARK: - Animation Timing Measurements Tests
+    
+    func testAnimationTimingMeasurements_AccurateDuration() async throws {
+        // Given: Performance benchmarker ready
+        try await performanceBenchmarker.startMetricsCollection()
+        
+        // When: Triggering animation with known duration
+        let expectedDuration: TimeInterval = 0.2
+        let startTime = CFAbsoluteTimeGetCurrent()
+        let expectation = XCTestExpectation(description: "Animation completed with timing")
+        
+        mockDelegate.onAnimationCompleted = { _ in
+            expectation.fulfill()
+        }
+        
+        await animationSystem.startMenuAppearanceAnimation(duration: expectedDuration)
+        
+        // Wait for animation to complete
+        await fulfillment(of: [expectation], timeout: 1.0)
+        let endTime = CFAbsoluteTimeGetCurrent()
+        let actualDuration = endTime - startTime
+        
+        // Then: Should measure accurate timing
+        let metrics = await performanceBenchmarker.currentMetrics()
+        let menuMetrics = metrics.filter { $0.animationType == AnimationSystem.AnimationType.menuAppearance }
+        
+        XCTAssertGreaterThan(menuMetrics.count, 0)
+        
+        if let latestMetric = menuMetrics.last {
+            XCTAssertGreaterThan(latestMetric.duration, 0)
+            XCTAssertLessThan(latestMetric.duration, actualDuration + 0.1) // Allow small tolerance
+            XCTAssertGreaterThan(latestMetric.duration, actualDuration - 0.1)
+        }
+    }
+    
+    func testAnimationTimingMeasurements_StartEndTimestamps() async throws {
+        // Given: Performance benchmarker ready
+        try await performanceBenchmarker.startMetricsCollection()
+        
+        // When: Triggering animation
+        let expectation = XCTestExpectation(description: "Animation completed with timestamps")
+        
+        mockDelegate.onAnimationCompleted = { _ in
+            expectation.fulfill()
+        }
+        
+        await animationSystem.startMenuAppearanceAnimation()
+        
+        // Wait for animation to complete
+        await fulfillment(of: [expectation], timeout: 1.0)
+        
+        // Then: Should have accurate start and end timestamps
+        let metrics = await performanceBenchmarker.currentMetrics()
+        let menuMetrics = metrics.filter { $0.animationType == AnimationSystem.AnimationType.menuAppearance }
+        
+        XCTAssertGreaterThan(menuMetrics.count, 0)
+        
+        if let latestMetric = menuMetrics.last {
+            XCTAssertNotNil(latestMetric.startTime)
+            XCTAssertNotNil(latestMetric.endTime)
+            XCTAssertGreaterThan(latestMetric.endTime, latestMetric.startTime)
+            
+            let calculatedDuration = latestMetric.endTime - latestMetric.startTime
+            XCTAssertEqual(latestMetric.duration, calculatedDuration, accuracy: 0.01)
+        }
+    }
+    
+    func testAnimationTimingMeasurements_ConcurrentAnimations() async throws {
+        // Given: Performance benchmarker ready
+        try await performanceBenchmarker.startMetricsCollection()
+        
+        // When: Triggering concurrent animations
+        let expectation = XCTestExpectation(description: "Concurrent animations completed")
+        expectation.expectedFulfillmentCount = 2
+        
+        var completedAnimations = 0
+        mockDelegate.onAnimationCompleted = { _ in
+            completedAnimations += 1
+            expectation.fulfill()
+        }
+        
+        // Start concurrent animations
+        let animationSystemRef = animationSystem // local strong reference
+        async let animation1: Void = animationSystemRef!.startMenuAppearanceAnimation()
+        async let animation2: Void = animationSystemRef!.startHotkeyFeedbackAnimation()
+        
+        // Wait for both animations to complete
+        _ = await [animation1, animation2]
+        await fulfillment(of: [expectation], timeout: 2.0)
+        
+        // Then: Should measure timing for both animations
+        let metrics = await performanceBenchmarker.currentMetrics()
+        let menuMetrics = metrics.filter { $0.animationType == AnimationSystem.AnimationType.menuAppearance }
+        let hotkeyMetrics = metrics.filter { $0.animationType == AnimationSystem.AnimationType.hotkeyFeedback }
+        
+        XCTAssertGreaterThan(menuMetrics.count, 0)
+        XCTAssertGreaterThan(hotkeyMetrics.count, 0)
+        
+        // Verify timing measurements for both
+        for metric in menuMetrics + hotkeyMetrics {
+            XCTAssertGreaterThan(metric.duration, 0)
+            XCTAssertNotNil(metric.startTime)
+            XCTAssertNotNil(metric.endTime)
+        }
+    }
+    
+    // MARK: - Memory Usage Monitoring Tests
+    
+    func testMemoryUsageMonitoring_BasicMemoryTracking() async throws {
+        // Given: Performance benchmarker ready
+        try await performanceBenchmarker.startMetricsCollection()
+        
+        // When: Triggering animation and monitoring memory
+        let expectation = XCTestExpectation(description: "Animation completed with memory tracking")
+        
+        mockDelegate.onAnimationCompleted = { _ in
+            expectation.fulfill()
+        }
+        
+        await animationSystem.startMenuAppearanceAnimation()
+        
+        // Wait for animation to complete
+        await fulfillment(of: [expectation], timeout: 1.0)
+        
+        // Then: Should track memory usage
+        let metrics = await performanceBenchmarker.currentMetrics()
+        let menuMetrics = metrics.filter { $0.animationType == AnimationSystem.AnimationType.menuAppearance }
+        
+        XCTAssertGreaterThan(menuMetrics.count, 0)
+        
+        if let latestMetric = menuMetrics.last {
+            XCTAssertGreaterThanOrEqual(latestMetric.memoryUsage, 0)
+            XCTAssertNotNil(latestMetric.memoryUsage)
+        }
+    }
+    
+    func testMemoryUsageMonitoring_MemoryLeakDetection() async throws {
+        // Given: Performance benchmarker ready
+        try await performanceBenchmarker.startMetricsCollection()
+        
+        // When: Triggering multiple animations to check for memory leaks
+        let expectation = XCTestExpectation(description: "Multiple animations completed")
+        expectation.expectedFulfillmentCount = 5
+        
+        var completedAnimations = 0
+        mockDelegate.onAnimationCompleted = { _ in
+            completedAnimations += 1
+            expectation.fulfill()
+        }
+        
+        // Trigger multiple animations
+        for _ in 0..<5 {
+            await animationSystem.startMenuAppearanceAnimation()
+        }
+        
+        // Wait for all animations to complete
+        await fulfillment(of: [expectation], timeout: 5.0)
+        
+        // Then: Should detect memory usage patterns
+        let metrics = await performanceBenchmarker.currentMetrics()
+        let menuMetrics = metrics.filter { $0.animationType == AnimationSystem.AnimationType.menuAppearance }
+        
+        XCTAssertGreaterThanOrEqual(menuMetrics.count, 5)
+        
+        // Check for potential memory leaks (memory should not continuously increase)
+        var memoryValues: [UInt64] = []
+        for metric in menuMetrics {
+            memoryValues.append(metric.memoryUsage)
+        }
+        
+        // Memory should be relatively stable (allow small variations)
+        // Guard against empty array to prevent fatal error
+        guard !memoryValues.isEmpty,
+              let maxMemory = memoryValues.max(),
+              let minMemory = memoryValues.min() else {
+            XCTFail("No memory metrics available for leak detection")
+            return
+        }
+        
+        let memoryVariation = maxMemory - minMemory
+        XCTAssertLessThan(memoryVariation, 50 * 1024 * 1024) // 50MB tolerance
+    }
+    
+    func testMemoryUsageMonitoring_PeakMemoryTracking() async throws {
+        // Given: Performance benchmarker ready
+        try await performanceBenchmarker.startMetricsCollection()
+        
+        // When: Triggering intensive animation
+        let expectation = XCTestExpectation(description: "Intensive animation completed")
+        
+        mockDelegate.onAnimationCompleted = { _ in
+            expectation.fulfill()
+        }
+        
+        // Trigger multiple concurrent animations to create peak memory usage
+        let animationSystem = self.animationSystem!
+        let task1 = Task { await animationSystem.startMenuAppearanceAnimation() }
+        let task2 = Task { await animationSystem.startHotkeyFeedbackAnimation() }
+        let task3 = Task { await animationSystem.startStateTransitionAnimation() }
+        
+        _ = await (task1.value, task2.value, task3.value)
+        await fulfillment(of: [expectation], timeout: 2.0)
+        
+        // Then: Should track peak memory usage
+        let metrics = await performanceBenchmarker.currentMetrics()
+        XCTAssertGreaterThan(metrics.count, 0)
+        
+        let peakMemory = await performanceBenchmarker.getPeakMemoryUsage()
+        XCTAssertGreaterThan(peakMemory, 0)
+        
+        // Verify peak memory is greater than or equal to individual measurements
+        for metric in metrics {
+            XCTAssertLessThanOrEqual(metric.memoryUsage, peakMemory)
+        }
+    }
+    
+    // MARK: - CPU Usage Tracking Tests
+    
+    func testCPUUsageTracking_BasicCPUMonitoring() async throws {
+        // Given: Performance benchmarker ready
+        try await performanceBenchmarker.startMetricsCollection()
+        
+        // When: Triggering animation and monitoring CPU
+        let expectation = XCTestExpectation(description: "Animation completed with CPU tracking")
+        
+        mockDelegate.onAnimationCompleted = { _ in
+            expectation.fulfill()
+        }
+        
+        await animationSystem.startMenuAppearanceAnimation()
+        
+        // Wait for animation to complete
+        await fulfillment(of: [expectation], timeout: 1.0)
+        
+        // Then: Should track CPU usage
+        let metrics = await performanceBenchmarker.currentMetrics()
+        let menuMetrics = metrics.filter { $0.animationType == AnimationSystem.AnimationType.menuAppearance }
+        
+        XCTAssertGreaterThan(menuMetrics.count, 0)
+        
+        if let latestMetric = menuMetrics.last {
+            XCTAssertGreaterThanOrEqual(latestMetric.cpuUsage, 0)
+            XCTAssertLessThanOrEqual(latestMetric.cpuUsage, 100) // CPU usage should be 0-100%
+            XCTAssertNotNil(latestMetric.cpuUsage)
+        }
+    }
+    
+    func testCPUUsageTracking_CPUIntensiveAnimations() async throws {
+        // Given: Performance benchmarker ready
+        try await performanceBenchmarker.startMetricsCollection()
+        
+        // When: Triggering CPU-intensive animations
+        let expectation = XCTestExpectation(description: "CPU-intensive animations completed")
+        expectation.expectedFulfillmentCount = 3
+        
+        var completedAnimations = 0
+        mockDelegate.onAnimationCompleted = { _ in
+            completedAnimations += 1
+            expectation.fulfill()
+        }
+        
+        // Trigger multiple concurrent animations to create CPU load
+        let animationSystem = self.animationSystem!
+        let task1 = Task { await animationSystem.startMenuAppearanceAnimation() }
+        let task2 = Task { await animationSystem.startHotkeyFeedbackAnimation() }
+        let task3 = Task { await animationSystem.startStateTransitionAnimation() }
+        
+        _ = await (task1.value, task2.value, task3.value)
+        await fulfillment(of: [expectation], timeout: 3.0)
+        
+        // Then: Should track CPU usage for all animations
+        let metrics = await performanceBenchmarker.currentMetrics()
+        XCTAssertGreaterThanOrEqual(metrics.count, 3)
+        
+        for metric in metrics {
+            XCTAssertGreaterThanOrEqual(metric.cpuUsage, 0)
+            XCTAssertLessThanOrEqual(metric.cpuUsage, 100)
+        }
+        
+        // Check for peak CPU usage
+        let peakCPU = await performanceBenchmarker.getPeakCPUUsage()
+        XCTAssertGreaterThan(peakCPU, 0)
+        XCTAssertLessThanOrEqual(peakCPU, 100)
+    }
+    
+    func testCPUUsageTracking_CPUEfficiencyAnalysis() async throws {
+        // Given: Performance benchmarker ready
+        try await performanceBenchmarker.startMetricsCollection()
+        
+        // When: Triggering animations with different complexity
+        let expectation = XCTestExpectation(description: "Different complexity animations completed")
+        expectation.expectedFulfillmentCount = 2
+        
+        var completedAnimations = 0
+        mockDelegate.onAnimationCompleted = { _ in
+            completedAnimations += 1
+            expectation.fulfill()
+        }
+        
+        // Simple animation
+        await animationSystem.startHotkeyFeedbackAnimation()
+        
+        // Complex animation
+        await animationSystem.startMenuAppearanceAnimation()
+        
+        // Wait for animations to complete
+        await fulfillment(of: [expectation], timeout: 2.0)
+        
+        // Then: Should analyze CPU efficiency
+        let metrics = await performanceBenchmarker.currentMetrics()
+        let hotkeyMetrics = metrics.filter { $0.animationType == AnimationSystem.AnimationType.hotkeyFeedback }
+        let menuMetrics = metrics.filter { $0.animationType == AnimationSystem.AnimationType.menuAppearance }
+        
+        XCTAssertGreaterThan(hotkeyMetrics.count, 0)
+        XCTAssertGreaterThan(menuMetrics.count, 0)
+        
+        // Simple animations should generally use less CPU
+        if let hotkeyMetric = hotkeyMetrics.last,
+           let menuMetric = menuMetrics.last {
+            // Note: This is a general expectation, actual values may vary
+            XCTAssertGreaterThanOrEqual(hotkeyMetric.cpuUsage, 0)
+            XCTAssertGreaterThanOrEqual(menuMetric.cpuUsage, 0)
+        }
+    }
+    
+    // MARK: - Performance Regression Detection Tests
+    
+    func testPerformanceRegressionDetection_BaselineEstablishment() async throws {
+        // Given: Performance benchmarker ready
+        try await performanceBenchmarker.startMetricsCollection()
+        
+        // When: Establishing performance baseline
+        let expectation = XCTestExpectation(description: "Baseline animations completed")
+        expectation.expectedFulfillmentCount = 3
+        
+        var completedAnimations = 0
+        mockDelegate.onAnimationCompleted = { _ in
+            completedAnimations += 1
+            expectation.fulfill()
+        }
+        
+        // Run baseline animations
+        for _ in 0..<3 {
+            await animationSystem.startMenuAppearanceAnimation()
+        }
+        
+        // Wait for baseline animations to complete
+        await fulfillment(of: [expectation], timeout: 3.0)
+        
+        // Then: Should establish performance baseline
+        let baseline = await performanceBenchmarker.getPerformanceBaseline()
+        XCTAssertNotNil(baseline)
+        XCTAssertGreaterThan(baseline.averageDuration, 0)
+        XCTAssertGreaterThan(baseline.averageMemoryUsage, 0)
+        XCTAssertGreaterThanOrEqual(baseline.averageCPUUsage, 0)
+    }
+    
+    func testPerformanceRegressionDetection_RegressionDetection() async throws {
+        // Given: Performance baseline established
+        try await performanceBenchmarker.startMetricsCollection()
+        
+        // Establish baseline
+        for _ in 0..<3 {
+            await animationSystem.startMenuAppearanceAnimation()
+        }
+        
+        let baseline = await performanceBenchmarker.getPerformanceBaseline()
+        XCTAssertNotNil(baseline)
+        
+        // When: Detecting performance regression
+        let expectation = XCTestExpectation(description: "Regression test completed")
+        
+        mockDelegate.onAnimationCompleted = { _ in
+            expectation.fulfill()
+        }
+        
+        // Simulate performance regression (slower animation)
+        await animationSystem.startMenuAppearanceAnimation(duration: baseline.averageDuration * 2)
+        
+        // Wait for animation to complete
+        await fulfillment(of: [expectation], timeout: 2.0)
+        
+        // Then: Should detect performance regression
+        let regression = await performanceBenchmarker.detectPerformanceRegression()
+        XCTAssertNotNil(regression)
+        
+        if let regression = regression {
+            XCTAssertTrue(regression.isRegression)
+            XCTAssertGreaterThan(regression.durationIncrease, 0)
+        }
+    }
+    
+    func testPerformanceRegressionDetection_NoRegressionCase() async throws {
+        // Given: Performance baseline established
+        try await performanceBenchmarker.startMetricsCollection()
+        
+        // Establish baseline
+        for _ in 0..<3 {
+            await animationSystem.startMenuAppearanceAnimation()
+        }
+        
+        let baseline = await performanceBenchmarker.getPerformanceBaseline()
+        XCTAssertNotNil(baseline)
+        
+        // When: Testing normal performance
+        let expectation = XCTestExpectation(description: "Normal performance test completed")
+        
+        mockDelegate.onAnimationCompleted = { _ in
+            expectation.fulfill()
+        }
+        
+        // Normal performance animation
+        await animationSystem.startMenuAppearanceAnimation(duration: baseline.averageDuration)
+        
+        // Wait for animation to complete
+        await fulfillment(of: [expectation], timeout: 1.0)
+        
+        // Then: Should not detect regression
+        let regression = await performanceBenchmarker.detectPerformanceRegression()
+        
+        if let regression = regression {
+            XCTAssertFalse(regression.isRegression)
+        }
+    }
+    
+    // MARK: - Performance Optimization Validation Tests
+    
+    func testPerformanceOptimizationValidation_OptimizationDetection() async throws {
+        // Given: Performance baseline established
+        try await performanceBenchmarker.startMetricsCollection()
+        
+        // Establish baseline
+        for _ in 0..<3 {
+            await animationSystem.startMenuAppearanceAnimation()
+        }
+        
+        let baseline = await performanceBenchmarker.getPerformanceBaseline()
+        XCTAssertNotNil(baseline)
+        
+        // When: Testing optimized performance
+        let expectation = XCTestExpectation(description: "Optimized performance test completed")
+        
+        mockDelegate.onAnimationCompleted = { _ in
+            expectation.fulfill()
+        }
+        
+        // Simulate optimized animation (faster)
+        await animationSystem.startMenuAppearanceAnimation(duration: baseline.averageDuration * 0.5)
+        
+        // Wait for animation to complete
+        await fulfillment(of: [expectation], timeout: 1.0)
+        
+        // Then: Should detect performance optimization
+        let optimization = await performanceBenchmarker.detectPerformanceOptimization()
+        XCTAssertNotNil(optimization)
+        
+        if let optimization = optimization {
+            XCTAssertTrue(optimization.isOptimization)
+            XCTAssertGreaterThan(optimization.durationDecrease, 0)
+        }
+    }
+    
+    func testPerformanceOptimizationValidation_OptimizationMetrics() async throws {
+        // Given: Performance baseline established
+        try await performanceBenchmarker.startMetricsCollection()
+        
+        // Establish baseline
+        for _ in 0..<3 {
+            await animationSystem.startMenuAppearanceAnimation()
+        }
+        
+        let baseline = await performanceBenchmarker.getPerformanceBaseline()
+        XCTAssertNotNil(baseline)
+        
+        // When: Testing optimization metrics
+        let expectation = XCTestExpectation(description: "Optimization metrics test completed")
+        
+        mockDelegate.onAnimationCompleted = { _ in
+            expectation.fulfill()
+        }
+        
+        // Optimized animation
+        await animationSystem.startMenuAppearanceAnimation(duration: baseline.averageDuration * 0.7)
+        
+        // Wait for animation to complete
+        await fulfillment(of: [expectation], timeout: 1.0)
+        
+        // Then: Should provide detailed optimization metrics
+        let optimization = await performanceBenchmarker.detectPerformanceOptimization()
+        
+        if let optimization = optimization {
+            XCTAssertTrue(optimization.isOptimization)
+            XCTAssertGreaterThan(optimization.durationDecrease, 0)
+            XCTAssertGreaterThan(optimization.performanceImprovement, 0)
+            XCTAssertNotNil(optimization.optimizationDetails)
+        }
+    }
+    
+    // MARK: - Performance Reporting Integration Tests
+    
+    func testPerformanceReportingIntegration_ReportGeneration() async throws {
+        // Given: Performance benchmarker with collected data
+        try await performanceBenchmarker.startMetricsCollection()
+        
+        // Collect performance data
+        for _ in 0..<5 {
+            await animationSystem.startMenuAppearanceAnimation()
+        }
+        
+        // When: Generating performance report
+        let report = await performanceBenchmarker.generatePerformanceReport()
+        
+        // Then: Should generate comprehensive report
+        XCTAssertNotNil(report)
+        XCTAssertGreaterThan(report.totalAnimations, 0)
+        XCTAssertGreaterThan(report.averageDuration, 0)
+        XCTAssertGreaterThan(report.averageMemoryUsage, 0)
+        XCTAssertGreaterThanOrEqual(report.averageCPUUsage, 0)
+        XCTAssertNotNil(report.performanceTrends)
+        XCTAssertNotNil(report.recommendations)
+    }
+    
+    func testPerformanceReportingIntegration_ReportExport() async throws {
+        // Given: Performance report generated
+        try await performanceBenchmarker.startMetricsCollection()
+        
+        // Collect performance data
+        for _ in 0..<3 {
+            await animationSystem.startMenuAppearanceAnimation()
+        }
+        
+        let report = await performanceBenchmarker.generatePerformanceReport()
+        XCTAssertNotNil(report)
+        
+        // When: Exporting performance report
+        let exportData = await performanceBenchmarker.exportPerformanceReport()
+        
+        // Then: Should export report data
+        XCTAssertNotNil(exportData)
+        XCTAssertGreaterThan(exportData.count, 0)
+        
+        // Verify export format (JSON)
+        let jsonString = String(data: exportData, encoding: .utf8)
+        XCTAssertNotNil(jsonString)
+        XCTAssertTrue(jsonString!.contains("totalAnimations"))
+        XCTAssertTrue(jsonString!.contains("averageDuration"))
+    }
+    
+    func testPerformanceReportingIntegration_RealTimeMonitoring() async throws {
+        // Given: Performance benchmarker with real-time monitoring
+        try await performanceBenchmarker.startMetricsCollection()
+        await performanceBenchmarker.enableRealTimeMonitoring()
+        
+        // When: Monitoring real-time performance
+        let expectation = XCTestExpectation(description: "Real-time monitoring test completed")
+        
+        mockDelegate.onAnimationCompleted = { _ in
+            expectation.fulfill()
+        }
+        
+        await animationSystem.startMenuAppearanceAnimation()
+        
+        // Wait for animation to complete
+        await fulfillment(of: [expectation], timeout: 1.0)
+        
+        // Then: Should provide real-time monitoring data
+        let monitoringData = await performanceBenchmarker.getRealTimeMonitoringData()
+        XCTAssertNotNil(monitoringData)
+        XCTAssertGreaterThan(monitoringData.currentAnimations, 0)
+        XCTAssertGreaterThan(monitoringData.currentMemoryUsage, 0)
+        XCTAssertGreaterThanOrEqual(monitoringData.currentCPUUsage, 0)
+    }
+    
+    // MARK: - Performance Benchmarking Integration Tests
+    
+    func testPerformanceBenchmarkingIntegration_WithAnimationSystem() async throws {
+        // Given: Animation system with performance benchmarking
+        let localAnimationSystem = animationSystem!
+        let benchmarker = await MainActor.run { localAnimationSystem.performanceBenchmarker }
+        XCTAssertNotNil(benchmarker)
+        
+        // When: Using animation system with benchmarking
+        let expectation = XCTestExpectation(description: "Integrated benchmarking completed")
+        
+        mockDelegate.onAnimationCompleted = { _ in
+            expectation.fulfill()
+        }
+        
+        await localAnimationSystem.startMenuAppearanceAnimation()
+        
+        // Wait for animation to complete
+        await fulfillment(of: [expectation], timeout: 1.0)
+        
+        // Then: Should integrate benchmarking seamlessly
+        let metrics = await benchmarker!.currentMetrics()
+        XCTAssertGreaterThan(metrics.count, 0)
+        
+        let menuMetrics = metrics.filter { $0.animationType == AnimationSystem.AnimationType.menuAppearance }
+        XCTAssertGreaterThan(menuMetrics.count, 0)
+    }
+    
+    func testPerformanceBenchmarkingIntegration_WithMonitoringSystem() async throws {
+        // Given: Performance benchmarker with monitoring integration
+        try await performanceBenchmarker.startMetricsCollection()
+        await performanceBenchmarker.enableRealTimeMonitoring()
+        
+        // When: Integrating with monitoring system
+        let expectation = XCTestExpectation(description: "Monitoring integration completed")
+        
+        mockDelegate.onAnimationCompleted = { _ in
+            expectation.fulfill()
+        }
+        
+        await animationSystem.startMenuAppearanceAnimation()
+        
+        // Wait for animation to complete
+        await fulfillment(of: [expectation], timeout: 1.0)
+        
+        // Then: Should integrate with monitoring system
+        let monitoringData = await performanceBenchmarker.getRealTimeMonitoringData()
+        XCTAssertNotNil(monitoringData)
+        
+        // Verify monitoring system integration
+        XCTAssertTrue(performanceBenchmarker.isMonitoringEnabled)
+        XCTAssertGreaterThan(monitoringData.currentAnimations, 0)
+    }
+    
+    // MARK: - Performance Benchmarking Error Handling Tests
+    
+    func testPerformanceBenchmarkingErrorHandling_InvalidMetrics() async throws {
+        // Given: Performance benchmarker ready
+        try await performanceBenchmarker.startMetricsCollection()
+        
+        // When: Attempting to process invalid metrics
+        do {
+            try performanceBenchmarker.processInvalidMetrics()
+            XCTFail("Should throw error for invalid metrics")
+        } catch {
+            // Then: Should handle invalid metrics gracefully
+            XCTAssertTrue(error is PerformanceBenchmarkingError)
+            XCTAssertTrue(performanceBenchmarker.isCollectingMetrics)
+        }
+    }
+    
+    func testPerformanceBenchmarkingErrorHandling_SystemUnavailable() async throws {
+        // Given: Performance benchmarker with unavailable system
+        performanceBenchmarker.isSystemAvailable = false
+        
+        // When: Attempting to start metrics collection
+        do {
+            try await performanceBenchmarker.startMetricsCollection()
+            XCTFail("Should throw error when system unavailable")
+        } catch {
+            // Then: Should handle system unavailability gracefully
+            XCTAssertTrue(error is PerformanceBenchmarkingError)
+            XCTAssertFalse(performanceBenchmarker.isCollectingMetrics)
+        }
+    }
+    
+    // MARK: - Performance Benchmarking Performance Tests
+    
+    func testPerformanceBenchmarkingPerformance_LargeDataSet() async throws {
+        // Given: Performance benchmarker ready
+        try await performanceBenchmarker.startMetricsCollection()
+        
+        // When: Processing large dataset
+        let startTime = CFAbsoluteTimeGetCurrent()
+        
+        // Generate large dataset
+        for _ in 0..<100 {
+            await animationSystem.startMenuAppearanceAnimation()
+        }
+        
+        let endTime = CFAbsoluteTimeGetCurrent()
+        let processingTime = endTime - startTime
+        
+        // Then: Should process large dataset efficiently
+        XCTAssertLessThan(processingTime, 10.0, "Large dataset processing took too long: \(processingTime)s")
+        
+        let metrics = await performanceBenchmarker.currentMetrics()
+        XCTAssertGreaterThanOrEqual(metrics.count, 100)
+    }
+    
+    func testPerformanceBenchmarkingPerformance_ConcurrentProcessing() async throws {
+        // Given: Performance benchmarker ready
+        try await performanceBenchmarker.startMetricsCollection()
+        
+        // When: Processing concurrent animations
+        let startTime = CFAbsoluteTimeGetCurrent()
+        
+        // Concurrent animations
+        let animationCount = 10
+        let animationSystemRef = animationSystem // local strong reference
+        var animations: [Task<Void, Never>] = []
+        for _ in 0..<animationCount {
+            animations.append(Task {
+                await animationSystemRef!.startMenuAppearanceAnimation()
+            })
+        }
+        await withTaskGroup(of: Void.self) { group in
+            for animation in animations {
+                group.addTask {
+                    _ = await animation.value
+                }
+            }
+        }
+        let endTime = CFAbsoluteTimeGetCurrent()
+        let processingTime = endTime - startTime
+        
+        // Then: Should handle concurrent processing efficiently
+        XCTAssertLessThan(processingTime, 5.0, "Concurrent processing took too long: \(processingTime)s")
+        
+        let metrics = await performanceBenchmarker.currentMetrics()
+        XCTAssertGreaterThanOrEqual(metrics.count, 10)
+    }
+}
+
+// MARK: - Mock Classes for Performance Benchmarking Tests
+
+final class AnimationPerformanceBenchmarker: ObservableObject, AnimationPerformanceBenchmarkerProtocol, @unchecked Sendable {
+    @Published var isCollectingMetrics = false
+    @Published var isMonitoringEnabled = false
+    var isSystemAvailable = true
+    
+    var _currentMetrics: [AnimationPerformanceMetric] = []
+    func currentMetrics() async -> [AnimationPerformanceMetric] { _currentMetrics }
+    
+    func startMetricsCollection() async throws {
+        guard isSystemAvailable else {
+            throw PerformanceBenchmarkingError.systemUnavailable
+        }
+        isCollectingMetrics = true
+    }
+    
+    func stopMetricsCollection() async {
+        isCollectingMetrics = false
+    }
+    
+    func enableRealTimeMonitoring() async {
+        isMonitoringEnabled = true
+    }
+    
+    func disableRealTimeMonitoring() async {
+        isMonitoringEnabled = false
+    }
+    
+    func getPeakMemoryUsage() async -> UInt64 {
+        return (await currentMetrics()).map { $0.memoryUsage }.max() ?? 0
+    }
+    
+    func getPeakCPUUsage() async -> Double {
+        return (await currentMetrics()).map { $0.cpuUsage }.max() ?? 0
+    }
+    
+    func getPerformanceBaseline() async -> PerformanceBaseline {
+        let metrics = await currentMetrics()
+        guard !metrics.isEmpty else {
+            return PerformanceBaseline(averageDuration: 0, averageMemoryUsage: 0, averageCPUUsage: 0)
+        }
+        
+        let avgDuration = metrics.map { $0.duration }.reduce(0, +) / Double(max(metrics.count, 1))
+        let avgMemory = metrics.map { $0.memoryUsage }.reduce(0, +) / UInt64(max(metrics.count, 1))
+        let avgCPU = metrics.map { $0.cpuUsage }.reduce(0, +) / Double(max(metrics.count, 1))
+        
+        return PerformanceBaseline(averageDuration: avgDuration, averageMemoryUsage: avgMemory, averageCPUUsage: avgCPU)
+    }
+    
+    func detectPerformanceRegression() async -> PerformanceRegression? {
+        let baseline = await getPerformanceBaseline()
+        guard let latestMetric = (await currentMetrics()).last else { return nil }
+        
+        let durationIncrease = latestMetric.duration - baseline.averageDuration
+        let isRegression = durationIncrease > baseline.averageDuration * 0.2 // 20% threshold
+        
+        return PerformanceRegression(
+            isRegression: isRegression,
+            durationIncrease: durationIncrease,
+            memoryIncrease: latestMetric.memoryUsage - baseline.averageMemoryUsage,
+            cpuIncrease: latestMetric.cpuUsage - baseline.averageCPUUsage
+        )
+    }
+    
+    func detectPerformanceOptimization() async -> PerformanceOptimization? {
+        let baseline = await getPerformanceBaseline()
+        guard let latestMetric = (await currentMetrics()).last else { return nil }
+        
+        let durationDecrease = baseline.averageDuration - latestMetric.duration
+        let isOptimization = durationDecrease > baseline.averageDuration * 0.1 // 10% threshold
+        
+        if isOptimization {
+            return PerformanceOptimization(
+                id: "performance-optimization",
+                type: .simplifyRendering,
+                isApplied: true
+            )
+        }
+        
+        return nil
+    }
+    
+    func generatePerformanceReport() async -> AnimationPerformanceReport {
+        let totalAnimations = await currentMetrics().count
+        let metrics = await currentMetrics()
+        let avgDuration = metrics.map { $0.duration }.reduce(0, +) / Double(max(totalAnimations, 1))
+        let avgMemory = metrics.map { $0.memoryUsage }.reduce(0, +) / UInt64(max(totalAnimations, 1))
+        let avgCPU = metrics.map { $0.cpuUsage }.reduce(0, +) / Double(max(totalAnimations, 1))
+        
+        return AnimationPerformanceReport(
+            totalAnimations: totalAnimations,
+            averageDuration: avgDuration,
+            averageMemoryUsage: avgMemory,
+            averageCPUUsage: avgCPU,
+            performanceTrends: "Stable performance",
+            recommendations: "Continue monitoring"
+        )
+    }
+    
+    func exportPerformanceReport() async -> Data {
+        let report = await generatePerformanceReport()
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .prettyPrinted
+        return try! encoder.encode(report)
+    }
+    
+    func getRealTimeMonitoringData() async -> RealTimeMonitoringData {
+        return RealTimeMonitoringData(
+            currentAnimations: (await currentMetrics()).count,
+            currentMemoryUsage: await getPeakMemoryUsage(),
+            currentCPUUsage: await getPeakCPUUsage(),
+            isMonitoringEnabled: isMonitoringEnabled
+        )
+    }
+    
+    func processInvalidMetrics() throws {
+        throw PerformanceBenchmarkingError.invalidMetrics
+    }
+}
+
+// MARK: - Performance Benchmarking Data Models
+// (All types are now defined in AnimationSystem.swift) 

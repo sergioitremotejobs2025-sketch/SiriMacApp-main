@@ -1,0 +1,48 @@
+[0/1] Planning build
+Building for debugging...
+[0/4] Write swift-version--58304C5D6DBC2206.txt
+Build complete! (1.14s)
+error: Exited with unexpected signal code 6
+Test Suite 'Selected tests' started at 2025-11-01 23:04:12.080.
+Test Suite 'SiriMacAppPackageTests.xctest' started at 2025-11-01 23:04:12.084.
+Test Suite 'CursorConnectionTests' started at 2025-11-01 23:04:12.084.
+Test Case '-[SiriMacAppTests.CursorConnectionTests testCursorConnection_ConcurrentToolCalls]' started.
+freed pointer was not the last allocation[MCPIntegrationTestHelper] Starting server on port 9464...
+[MCPHTTPServer] Waiting for listener to become ready (current state: setup)...
+[MCPHTTPServer] MCP HTTP Server listening on port 9464
+[MCPHTTPServer] Listener state changed: setup → ready
+[MCPHTTPServer] Listener ready after 0.05s
+MCP Server started successfully with HTTP transport
+[MCPIntegrationTestHelper] Server start completed in 0.06s, verifying HTTP accessibility...
+[MCPHTTPServer] New connection received
+[MCPHTTPServer] Received POST /mcp from client
+[MCPHTTPServer] Failed to parse MCP request: The data couldn’t be read because it is missing.
+[MCPHTTPServer] Body content (first 200 chars): {"jsonrpc":"2.0","method":"ping"}
+[MCPIntegrationTestHelper] Server ready on port 9464 (total time: 0.19s)
+[MCPHTTPServer] New connection received
+[MCPHTTPServer] Received POST /mcp from client
+[MCPHTTPServer] Parsed MCP request: method=initialize, id=1
+[MCPServer] Handling request: method=initialize, id=1, client=::1
+[MCPServer] Initialize request from client: Cursor, protocolVersion: 2024-11-05
+[MCPServer] Client 'Cursor' connected (total: 1)
+[MCPServer] Initialize response structure:
+{
+  "capabilities" : {
+
+  },
+  "protocolVersion" : "2024-11-05",
+  "serverInfo" : {
+    "name" : "SiriMacApp",
+    "version" : "1.0"
+  }
+}
+[MCPServer] Initialize response sent: protocolVersion=2024-11-05, server=SiriMacApp v1.0
+[MCPServer] Successfully handled request: method=initialize, id=1, duration=0.001s
+[MCPHTTPServer] Response created for request id=1, method=initialize, duration=0.00s
+[MCPHTTPServer] Response has result, type: Dictionary<String, MCPAnyCodable>
+[MCPHTTPServer] Sending response for request id=1, size=135 bytes, duration=0.00s
+[MCPHTTPServer] Response sent successfully
+◇ Test run started.
+↳ Testing Library Version: 1085
+↳ Target Platform: x86_64-apple-macos14.0
+✔ Test run with 0 tests in 0 suites passed after 0.001 seconds.

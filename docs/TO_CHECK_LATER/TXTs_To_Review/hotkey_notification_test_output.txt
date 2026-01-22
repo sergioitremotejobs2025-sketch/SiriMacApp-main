@@ -1,0 +1,21 @@
+Test Suite 'Selected tests' started at 2025-07-03 23:48:02.669.
+Test Suite 'SiriMacAppPackageTests.xctest' started at 2025-07-03 23:48:02.672.
+Test Suite 'HotkeyConfigurationTests' started at 2025-07-03 23:48:02.672.
+Test Case '-[SiriMacAppTests.HotkeyConfigurationTests testHotkeyChangeDetection_ShouldNotifyOnEnabledChange]' started.
+Test Case '-[SiriMacAppTests.HotkeyConfigurationTests testHotkeyChangeDetection_ShouldNotifyOnEnabledChange]' passed (0.129 seconds).
+Test Case '-[SiriMacAppTests.HotkeyConfigurationTests testHotkeyChangeDetection_ShouldNotifyOnHotkeyChange]' started.
+Test Case '-[SiriMacAppTests.HotkeyConfigurationTests testHotkeyChangeDetection_ShouldNotifyOnHotkeyChange]' passed (0.005 seconds).
+Test Suite 'HotkeyConfigurationTests' passed at 2025-07-03 23:48:02.806.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 0.134 (0.134) seconds
+Test Suite 'SiriMacAppPackageTests.xctest' passed at 2025-07-03 23:48:02.806.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 0.134 (0.135) seconds
+Test Suite 'Selected tests' passed at 2025-07-03 23:48:02.806.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 0.134 (0.137) seconds
+🔍 showFloatingMenu changed to: false
+🔍 Set lastAnnouncement to: floating menu hidden
+🔍 showFloatingMenu changed to: false
+🔍 Set lastAnnouncement to: floating menu hidden
+◇ Test run started.
+↳ Testing Library Version: 124.4
+↳ Target Platform: x86_64-apple-macos14.0
+✔ Test run with 0 tests passed after 0.001 seconds.

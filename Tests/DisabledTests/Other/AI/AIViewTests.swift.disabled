@@ -1,0 +1,131 @@
+import XCTest
+import SwiftUI
+@testable import SiriMacApp
+
+@MainActor
+final class AIViewTests: XCTestCase {
+    
+    var aiManager: AIManager!
+    var taskManager: TaskManager!
+    var noteManager: NoteManager!
+    
+    override func setUp() async throws {
+        try await super.setUp()
+        aiManager = AIManager.shared
+        taskManager = TaskManager.shared
+        noteManager = NoteManager.shared
+    }
+    
+    override func tearDown() async throws {
+        aiManager = nil
+        taskManager = nil
+        noteManager = nil
+        try await super.tearDown()
+    }
+    
+    func testAIFunction_ShouldHaveAllExpectedCases() {
+        // Given: AIFunction enum
+        let allCases = AIFunction.allCases
+        
+        // Then: Should have all expected cases
+        XCTAssertTrue(allCases.contains(.advancedSummarization), "Should have advanced summarization")
+        XCTAssertTrue(allCases.contains(.sentiment), "Should have sentiment analysis")
+        XCTAssertTrue(allCases.contains(.suggestions), "Should have task suggestions")
+        XCTAssertTrue(allCases.contains(.smartTask), "Should have smart task")
+        XCTAssertTrue(allCases.contains(.summarizeNote), "Should have summarize note")
+        XCTAssertTrue(allCases.contains(.categorizeTask), "Should have categorize task")
+        XCTAssertTrue(allCases.contains(.suggestReminder), "Should have suggest reminder")
+        XCTAssertTrue(allCases.contains(.conversational), "Should have conversational AI")
+        XCTAssertTrue(allCases.contains(.generateTitle), "Should have generate title")
+    }
+    
+    func testAIFunction_ShouldHaveIcons() {
+        // Given: AIFunction enum cases
+        let functions = AIFunction.allCases
+        
+        // Then: Each function should have an icon
+        for function in functions {
+            XCTAssertFalse(function.icon.isEmpty, "\(function) should have an icon")
+        }
+    }
+    
+    func testAIFunction_ShouldHaveDescriptions() {
+        // Given: AIFunction enum cases
+        let functions = AIFunction.allCases
+        
+        // Then: Each function should have a description
+        for function in functions {
+            XCTAssertFalse(function.description.isEmpty, "\(function) should have a description")
+        }
+    }
+    
+    func testAIFunction_ShouldNotHaveBasicSummarization() {
+        // Given: AIFunction enum
+        let allCases = AIFunction.allCases
+        
+        // Then: Should NOT have basic summarization (removed as per requirements)
+        XCTAssertFalse(allCases.contains { $0.rawValue.contains("Basic") }, "Should NOT have basic summarization")
+    }
+    
+    func testAIFunction_ShouldHaveAdvancedSummarization() {
+        // Given: AIFunction enum
+        let allCases = AIFunction.allCases
+        
+        // Then: Should have advanced summarization
+        XCTAssertTrue(allCases.contains(.advancedSummarization), "Should have advanced summarization")
+    }
+    
+    func testAIFunction_ShouldHaveCorrectCaseCount() {
+        // Given: AIFunction enum
+        let allCases = AIFunction.allCases
+        
+        // Then: Should have exactly 9 cases (basic summarization removed)
+        XCTAssertEqual(allCases.count, 9, "Should have exactly 9 AI function cases")
+    }
+    
+    func testAIFunction_ShouldHaveUniqueIcons() {
+        // Given: AIFunction enum cases
+        let functions = AIFunction.allCases
+        let icons = functions.map { $0.icon }
+        
+        // Then: All icons should be unique
+        let uniqueIcons = Set(icons)
+        XCTAssertEqual(icons.count, uniqueIcons.count, "All AI function icons should be unique")
+    }
+    
+    func testAIFunction_ShouldHaveUniqueDescriptions() {
+        // Given: AIFunction enum cases
+        let functions = AIFunction.allCases
+        let descriptions = functions.map { $0.description }
+        
+        // Then: All descriptions should be unique
+        let uniqueDescriptions = Set(descriptions)
+        XCTAssertEqual(descriptions.count, uniqueDescriptions.count, "All AI function descriptions should be unique")
+    }
+    
+    func testAIFunction_ShouldHaveAppropriateIcons() {
+        // Given: AIFunction enum cases
+        let functions = AIFunction.allCases
+        
+        // Then: Each function should have an appropriate icon
+        for function in functions {
+            let icon = function.icon
+            XCTAssertTrue(icon.hasPrefix("text.") || icon.hasPrefix("brain.") || icon.hasPrefix("doc.") || 
+                         icon.hasPrefix("chart.") || icon.hasPrefix("photo.") || icon.hasPrefix("mic.") ||
+                         icon.hasPrefix("arrow.") || icon.hasPrefix("doc.text.") || icon.hasPrefix("chart.bar."),
+                         "\(function) should have an appropriate icon")
+        }
+    }
+    
+    func testAIFunction_ShouldHaveDescriptiveDescriptions() {
+        // Given: AIFunction enum cases
+        let functions = AIFunction.allCases
+        
+        // Then: Each function should have a descriptive description
+        for function in functions {
+            let description = function.description
+            XCTAssertTrue(description.count > 10, "\(function) should have a descriptive description")
+            XCTAssertTrue(description.contains(" ") || description.contains("."), "\(function) should have a proper description")
+        }
+    }
+} 

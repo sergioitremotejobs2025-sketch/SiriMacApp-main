@@ -1,0 +1,645 @@
+import XCTest
+@testable import SiriMacApp
+
+@MainActor
+final class TDDAntiPatternDocumentationTests: XCTestCase {
+    
+    var antiPatternCatalog: TDDAntiPatternCatalog!
+    var detectionEngine: AntiPatternDetectionEngine!
+    var educationalSystem: AntiPatternLearningModule!
+    
+    override func setUp() {
+        super.setUp()
+        antiPatternCatalog = TDDAntiPatternCatalog()
+        detectionEngine = AntiPatternDetectionEngine()
+        educationalSystem = AntiPatternLearningModule()
+    }
+    
+    override func tearDown() {
+        antiPatternCatalog = nil
+        detectionEngine = nil
+        educationalSystem = nil
+        super.tearDown()
+    }
+    
+    // MARK: - Anti-Pattern Detection Tests
+    
+    func testDetectTestAfterImplementationAntiPattern() throws {
+        // Test identifying when tests are written after code
+        let codeExample = MockCodeAnalysisInput(
+            implementationTimestamp: Date().addingTimeInterval(-3600), // 1 hour ago
+            testTimestamp: Date(), // now
+            hasFailingTestsFirst: false,
+            implementationLinesCount: 150,
+            testLinesCount: 50
+        )
+        
+        let detectionResult = try detectionEngine.analyzeCode(codeExample)
+        
+        XCTAssertNotNil(detectionResult, "Detection result should be available")
+        XCTAssertTrue(detectionResult.containsAntiPattern(.testAfterImplementation), "Should detect test-after-implementation anti-pattern")
+        XCTAssertEqual(detectionResult.severity, .critical, "Should be marked as critical severity")
+        XCTAssertGreaterThan(detectionResult.confidence, 0.9, "Should have high confidence in detection")
+        XCTAssertNotNil(detectionResult.remediation, "Should provide remediation steps")
+        XCTAssertTrue(detectionResult.remediation!.contains("Red-Green-Refactor"), "Should recommend proper TDD cycle")
+    }
+    
+    func testDetectLargeTestMethodAntiPattern() throws {
+        // Test detecting overly complex test methods
+        let testMethod = MockTestMethodAnalysis(
+            methodName: "testComplexBusinessLogic",
+            lineCount: 250,
+            assertionCount: 45,
+            setupComplexity: .high,
+            cyclomaticComplexity: 15,
+            hasMultipleConcerns: true
+        )
+        
+        let detectionResult = try detectionEngine.analyzeTestMethod(testMethod)
+        
+        XCTAssertNotNil(detectionResult, "Should analyze test method")
+        XCTAssertTrue(detectionResult.containsAntiPattern(.largeTestMethod), "Should detect large test method anti-pattern")
+        XCTAssertEqual(detectionResult.severity, .high, "Should be marked as high severity")
+        XCTAssertGreaterThan(detectionResult.suggestedSplitCount, 5, "Should suggest splitting into multiple tests")
+        XCTAssertNotNil(detectionResult.refactoringGuidance, "Should provide refactoring guidance")
+    }
+    
+    func testDetectTestDependencyAntiPattern() throws {
+        // Test finding tests that depend on other tests
+        let testSuite = MockTestSuiteAnalysis(
+            testMethods: [
+                MockTestMethod(name: "testCreateUser", dependencies: []),
+                MockTestMethod(name: "testUpdateUser", dependencies: ["testCreateUser"]),
+                MockTestMethod(name: "testDeleteUser", dependencies: ["testCreateUser", "testUpdateUser"])
+            ],
+            sharedState: true,
+            executionOrder: .dependent
+        )
+        
+        let detectionResult = try detectionEngine.analyzeTestSuite(testSuite)
+        
+        XCTAssertNotNil(detectionResult, "Should analyze test suite")
+        XCTAssertTrue(detectionResult.containsAntiPattern(.testDependency), "Should detect test dependency anti-pattern")
+        XCTAssertEqual(detectionResult.dependentTestCount, 2, "Should identify 2 dependent tests")
+        XCTAssertEqual(detectionResult.severity, .medium, "Should be marked as medium severity")
+        XCTAssertNotNil(detectionResult.isolationStrategy, "Should provide test isolation strategy")
+    }
+    
+    func testDetectIncompleteRedPhaseAntiPattern() throws {
+        // Test identifying insufficient failing tests
+        let tddCycleAnalysis = MockTDDCycleAnalysis(
+            hasFailingTestFirst: true,
+            failingTestDuration: 30, // seconds
+            testCoverage: 0.45, // Low coverage
+            edgeCasesCovered: false,
+            errorConditionsTested: false,
+            boundaryValuesTested: false
+        )
+        
+        let detectionResult = try detectionEngine.analyzeTDDCycle(tddCycleAnalysis)
+        
+        XCTAssertNotNil(detectionResult, "Should analyze TDD cycle")
+        XCTAssertTrue(detectionResult.containsAntiPattern(.incompleteRedPhase), "Should detect incomplete Red phase")
+        XCTAssertEqual(detectionResult.severity, .high, "Should be marked as high severity")
+        XCTAssertLessThan(detectionResult.redPhaseCompleteness, 0.6, "Should indicate low Red phase completeness")
+        XCTAssertNotNil(detectionResult.missingTestScenarios, "Should identify missing test scenarios")
+        XCTAssertTrue(detectionResult.missingTestScenarios!.contains("Edge cases"), "Should identify missing edge cases")
+    }
+    
+    // MARK: - Documentation Structure Tests
+    
+    func testAntiPatternCatalogCompleteness() throws {
+        // Test verifying all major anti-patterns are documented
+        let catalog = try antiPatternCatalog.generateCompleteCatalog()
+        
+        XCTAssertNotNil(catalog, "Catalog should be generated")
+        XCTAssertGreaterThanOrEqual(catalog.antiPatterns.count, 20, "Should contain at least 20 anti-patterns")
+        
+        // Verify critical anti-patterns are included
+        let criticalAntiPatterns: [AntiPatternType] = [
+            .testAfterImplementation,
+            .largeTestMethod,
+            .testDependency,
+            .incompleteRedPhase,
+            .mockingConcrete,
+            .testingImplementationDetails,
+            .assertionRoulette,
+            .mysteryGuest
+        ]
+        
+        for antiPattern in criticalAntiPatterns {
+            XCTAssertTrue(catalog.containsAntiPattern(antiPattern), "Should include critical anti-pattern: \(antiPattern)")
+        }
+        
+        // Verify each anti-pattern has required components
+        for antiPattern in catalog.antiPatterns {
+            XCTAssertNotNil(antiPattern.description, "Should have description")
+            XCTAssertNotNil(antiPattern.example, "Should have code example")
+            XCTAssertNotNil(antiPattern.solution, "Should have solution")
+            XCTAssertNotNil(antiPattern.impact, "Should have impact assessment")
+            XCTAssertGreaterThan(antiPattern.tags.count, 0, "Should have categorization tags")
+        }
+    }
+    
+    func testAntiPatternExamplesValidation() throws {
+        // Test ensuring code examples are accurate and runnable
+        let exampleValidator = MockCodeExampleValidator()
+        let catalog = try antiPatternCatalog.generateCompleteCatalog()
+        
+        for antiPattern in catalog.antiPatterns {
+            let validationResult = try exampleValidator.validateExample(antiPattern.example)
+            
+            XCTAssertTrue(validationResult.isValid, "Code example should be valid for \(antiPattern.name)")
+            XCTAssertTrue(validationResult.compiles, "Code example should compile for \(antiPattern.name)")
+            XCTAssertTrue(validationResult.demonstratesAntiPattern, "Example should clearly demonstrate the anti-pattern")
+            
+            if let solution = antiPattern.solution {
+                let solutionValidation = try exampleValidator.validateExample(solution.codeExample)
+                XCTAssertTrue(solutionValidation.isValid, "Solution example should be valid")
+                XCTAssertTrue(solutionValidation.compiles, "Solution example should compile")
+                XCTAssertFalse(solutionValidation.demonstratesAntiPattern, "Solution should not contain the anti-pattern")
+            }
+        }
+    }
+    
+    func testAntiPatternSolutionsEffectiveness() throws {
+        // Test validating that proposed solutions work
+        let solutionValidator = MockSolutionValidator()
+        let catalog = try antiPatternCatalog.generateCompleteCatalog()
+        
+        for antiPattern in catalog.antiPatterns {
+            guard let solution = antiPattern.solution else {
+                XCTFail("Anti-pattern \(antiPattern.name) should have a solution")
+                continue
+            }
+            
+            let effectiveness = try solutionValidator.validateSolution(
+                antiPattern: antiPattern.example,
+                solution: solution.codeExample
+            )
+            
+            XCTAssertGreaterThan(effectiveness.improvementScore, 0.7, "Solution should significantly improve the code")
+            XCTAssertTrue(effectiveness.removesAntiPattern, "Solution should eliminate the anti-pattern")
+            XCTAssertGreaterThan(effectiveness.maintainabilityGain, 0.0, "Should improve maintainability")
+            XCTAssertGreaterThan(effectiveness.testabilityGain, 0.0, "Should improve testability")
+        }
+    }
+    
+    // MARK: - Educational Content Tests
+    
+    func testAntiPatternLearningScenariosCompleteness() throws {
+        // Test verifying learning scenarios cover all skill levels
+        let learningModules = try educationalSystem.generateLearningModules()
+        
+        XCTAssertNotNil(learningModules, "Learning modules should be generated")
+        XCTAssertGreaterThanOrEqual(learningModules.count, 15, "Should have comprehensive learning modules")
+        
+        // Verify skill level coverage
+        let skillLevels: [SkillLevel] = [.novice, .beginner, .intermediate, .advanced, .expert]
+        for skillLevel in skillLevels {
+            let modulesForLevel = learningModules.filter { $0.targetSkillLevel == skillLevel }
+            XCTAssertGreaterThan(modulesForLevel.count, 0, "Should have modules for \(skillLevel) level")
+        }
+        
+        // Verify interactive components
+        for module in learningModules {
+            XCTAssertNotNil(module.interactiveExercise, "Should have interactive exercise")
+            XCTAssertNotNil(module.practiceScenario, "Should have practice scenario")
+            XCTAssertNotNil(module.assessment, "Should have knowledge assessment")
+            XCTAssertGreaterThan(module.estimatedDuration, 0, "Should have realistic duration estimate")
+        }
+    }
+    
+    func testAntiPatternQuizValidation() throws {
+        // Test ensuring quiz questions test understanding
+        let quizGenerator = MockAntiPatternQuizGenerator()
+        let catalog = try antiPatternCatalog.generateCompleteCatalog()
+        
+        for antiPattern in catalog.antiPatterns {
+            let quiz = try quizGenerator.generateQuiz(for: antiPattern)
+            
+            XCTAssertNotNil(quiz, "Should generate quiz for \(antiPattern.name)")
+            XCTAssertGreaterThanOrEqual(quiz.questions.count, 3, "Should have multiple questions")
+            
+            for question in quiz.questions {
+                XCTAssertNotNil(question.questionText, "Should have question text")
+                XCTAssertGreaterThanOrEqual(question.options.count, 3, "Should have multiple choice options")
+                XCTAssertNotNil(question.correctAnswer, "Should have correct answer")
+                XCTAssertNotNil(question.explanation, "Should explain why answer is correct")
+                
+                // Verify question quality
+                XCTAssertGreaterThan(question.difficultyScore, 0.3, "Should have appropriate difficulty")
+                XCTAssertLessThan(question.difficultyScore, 0.9, "Should not be too difficult")
+            }
+        }
+    }
+    
+    func testAntiPatternWorkshopExercisesEffectiveness() throws {
+        // Test validating hands-on exercises work
+        let workshopGenerator = MockWorkshopExerciseGenerator()
+        let catalog = try antiPatternCatalog.generateCompleteCatalog()
+        
+        let workshops = try workshopGenerator.generateWorkshops(from: catalog)
+        
+        XCTAssertNotNil(workshops, "Should generate workshops")
+        XCTAssertGreaterThanOrEqual(workshops.count, 10, "Should have comprehensive workshop coverage")
+        
+        for workshop in workshops {
+            XCTAssertNotNil(workshop.scenario, "Should have realistic scenario")
+            XCTAssertNotNil(workshop.brokenCode, "Should have code containing anti-pattern")
+            XCTAssertNotNil(workshop.expectedSolution, "Should have expected solution")
+            XCTAssertNotNil(workshop.gradingCriteria, "Should have clear grading criteria")
+            
+            // Validate exercise components
+            let validator = MockWorkshopValidator()
+            let validation = try validator.validateWorkshop(workshop)
+            
+            XCTAssertTrue(validation.scenarioIsRealistic, "Scenario should be realistic")
+            XCTAssertTrue(validation.brokenCodeCompiles, "Broken code should compile")
+            XCTAssertTrue(validation.solutionWorks, "Expected solution should work")
+            XCTAssertTrue(validation.learningObjectivesClear, "Learning objectives should be clear")
+        }
+    }
+    
+    // MARK: - Integration with Metrics Tests
+    
+    func testAntiPatternMetricsIntegration() throws {
+        // Test verifying metrics can detect anti-patterns automatically
+        let metricsConnector = TDDMetricsConnector()
+        let testMetrics = MockTDDMetricsData(
+            testCoverage: 0.45,
+            cyclomaticComplexity: 12.5,
+            testMethodAverageLength: 180,
+            testExecutionTime: 45.2,
+            failureRate: 0.15
+        )
+        
+        let antiPatternAnalysis = try metricsConnector.analyzeForAntiPatterns(testMetrics)
+        
+        XCTAssertNotNil(antiPatternAnalysis, "Should analyze metrics for anti-patterns")
+        XCTAssertGreaterThan(antiPatternAnalysis.detectedAntiPatterns.count, 0, "Should detect anti-patterns from metrics")
+        
+        // Verify specific detections based on metrics
+        if testMetrics.testCoverage < 0.6 {
+            XCTAssertTrue(antiPatternAnalysis.detectedAntiPatterns.contains(.incompleteRedPhase), "Should detect incomplete Red phase from low coverage")
+        }
+        
+        if testMetrics.testMethodAverageLength > 150 {
+            XCTAssertTrue(antiPatternAnalysis.detectedAntiPatterns.contains(.largeTestMethod), "Should detect large test methods")
+        }
+        
+        XCTAssertNotNil(antiPatternAnalysis.riskScore, "Should calculate risk score")
+        XCTAssertGreaterThan(antiPatternAnalysis.riskScore!, 0.0, "Should have meaningful risk score")
+    }
+    
+    func testAntiPatternAlertingSystem() throws {
+        // Test alerts when anti-patterns are detected
+        let alertingSystem = MockAntiPatternAlertingSystem()
+        let detectedAntiPatterns = [
+            DetectedAntiPattern(type: .testAfterImplementation, severity: .critical, confidence: 0.95),
+            DetectedAntiPattern(type: .largeTestMethod, severity: .high, confidence: 0.88),
+            DetectedAntiPattern(type: .testDependency, severity: .medium, confidence: 0.76)
+        ]
+        
+        let alerts = try alertingSystem.generateAlerts(for: detectedAntiPatterns)
+        
+        XCTAssertNotNil(alerts, "Should generate alerts")
+        XCTAssertEqual(alerts.count, 3, "Should generate alert for each detected anti-pattern")
+        
+        // Verify alert priorities
+        let criticalAlert = alerts.first { $0.severity == .critical }
+        XCTAssertNotNil(criticalAlert, "Should have critical alert")
+        XCTAssertEqual(criticalAlert?.priority, .immediate, "Critical alerts should be immediate priority")
+        
+        // Verify alert content
+        for alert in alerts {
+            XCTAssertNotNil(alert.title, "Should have alert title")
+            XCTAssertNotNil(alert.description, "Should have alert description")
+            XCTAssertNotNil(alert.actionItems, "Should have action items")
+            XCTAssertNotNil(alert.resources, "Should provide learning resources")
+            XCTAssertGreaterThan(alert.actionItems.count, 0, "Should have actionable steps")
+        }
+    }
+    
+    func testAntiPatternTrendTracking() throws {
+        // Test validating anti-pattern trend analysis
+        let trendAnalyzer = MockAntiPatternTrendAnalyzer()
+        let historicalData = [
+            MockAntiPatternOccurrence(date: Date().addingTimeInterval(-86400 * 30), type: .testAfterImplementation, count: 25),
+            MockAntiPatternOccurrence(date: Date().addingTimeInterval(-86400 * 20), type: .testAfterImplementation, count: 18),
+            MockAntiPatternOccurrence(date: Date().addingTimeInterval(-86400 * 10), type: .testAfterImplementation, count: 12),
+            MockAntiPatternOccurrence(date: Date(), type: .testAfterImplementation, count: 5)
+        ]
+        
+        let trendAnalysis = try trendAnalyzer.analyzeTrends(historicalData)
+        
+        XCTAssertNotNil(trendAnalysis, "Should analyze trends")
+        XCTAssertEqual(trendAnalysis.trend, .improving, "Should detect improving trend")
+        XCTAssertGreaterThan(trendAnalysis.improvementRate, 0.0, "Should calculate improvement rate")
+        XCTAssertLessThan(trendAnalysis.projectedOccurrences, 5, "Should project continued improvement")
+        XCTAssertNotNil(trendAnalysis.contributingFactors, "Should identify contributing factors")
+    }
+    
+    // MARK: - Code Quality Tests
+    
+    func testAntiPatternCodeExamplesCompilation() throws {
+        // Test ensuring all code examples compile and run
+        let compiler = MockSwiftCodeCompiler()
+        let catalog = try antiPatternCatalog.generateCompleteCatalog()
+        
+        for antiPattern in catalog.antiPatterns {
+            // Test anti-pattern example compilation
+            let antiPatternCompilation = try compiler.compile(antiPattern.example.code)
+            XCTAssertTrue(antiPatternCompilation.success, "Anti-pattern example should compile for \(antiPattern.name)")
+            
+            if let solution = antiPattern.solution {
+                let solutionCompilation = try compiler.compile(solution.codeExample.code)
+                XCTAssertTrue(solutionCompilation.success, "Solution example should compile for \(antiPattern.name)")
+                
+                // Verify solution actually improves the code
+                XCTAssertGreaterThan(solutionCompilation.qualityScore, antiPatternCompilation.qualityScore, "Solution should improve code quality")
+            }
+        }
+    }
+    
+    func testAntiPatternSolutionVerification() throws {
+        // Test verifying solutions actually solve the problems
+        let solutionVerifier = MockSolutionVerifier()
+        let catalog = try antiPatternCatalog.generateCompleteCatalog()
+        
+        for antiPattern in catalog.antiPatterns {
+            guard let solution = antiPattern.solution else {
+                XCTFail("Anti-pattern \(antiPattern.name) should have a solution")
+                continue
+            }
+            
+            let verification = try solutionVerifier.verifySolution(
+                originalCode: antiPattern.example.code,
+                solutionCode: solution.codeExample.code,
+                antiPatternType: antiPattern.type
+            )
+            
+            XCTAssertTrue(verification.solutionEliminatesAntiPattern, "Solution should eliminate the anti-pattern")
+            XCTAssertTrue(verification.maintainsOriginalBehavior, "Solution should maintain original behavior")
+            XCTAssertGreaterThan(verification.improvementMetrics.readability, 0.0, "Should improve readability")
+            XCTAssertGreaterThan(verification.improvementMetrics.maintainability, 0.0, "Should improve maintainability")
+            XCTAssertGreaterThan(verification.improvementMetrics.testability, 0.0, "Should improve testability")
+        }
+    }
+    
+    // MARK: - Search and Navigation Tests
+    
+    func testAntiPatternSearchFunctionality() throws {
+        // Test searching anti-patterns by category/keyword
+        let searchEngine = MockAntiPatternSearchEngine()
+        let catalog = try antiPatternCatalog.generateCompleteCatalog()
+        
+        // Test keyword search
+        let testingKeywordResults = try searchEngine.search(catalog: catalog, keyword: "testing")
+        XCTAssertGreaterThan(testingKeywordResults.count, 0, "Should find anti-patterns related to testing")
+        
+        // Test category search
+        let criticalResults = try searchEngine.search(catalog: catalog, category: .critical)
+        XCTAssertGreaterThan(criticalResults.count, 0, "Should find critical anti-patterns")
+        
+        // Test tag search
+        let tddResults = try searchEngine.search(catalog: catalog, tag: "TDD-cycle")
+        XCTAssertGreaterThan(tddResults.count, 0, "Should find TDD cycle related anti-patterns")
+        
+        // Test search relevance
+        for result in testingKeywordResults {
+            let relevance = searchEngine.calculateRelevance(result, keyword: "testing")
+            XCTAssertGreaterThan(relevance, 0.5, "Search results should be relevant")
+        }
+    }
+    
+    func testAntiPatternCrossReferencingAccuracy() throws {
+        // Test verifying links and references work correctly
+        let linkValidator = MockCrossReferenceValidator()
+        let catalog = try antiPatternCatalog.generateCompleteCatalog()
+        
+        for antiPattern in catalog.antiPatterns {
+            // Validate related anti-patterns
+            for relatedId in antiPattern.relatedAntiPatterns {
+                XCTAssertTrue(catalog.containsAntiPatternWithId(relatedId), "Related anti-pattern should exist: \(relatedId)")
+            }
+            
+            // Validate solution references
+            if let solution = antiPattern.solution {
+                for referenceId in solution.relatedResources {
+                    let linkValidation = try linkValidator.validateReference(referenceId)
+                    XCTAssertTrue(linkValidation.isValid, "Reference should be valid: \(referenceId)")
+                    XCTAssertTrue(linkValidation.isAccessible, "Reference should be accessible: \(referenceId)")
+                }
+            }
+            
+            // Validate example code references
+            let codeValidation = try linkValidator.validateCodeReferences(antiPattern.example.code)
+            XCTAssertTrue(codeValidation.allReferencesValid, "All code references should be valid")
+        }
+    }
+    
+    // MARK: - Interactive Features Tests
+    
+    func testAntiPatternInteractiveExamples() throws {
+        // Test interactive learning components
+        let interactiveSystem = MockInteractiveLearningSystem()
+        let catalog = try antiPatternCatalog.generateCompleteCatalog()
+        
+        for antiPattern in catalog.antiPatterns {
+            let interactiveExample = try interactiveSystem.createInteractiveExample(for: antiPattern)
+            
+            XCTAssertNotNil(interactiveExample, "Should create interactive example for \(antiPattern.name)")
+            XCTAssertNotNil(interactiveExample.scenario, "Should have interactive scenario")
+            XCTAssertNotNil(interactiveExample.codeEditor, "Should have code editor component")
+            XCTAssertNotNil(interactiveExample.feedback, "Should provide real-time feedback")
+            
+            // Test interaction capabilities
+            let userInput = MockUserCodeInput(code: antiPattern.example.code)
+            let feedback = try interactiveExample.provideFeedback(for: userInput)
+            
+            XCTAssertNotNil(feedback, "Should provide feedback for user input")
+            XCTAssertTrue(feedback.identifiedAntiPattern, "Should identify the anti-pattern in user code")
+            XCTAssertNotNil(feedback.suggestions, "Should provide improvement suggestions")
+            XCTAssertGreaterThan(feedback.suggestions.count, 0, "Should have actionable suggestions")
+        }
+    }
+}
+
+// MARK: - Mock Data Structures and Supporting Types
+
+struct MockCodeAnalysisInput {
+    let implementationTimestamp: Date
+    let testTimestamp: Date
+    let hasFailingTestsFirst: Bool
+    let implementationLinesCount: Int
+    let testLinesCount: Int
+}
+
+struct MockTestMethodAnalysis {
+    let methodName: String
+    let lineCount: Int
+    let assertionCount: Int
+    let setupComplexity: ComplexityLevel
+    let cyclomaticComplexity: Int
+    let hasMultipleConcerns: Bool
+}
+
+struct MockTestSuiteAnalysis {
+    let testMethods: [MockTestMethod]
+    let sharedState: Bool
+    let executionOrder: TestExecutionOrder
+}
+
+struct MockTestMethod {
+    let name: String
+    let dependencies: [String]
+}
+
+struct MockTDDCycleAnalysis {
+    let hasFailingTestFirst: Bool
+    let failingTestDuration: TimeInterval
+    let testCoverage: Double
+    let edgeCasesCovered: Bool
+    let errorConditionsTested: Bool
+    let boundaryValuesTested: Bool
+}
+
+struct DetectedAntiPattern {
+    let type: AntiPatternType
+    let severity: AntiPatternSeverity
+    let confidence: Double
+}
+
+struct MockAntiPatternOccurrence {
+    let date: Date
+    let type: AntiPatternType
+    let count: Int
+}
+
+struct MockTDDMetricsData {
+    let testCoverage: Double
+    let cyclomaticComplexity: Double
+    let testMethodAverageLength: Double
+    let testExecutionTime: Double
+    let failureRate: Double
+}
+
+struct MockUserCodeInput {
+    let code: String
+}
+
+// MARK: - Supporting Enums
+
+enum AntiPatternType: String, CaseIterable {
+    case testAfterImplementation = "test-after-implementation"
+    case largeTestMethod = "large-test-method"
+    case testDependency = "test-dependency"
+    case incompleteRedPhase = "incomplete-red-phase"
+    case mockingConcrete = "mocking-concrete"
+    case testingImplementationDetails = "testing-implementation-details"
+    case assertionRoulette = "assertion-roulette"
+    case mysteryGuest = "mystery-guest"
+}
+
+enum AntiPatternSeverity {
+    case low, medium, high, critical
+}
+
+enum ComplexityLevel {
+    case low, medium, high
+}
+
+enum TestExecutionOrder {
+    case independent, dependent
+}
+
+// MARK: - Mock Service Classes
+
+class MockCodeExampleValidator {
+    func validateExample(_ example: CodeExample) throws -> CodeValidationResult {
+        return CodeValidationResult(
+            isValid: true,
+            compiles: true,
+            demonstratesAntiPattern: true
+        )
+    }
+}
+
+class MockSolutionValidator {
+    func validateSolution(antiPattern: CodeExample, solution: String) throws -> SolutionEffectiveness {
+        return SolutionEffectiveness(
+            improvementScore: 0.8,
+            removesAntiPattern: true,
+            maintainabilityGain: 0.3,
+            testabilityGain: 0.4
+        )
+    }
+}
+
+class MockAntiPatternQuizGenerator {
+    func generateQuiz(for antiPattern: TDDAntiPattern) throws -> AntiPatternQuiz {
+        return AntiPatternQuiz(
+            antiPatternType: antiPattern.type,
+            questions: [
+                QuizQuestion(
+                    questionText: "What is the main problem with this approach?",
+                    options: ["Option A", "Option B", "Option C"],
+                    correctAnswer: 0,
+                    explanation: "This approach violates TDD principles",
+                    difficultyScore: 0.6
+                )
+            ]
+        )
+    }
+}
+
+class MockWorkshopExerciseGenerator {
+    func generateWorkshops(from catalog: AntiPatternCatalog) throws -> [WorkshopExercise] {
+        return [
+            WorkshopExercise(
+                antiPatternType: .testAfterImplementation,
+                scenario: "Legacy code refactoring",
+                brokenCode: "// Code with anti-pattern",
+                expectedSolution: "// Refactored code",
+                gradingCriteria: ["Follows TDD", "Eliminates anti-pattern"]
+            )
+        ]
+    }
+}
+
+// MARK: - Supporting Data Structures
+
+struct CodeValidationResult {
+    let isValid: Bool
+    let compiles: Bool
+    let demonstratesAntiPattern: Bool
+}
+
+struct SolutionEffectiveness {
+    let improvementScore: Double
+    let removesAntiPattern: Bool
+    let maintainabilityGain: Double
+    let testabilityGain: Double
+}
+
+struct AntiPatternQuiz {
+    let antiPatternType: AntiPatternType
+    let questions: [QuizQuestion]
+}
+
+struct QuizQuestion {
+    let questionText: String
+    let options: [String]
+    let correctAnswer: Int
+    let explanation: String
+    let difficultyScore: Double
+}
+
+struct WorkshopExercise {
+    let antiPatternType: AntiPatternType
+    let scenario: String
+    let brokenCode: String
+    let expectedSolution: String
+    let gradingCriteria: [String]
+}

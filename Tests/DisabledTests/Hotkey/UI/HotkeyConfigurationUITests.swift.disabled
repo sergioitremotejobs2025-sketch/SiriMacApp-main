@@ -1,0 +1,1321 @@
+import XCTest
+import SwiftUI
+@testable import SiriMacApp
+
+/// Comprehensive test suite for Hotkey Configuration UI
+/// Following TDD Red-Green-Refactor methodology
+/// 
+/// Test Categories:
+/// 1. Basic UI Component Tests (4 methods)
+/// 2. Hotkey Input and Validation Tests (3 methods)
+/// 3. Configuration Management Tests (3 methods)
+/// 4. User Interaction and Accessibility Tests (3 methods)
+/// 5. Integration and Advanced Features Tests (3 methods)
+@MainActor
+final class HotkeyConfigurationUITests: XCTestCase {
+    
+    var configurationUI: HotkeyConfigurationUI!
+    var mockConfigurationManager: MockHotkeyConfigurationManager!
+    var mockValidationEngine: MockHotkeyValidationEngine!
+    var mockConflictDetector: MockHotkeyConflictDetector!
+    var testConfigurations: [HotkeyConfiguration]!
+    
+    override func setUp() {
+        super.setUp()
+        mockConfigurationManager = MockHotkeyConfigurationManager()
+        mockValidationEngine = MockHotkeyValidationEngine()
+        mockConflictDetector = MockHotkeyConflictDetector()
+        setupTestEnvironment()
+    }
+    
+    override func tearDown() {
+        cleanupTestEnvironment()
+        configurationUI = nil
+        mockConfigurationManager = nil
+        mockValidationEngine = nil
+        mockConflictDetector = nil
+        testConfigurations = nil
+        super.tearDown()
+    }
+    
+    private func setupTestEnvironment() {
+        // Create test configurations
+        testConfigurations = [
+            HotkeyConfiguration(
+                id: "ui_test1",
+                hotkey: HotkeyInput(keyCode: 17, modifiers: [.command]),
+                action: .toggleMenu,
+                isEnabled: true
+            ),
+            HotkeyConfiguration(
+                id: "ui_test2",
+                hotkey: HotkeyInput(keyCode: 35, modifiers: [.command, .shift]),
+                action: .openPreferences,
+                isEnabled: false
+            )
+        ]
+        
+        // Setup UI with dependencies
+        configurationUI = HotkeyConfigurationUI(
+            configurationManager: mockConfigurationManager,
+            validationEngine: mockValidationEngine,
+            conflictDetector: mockConflictDetector
+        )
+    }
+    
+    private func cleanupTestEnvironment() {
+        mockConfigurationManager.reset()
+        mockValidationEngine.reset()
+        mockConflictDetector.reset()
+    }
+    
+    // MARK: - 1. Basic UI Component Tests (4 methods)
+    
+    func testHotkeyConfigurationUI_ShouldCreateBasicInterface() {
+        // RED PHASE: This test will fail until we implement basic interface
+        
+        // GIVEN: Hotkey configuration UI initialization
+        let ui = configurationUI!
+        
+        // WHEN: Basic interface is examined
+        let interfaceComponents = ui.getInterfaceComponents()
+        let layoutStructure = ui.getLayoutStructure()
+        
+        // THEN: Should create basic interface with essential components
+        XCTAssertTrue(interfaceComponents.hasMainContainer, "Should have main container")
+        XCTAssertTrue(interfaceComponents.hasHeaderSection, "Should have header section")
+        XCTAssertTrue(interfaceComponents.hasConfigurationList, "Should have configuration list")
+        XCTAssertTrue(interfaceComponents.hasActionButtons, "Should have action buttons")
+        
+        XCTAssertEqual(layoutStructure.layoutType, .vertical, "Should use vertical layout")
+        XCTAssertTrue(layoutStructure.isResponsive, "Should be responsive layout")
+        XCTAssertGreaterThan(layoutStructure.componentCount, 3, "Should have multiple components")
+        
+        // Test SwiftUI view creation
+        let viewRenderer = ui.createSwiftUIView()
+        XCTAssertNotNil(viewRenderer, "Should create SwiftUI view")
+        XCTAssertTrue(viewRenderer.isAccessible, "Should be accessible")
+        
+        // This assertion will fail in RED phase
+        XCTAssertTrue(ui.hasBasicInterfaceComponents, "Should have basic interface components")
+    }
+    
+    func testHotkeyConfigurationUI_ShouldDisplayHotkeyInputFields() {
+        // RED PHASE: This test will fail until we implement hotkey input fields
+        
+        // GIVEN: Configuration UI with input field requirements
+        let ui = configurationUI!
+        
+        // WHEN: Input fields are created and examined
+        let inputFields = ui.getHotkeyInputFields()
+        let fieldValidation = ui.getInputFieldValidation()
+        
+        // THEN: Should display hotkey input fields with proper functionality
+        XCTAssertGreaterThan(inputFields.count, 0, "Should have hotkey input fields")
+        XCTAssertTrue(inputFields.hasModifierSelection, "Should have modifier key selection")
+        XCTAssertTrue(inputFields.hasKeySelection, "Should have key selection")
+        XCTAssertTrue(inputFields.hasVisualRepresentation, "Should have visual hotkey representation")
+        
+        XCTAssertTrue(fieldValidation.hasRealTimeValidation, "Should have real-time validation")
+        XCTAssertTrue(fieldValidation.hasErrorDisplay, "Should have error display")
+        XCTAssertTrue(fieldValidation.hasValidationFeedback, "Should have validation feedback")
+        
+        // Test input field styling
+        let fieldStyling = ui.getInputFieldStyling()
+        XCTAssertTrue(fieldStyling.hasNativeMacOSStyling, "Should have native macOS styling")
+        XCTAssertTrue(fieldStyling.hasAccessibilityLabels, "Should have accessibility labels")
+        
+        // This assertion will fail in RED phase
+        XCTAssertTrue(ui.hasHotkeyInputFields, "Should have hotkey input fields")
+    }
+    
+    func testHotkeyConfigurationUI_ShouldProvideActionSelectionDropdown() {
+        // RED PHASE: This test will fail until we implement action selection
+        
+        // GIVEN: Configuration UI with action selection requirements
+        let ui = configurationUI!
+        
+        // WHEN: Action selection dropdown is examined
+        let actionDropdown = ui.getActionSelectionDropdown()
+        let actionCategories = ui.getActionCategories()
+        
+        // THEN: Should provide action selection dropdown with comprehensive options
+        XCTAssertNotNil(actionDropdown, "Should have action selection dropdown")
+        XCTAssertTrue(actionDropdown.hasAllActionTypes, "Should have all action types")
+        XCTAssertTrue(actionDropdown.hasActionDescriptions, "Should have action descriptions")
+        XCTAssertTrue(actionDropdown.hasActionPreview, "Should have action preview")
+        
+        XCTAssertGreaterThan(actionCategories.count, 2, "Should have multiple action categories")
+        XCTAssertTrue(actionCategories.contains(.menu), "Should have menu category")
+        XCTAssertTrue(actionCategories.contains(.preferences), "Should have preferences category")
+        XCTAssertTrue(actionCategories.contains(.custom), "Should have custom category")
+        
+        // Test action selection functionality
+        let selectionResult = ui.selectAction(.toggleMenu)
+        XCTAssertTrue(selectionResult.actionSelected, "Should select action successfully")
+        XCTAssertEqual(selectionResult.selectedAction, .toggleMenu, "Should select correct action")
+        
+        // This assertion will fail in RED phase
+        XCTAssertTrue(ui.hasActionSelectionDropdown, "Should have action selection dropdown")
+    }
+    
+    func testHotkeyConfigurationUI_ShouldShowEnabledToggleSwitch() {
+        // RED PHASE: This test will fail until we implement enabled toggle
+        
+        // GIVEN: Configuration UI with toggle switch requirements
+        let ui = configurationUI!
+        let configuration = testConfigurations![0]
+        
+        // WHEN: Enabled toggle switch is examined
+        ui.loadConfiguration(configuration)
+        let toggleSwitch = ui.getEnabledToggleSwitch()
+        let toggleState = ui.getToggleState()
+        
+        // THEN: Should show enabled toggle switch with proper state management
+        XCTAssertNotNil(toggleSwitch, "Should have enabled toggle switch")
+        XCTAssertTrue(toggleSwitch.hasProperBinding, "Should have proper state binding")
+        XCTAssertTrue(toggleSwitch.hasVisualFeedback, "Should have visual feedback")
+        XCTAssertTrue(toggleSwitch.hasAccessibilitySupport, "Should have accessibility support")
+        
+        XCTAssertEqual(toggleState.currentValue, configuration.isEnabled, "Should reflect configuration state")
+        XCTAssertTrue(toggleState.isInteractive, "Should be interactive")
+        XCTAssertTrue(toggleState.hasChangeHandler, "Should have change handler")
+        
+        // Test toggle functionality
+        let toggleResult = ui.toggleEnabled()
+        XCTAssertTrue(toggleResult.toggleSuccessful, "Should toggle successfully")
+        XCTAssertNotEqual(toggleResult.newState, configuration.isEnabled, "Should change state")
+        
+        // This assertion will fail in RED phase
+        XCTAssertTrue(ui.hasEnabledToggleSwitch, "Should have enabled toggle switch")
+    }
+    
+    // MARK: - 2. Hotkey Input and Validation Tests (3 methods)
+    
+    func testHotkeyConfigurationUI_ShouldCaptureHotkeyInput() {
+        // RED PHASE: This test will fail until we implement hotkey capture
+        
+        // GIVEN: Configuration UI with hotkey capture requirements
+        let ui = configurationUI!
+        
+        // WHEN: Hotkey input capture is tested
+        let captureMode = ui.enterHotkeyCaptureMode()
+        let inputResult = ui.captureHotkeyInput(
+            keyCode: 17,
+            modifiers: [.command, .shift]
+        )
+        
+        // THEN: Should capture hotkey input with modifier key support
+        XCTAssertTrue(captureMode.captureStarted, "Should start capture mode")
+        XCTAssertTrue(captureMode.hasVisualFeedback, "Should have visual feedback")
+        XCTAssertTrue(captureMode.hasKeyboardFocus, "Should have keyboard focus")
+        
+        XCTAssertTrue(inputResult.inputCaptured, "Should capture hotkey input")
+        XCTAssertEqual(inputResult.keyCode, 17, "Should capture correct key code")
+        XCTAssertEqual(inputResult.modifiers, [.command, .shift], "Should capture correct modifiers")
+        XCTAssertNotNil(inputResult.visualRepresentation, "Should provide visual representation")
+        
+        // Test real-time feedback
+        let feedbackState = ui.getInputFeedbackState()
+        XCTAssertTrue(feedbackState.hasRealTimeFeedback, "Should have real-time feedback")
+        XCTAssertNotNil(feedbackState.currentInput, "Should show current input")
+        
+        // This assertion will fail in RED phase
+        XCTAssertTrue(ui.hasHotkeyCapture, "Should have hotkey capture capability")
+    }
+    
+    func testHotkeyConfigurationUI_ShouldValidateHotkeyInput() {
+        // RED PHASE: This test will fail until we implement input validation
+        
+        // GIVEN: Configuration UI with validation requirements
+        let ui = configurationUI!
+        mockValidationEngine.setupMockValidation()
+        
+        // WHEN: Hotkey input validation is tested
+        let validInput = HotkeyInput(keyCode: 17, modifiers: [.command])
+        let invalidInput = HotkeyInput(keyCode: 999, modifiers: [])
+        
+        let validResult = ui.validateHotkeyInput(validInput)
+        let invalidResult = ui.validateHotkeyInput(invalidInput)
+        
+        // THEN: Should validate hotkey input with immediate feedback
+        XCTAssertTrue(validResult.isValid, "Should validate correct input")
+        XCTAssertNil(validResult.validationErrors, "Should not have validation errors")
+        XCTAssertTrue(validResult.hasImmediateFeedback, "Should have immediate feedback")
+        
+        XCTAssertFalse(invalidResult.isValid, "Should reject invalid input")
+        XCTAssertNotNil(invalidResult.validationErrors, "Should have validation errors")
+        XCTAssertGreaterThan(invalidResult.validationErrors!.count, 0, "Should have error messages")
+        
+        // Test validation error display
+        let errorDisplay = ui.getValidationErrorDisplay()
+        XCTAssertTrue(errorDisplay.hasErrorMessages, "Should display error messages")
+        XCTAssertTrue(errorDisplay.hasErrorHighlighting, "Should highlight errors")
+        
+        // This assertion will fail in RED phase
+        XCTAssertTrue(ui.hasInputValidation, "Should have input validation")
+    }
+    
+    func testHotkeyConfigurationUI_ShouldShowValidationErrors() {
+        // RED PHASE: This test will fail until we implement error display
+        
+        // GIVEN: Configuration UI with validation error requirements
+        let ui = configurationUI!
+        let invalidInput = HotkeyInput(keyCode: 999, modifiers: [])
+        
+        // WHEN: Validation errors are triggered and displayed
+        ui.validateHotkeyInput(invalidInput)
+        let errorDisplay = ui.getValidationErrorDisplay()
+        let errorMessages = ui.getValidationErrorMessages()
+        
+        // THEN: Should show validation errors with clear messaging
+        XCTAssertTrue(errorDisplay.isVisible, "Should show error display")
+        XCTAssertTrue(errorDisplay.hasErrorHighlighting, "Should highlight input errors")
+        XCTAssertTrue(errorDisplay.hasClearMessaging, "Should have clear error messages")
+        XCTAssertTrue(errorDisplay.hasUserGuidance, "Should provide user guidance")
+        
+        XCTAssertGreaterThan(errorMessages.count, 0, "Should have error messages")
+        XCTAssertTrue(errorMessages.hasHelpfulText, "Should have helpful error text")
+        XCTAssertTrue(errorMessages.hasSuggestions, "Should have improvement suggestions")
+        
+        // Test error clearing
+        let validInput = HotkeyInput(keyCode: 17, modifiers: [.command])
+        ui.validateHotkeyInput(validInput)
+        let clearedErrorDisplay = ui.getValidationErrorDisplay()
+        
+        XCTAssertFalse(clearedErrorDisplay.isVisible, "Should clear errors on valid input")
+        
+        // This assertion will fail in RED phase
+        XCTAssertTrue(ui.hasValidationErrorDisplay, "Should have validation error display")
+    }
+    
+    // MARK: - 3. Configuration Management Tests (3 methods)
+    
+    func testHotkeyConfigurationUI_ShouldLoadExistingConfigurations() {
+        // RED PHASE: This test will fail until we implement configuration loading
+        
+        // GIVEN: Configuration UI with existing configurations
+        let ui = configurationUI!
+        let configurations = testConfigurations!
+        mockConfigurationManager.setConfigurations(configurations)
+        
+        // WHEN: Existing configurations are loaded
+        let loadResult = ui.loadExistingConfigurations()
+        let configurationList = ui.getConfigurationList()
+        
+        // THEN: Should load existing configurations with data persistence
+        XCTAssertTrue(loadResult.loadingSuccessful, "Should load configurations successfully")
+        XCTAssertEqual(loadResult.loadedCount, configurations.count, "Should load all configurations")
+        XCTAssertTrue(loadResult.hasDataPersistence, "Should have data persistence")
+        
+        XCTAssertEqual(configurationList.count, configurations.count, "Should display all configurations")
+        XCTAssertTrue(configurationList.hasSearchCapability, "Should have search capability")
+        XCTAssertTrue(configurationList.hasFilteringOptions, "Should have filtering options")
+        XCTAssertTrue(configurationList.hasSortingOptions, "Should have sorting options")
+        
+        // Test configuration selection
+        let selectionResult = ui.selectConfiguration(configurations[0].id)
+        XCTAssertTrue(selectionResult.selectionSuccessful, "Should select configuration")
+        XCTAssertEqual(selectionResult.selectedConfiguration?.id, configurations[0].id, "Should select correct configuration")
+        
+        // This assertion will fail in RED phase
+        XCTAssertTrue(ui.hasConfigurationLoading, "Should have configuration loading capability")
+    }
+    
+    func testHotkeyConfigurationUI_ShouldSaveConfigurationChanges() {
+        // RED PHASE: This test will fail until we implement configuration saving
+        
+        // GIVEN: Configuration UI with modified configuration
+        let ui = configurationUI!
+        let configuration = testConfigurations![0]
+        ui.loadConfiguration(configuration)
+        
+        // WHEN: Configuration changes are made and saved
+        let modificationResult = ui.modifyConfiguration(
+            newHotkey: HotkeyInput(keyCode: 35, modifiers: [.command, .option]),
+            newAction: .openPreferences,
+            newEnabledState: !configuration.isEnabled
+        )
+        
+        let saveResult = ui.saveConfigurationChanges()
+        
+        // THEN: Should save configuration changes with validation
+        XCTAssertTrue(modificationResult.modificationSuccessful, "Should modify configuration")
+        XCTAssertTrue(modificationResult.hasValidation, "Should validate modifications")
+        XCTAssertTrue(modificationResult.hasConflictDetection, "Should check for conflicts")
+        
+        XCTAssertTrue(saveResult.saveSuccessful, "Should save configuration changes")
+        XCTAssertTrue(saveResult.hasDataPersistence, "Should persist to storage")
+        XCTAssertNotNil(saveResult.savedConfiguration, "Should return saved configuration")
+        
+        // Test save validation
+        let savedConfig = saveResult.savedConfiguration!
+        XCTAssertEqual(savedConfig.hotkey.keyCode, 35, "Should save new hotkey")
+        XCTAssertEqual(savedConfig.action, .openPreferences, "Should save new action")
+        XCTAssertNotEqual(savedConfig.isEnabled, configuration.isEnabled, "Should save new enabled state")
+        
+        // This assertion will fail in RED phase
+        XCTAssertTrue(ui.hasConfigurationSaving, "Should have configuration saving capability")
+    }
+    
+    func testHotkeyConfigurationUI_ShouldDeleteConfigurations() {
+        // RED PHASE: This test will fail until we implement configuration deletion
+        
+        // GIVEN: Configuration UI with configurations to delete
+        let ui = configurationUI!
+        let configurations = testConfigurations!
+        ui.loadConfigurations(configurations)
+        
+        // WHEN: Configuration deletion is performed
+        let deleteResult = ui.deleteConfiguration(configurations[0].id)
+        let bulkDeleteResult = ui.bulkDeleteConfigurations([configurations[1].id])
+        
+        // THEN: Should delete configurations with confirmation and undo
+        XCTAssertTrue(deleteResult.deletionSuccessful, "Should delete configuration")
+        XCTAssertTrue(deleteResult.hasConfirmation, "Should have deletion confirmation")
+        XCTAssertTrue(deleteResult.hasUndoCapability, "Should have undo capability")
+        XCTAssertEqual(deleteResult.deletedConfigurationId, configurations[0].id, "Should delete correct configuration")
+        
+        XCTAssertTrue(bulkDeleteResult.bulkDeletionSuccessful, "Should perform bulk deletion")
+        XCTAssertEqual(bulkDeleteResult.deletedCount, 1, "Should delete correct count")
+        XCTAssertTrue(bulkDeleteResult.hasBatchProcessing, "Should have batch processing")
+        
+        // Test undo functionality
+        let undoResult = ui.undoLastDeletion()
+        XCTAssertTrue(undoResult.undoSuccessful, "Should undo deletion")
+        XCTAssertNotNil(undoResult.restoredConfiguration, "Should restore configuration")
+        
+        // This assertion will fail in RED phase
+        XCTAssertTrue(ui.hasConfigurationDeletion, "Should have configuration deletion capability")
+    }
+    
+    // MARK: - 4. User Interaction and Accessibility Tests (3 methods)
+    
+    func testHotkeyConfigurationUI_ShouldSupportKeyboardNavigation() {
+        // RED PHASE: This test will fail until we implement keyboard navigation
+        
+        // GIVEN: Configuration UI with keyboard navigation requirements
+        let ui = configurationUI!
+        
+        // WHEN: Keyboard navigation is tested
+        let navigationSupport = ui.getKeyboardNavigationSupport()
+        let tabOrderResult = ui.testTabOrder()
+        
+        // THEN: Should support keyboard navigation with proper tab order
+        XCTAssertTrue(navigationSupport.hasTabOrder, "Should have proper tab order")
+        XCTAssertTrue(navigationSupport.hasAccessibilityShortcuts, "Should have accessibility shortcuts")
+        XCTAssertTrue(navigationSupport.hasKeyboardShortcuts, "Should have keyboard shortcuts")
+        XCTAssertTrue(navigationSupport.hasFocusManagement, "Should have focus management")
+        
+        XCTAssertTrue(tabOrderResult.isLogical, "Should have logical tab order")
+        XCTAssertTrue(tabOrderResult.isComplete, "Should include all interactive elements")
+        XCTAssertGreaterThan(tabOrderResult.elementCount, 3, "Should have multiple navigable elements")
+        
+        // Test keyboard shortcuts
+        let shortcutResult = ui.triggerKeyboardShortcut(.save)
+        XCTAssertTrue(shortcutResult.shortcutTriggered, "Should trigger keyboard shortcuts")
+        XCTAssertEqual(shortcutResult.triggeredAction, .save, "Should trigger correct action")
+        
+        // This assertion will fail in RED phase
+        XCTAssertTrue(ui.hasKeyboardNavigation, "Should have keyboard navigation support")
+    }
+    
+    func testHotkeyConfigurationUI_ShouldProvideAccessibilitySupport() {
+        // RED PHASE: This test will fail until we implement accessibility support
+        
+        // GIVEN: Configuration UI with accessibility requirements
+        let ui = configurationUI!
+        
+        // WHEN: Accessibility support is tested
+        let accessibilityFeatures = ui.getAccessibilityFeatures()
+        let voiceOverSupport = ui.getVoiceOverSupport()
+        
+        // THEN: Should provide accessibility support with VoiceOver compatibility
+        XCTAssertTrue(accessibilityFeatures.hasVoiceOverSupport, "Should have VoiceOver support")
+        XCTAssertTrue(accessibilityFeatures.hasHighContrastMode, "Should support high contrast mode")
+        XCTAssertTrue(accessibilityFeatures.hasReducedMotionSupport, "Should support reduced motion")
+        XCTAssertTrue(accessibilityFeatures.hasKeyboardOnlyNavigation, "Should support keyboard-only navigation")
+        
+        XCTAssertTrue(voiceOverSupport.hasAccessibilityLabels, "Should have accessibility labels")
+        XCTAssertTrue(voiceOverSupport.hasAccessibilityHints, "Should have accessibility hints")
+        XCTAssertTrue(voiceOverSupport.hasAccessibilityValues, "Should have accessibility values")
+        XCTAssertTrue(voiceOverSupport.hasAccessibilityTraits, "Should have accessibility traits")
+        
+        // Test accessibility compliance
+        let complianceResult = ui.validateAccessibilityCompliance()
+        XCTAssertTrue(complianceResult.isCompliant, "Should be accessibility compliant")
+        XCTAssertGreaterThan(complianceResult.complianceScore, 0.95, "Should have high compliance score")
+        
+        // This assertion will fail in RED phase
+        XCTAssertTrue(ui.hasAccessibilitySupport, "Should have accessibility support")
+    }
+    
+    func testHotkeyConfigurationUI_ShouldHandleUserInteractions() {
+        // RED PHASE: This test will fail until we implement user interaction handling
+        
+        // GIVEN: Configuration UI with user interaction requirements
+        let ui = configurationUI!
+        
+        // WHEN: Various user interactions are tested
+        let clickResult = ui.handleClick(on: .addButton)
+        let dragResult = ui.handleDragAndDrop(from: 0, to: 1)
+        let selectionResult = ui.handleSelection(configurationId: "ui_test1")
+        
+        // THEN: Should handle user interactions with proper state management
+        XCTAssertTrue(clickResult.interactionHandled, "Should handle click interactions")
+        XCTAssertEqual(clickResult.clickedElement, .addButton, "Should identify clicked element")
+        XCTAssertTrue(clickResult.hasStateUpdate, "Should update state on click")
+        
+        XCTAssertTrue(dragResult.dragHandled, "Should handle drag and drop")
+        XCTAssertEqual(dragResult.fromIndex, 0, "Should track drag source")
+        XCTAssertEqual(dragResult.toIndex, 1, "Should track drag destination")
+        XCTAssertTrue(dragResult.hasReordering, "Should reorder configurations")
+        
+        XCTAssertTrue(selectionResult.selectionHandled, "Should handle selection")
+        XCTAssertEqual(selectionResult.selectedId, "ui_test1", "Should select correct configuration")
+        XCTAssertTrue(selectionResult.hasVisualFeedback, "Should provide visual feedback")
+        
+        // This assertion will fail in RED phase
+        XCTAssertTrue(ui.hasUserInteractionHandling, "Should have user interaction handling")
+    }
+    
+    // MARK: - 5. Integration and Advanced Features Tests (3 methods)
+    
+    func testHotkeyConfigurationUI_ShouldIntegrateWithConflictDetection() {
+        // RED PHASE: This test will fail until we implement conflict detection integration
+        
+        // GIVEN: Configuration UI with conflict detection requirements
+        let ui = configurationUI!
+        mockConflictDetector.setupMockConflicts()
+        
+        // WHEN: Conflict detection integration is tested
+        let conflictInput = HotkeyInput(keyCode: 17, modifiers: [.command]) // Known conflict
+        let conflictResult = ui.detectConflicts(for: conflictInput)
+        let integrationStatus = ui.getConflictDetectionIntegration()
+        
+        // THEN: Should integrate with conflict detection with visual indicators
+        XCTAssertTrue(conflictResult.conflictsDetected, "Should detect conflicts")
+        XCTAssertGreaterThan(conflictResult.conflictCount, 0, "Should find conflict count")
+        XCTAssertTrue(conflictResult.hasVisualIndicators, "Should have visual indicators")
+        XCTAssertTrue(conflictResult.hasResolutionSuggestions, "Should provide resolution suggestions")
+        
+        XCTAssertTrue(integrationStatus.isIntegrated, "Should be integrated with conflict detection")
+        XCTAssertTrue(integrationStatus.hasRealTimeValidation, "Should have real-time validation")
+        XCTAssertTrue(integrationStatus.hasAutoResolution, "Should have auto-resolution suggestions")
+        
+        // Test conflict resolution
+        let resolutionResult = ui.resolveConflict(conflictResult.conflicts[0])
+        XCTAssertTrue(resolutionResult.resolutionAttempted, "Should attempt conflict resolution")
+        XCTAssertNotNil(resolutionResult.suggestedAlternative, "Should suggest alternative")
+        
+        // This assertion will fail in RED phase
+        XCTAssertTrue(ui.hasConflictDetectionIntegration, "Should have conflict detection integration")
+    }
+    
+    func testHotkeyConfigurationUI_ShouldProvideRealTimePreview() {
+        // RED PHASE: This test will fail until we implement real-time preview
+        
+        // GIVEN: Configuration UI with real-time preview requirements
+        let ui = configurationUI!
+        let testHotkey = HotkeyInput(keyCode: 17, modifiers: [.command])
+        
+        // WHEN: Real-time preview is tested
+        ui.setHotkeyForPreview(testHotkey)
+        let previewResult = ui.getHotkeyPreview()
+        let testingResult = ui.testHotkey(testHotkey)
+        
+        // THEN: Should provide real-time preview with immediate feedback
+        XCTAssertNotNil(previewResult, "Should provide hotkey preview")
+        XCTAssertTrue(previewResult.hasImmediateFeedback, "Should have immediate feedback")
+        XCTAssertTrue(previewResult.hasVisualRepresentation, "Should have visual representation")
+        XCTAssertEqual(previewResult.previewedHotkey, testHotkey, "Should preview correct hotkey")
+        
+        XCTAssertTrue(testingResult.testingPerformed, "Should perform hotkey testing")
+        XCTAssertTrue(testingResult.hasValidationFeedback, "Should provide validation feedback")
+        XCTAssertTrue(testingResult.hasImmediateResponse, "Should have immediate response")
+        
+        // Test preview updates
+        let newHotkey = HotkeyInput(keyCode: 35, modifiers: [.command, .shift])
+        ui.updatePreview(with: newHotkey)
+        let updatedPreview = ui.getHotkeyPreview()
+        
+        XCTAssertEqual(updatedPreview.previewedHotkey, newHotkey, "Should update preview")
+        
+        // This assertion will fail in RED phase
+        XCTAssertTrue(ui.hasRealTimePreview, "Should have real-time preview capability")
+    }
+    
+    func testHotkeyConfigurationUI_ShouldSupportBulkOperations() {
+        // RED PHASE: This test will fail until we implement bulk operations
+        
+        // GIVEN: Configuration UI with bulk operations requirements
+        let ui = configurationUI!
+        let configurations = testConfigurations!
+        ui.loadConfigurations(configurations)
+        
+        // WHEN: Bulk operations are tested
+        let selectionResult = ui.selectMultipleConfigurations([configurations[0].id, configurations[1].id])
+        let bulkEnableResult = ui.bulkEnableConfigurations()
+        let bulkDeleteResult = ui.bulkDeleteSelected()
+        
+        // THEN: Should support bulk operations with batch processing
+        XCTAssertTrue(selectionResult.multiSelectionSuccessful, "Should support multi-selection")
+        XCTAssertEqual(selectionResult.selectedCount, 2, "Should select correct count")
+        XCTAssertTrue(selectionResult.hasBatchProcessing, "Should support batch processing")
+        
+        XCTAssertTrue(bulkEnableResult.bulkOperationSuccessful, "Should perform bulk enable")
+        XCTAssertEqual(bulkEnableResult.affectedCount, 2, "Should affect correct count")
+        XCTAssertTrue(bulkEnableResult.hasProgressIndicator, "Should show progress indicator")
+        
+        XCTAssertTrue(bulkDeleteResult.bulkDeletionSuccessful, "Should perform bulk deletion")
+        XCTAssertTrue(bulkDeleteResult.hasConfirmation, "Should have confirmation dialog")
+        XCTAssertTrue(bulkDeleteResult.hasUndoCapability, "Should support undo")
+        
+        // Test bulk import/export
+        let exportResult = ui.bulkExportConfigurations()
+        XCTAssertTrue(exportResult.exportSuccessful, "Should export configurations")
+        XCTAssertNotNil(exportResult.exportData, "Should provide export data")
+        
+        // This assertion will fail in RED phase
+        XCTAssertTrue(ui.hasBulkOperations, "Should have bulk operations support")
+    }
+}
+
+// MARK: - Supporting Types and Mock Objects for Testing
+
+extension HotkeyConfigurationUI {
+    // Test support properties (will fail in RED phase until implemented)
+    var hasBasicInterfaceComponents: Bool { false }
+    var hasHotkeyInputFields: Bool { false }
+    var hasActionSelectionDropdown: Bool { false }
+    var hasEnabledToggleSwitch: Bool { false }
+    var hasHotkeyCapture: Bool { false }
+    var hasInputValidation: Bool { false }
+    var hasValidationErrorDisplay: Bool { false }
+    var hasConfigurationLoading: Bool { false }
+    var hasConfigurationSaving: Bool { false }
+    var hasConfigurationDeletion: Bool { false }
+    var hasKeyboardNavigation: Bool { false }
+    var hasAccessibilitySupport: Bool { false }
+    var hasUserInteractionHandling: Bool { false }
+    var hasConflictDetectionIntegration: Bool { false }
+    var hasRealTimePreview: Bool { false }
+    var hasBulkOperations: Bool { false }
+}
+
+// Mock classes for testing (will be replaced in GREEN phase)
+class MockHotkeyConfigurationManager {
+    private var configurations: [HotkeyConfiguration] = []
+    
+    func setConfigurations(_ configs: [HotkeyConfiguration]) {
+        configurations = configs
+    }
+    
+    func reset() {
+        configurations = []
+    }
+}
+
+class MockHotkeyValidationEngine {
+    func setupMockValidation() {
+        // Setup mock validation responses
+    }
+    
+    func reset() {
+        // Reset validation state
+    }
+}
+
+class MockHotkeyConflictDetector {
+    func setupMockConflicts() {
+        // Setup mock conflict scenarios
+    }
+    
+    func reset() {
+        // Reset conflict detection state
+    }
+}
+
+// Basic UI structure (will fail RED phase tests)
+class HotkeyConfigurationUI {
+    private let configurationManager: MockHotkeyConfigurationManager
+    private let validationEngine: MockHotkeyValidationEngine
+    private let conflictDetector: MockHotkeyConflictDetector
+    
+    init(configurationManager: MockHotkeyConfigurationManager, 
+         validationEngine: MockHotkeyValidationEngine,
+         conflictDetector: MockHotkeyConflictDetector) {
+        self.configurationManager = configurationManager
+        self.validationEngine = validationEngine
+        self.conflictDetector = conflictDetector
+    }
+    
+    // Basic interface methods (RED phase - will fail)
+    func getInterfaceComponents() -> InterfaceComponents {
+        return InterfaceComponents(
+            hasMainContainer: false,
+            hasHeaderSection: false,
+            hasConfigurationList: false,
+            hasActionButtons: false
+        )
+    }
+    
+    func getLayoutStructure() -> LayoutStructure {
+        return LayoutStructure(
+            layoutType: .horizontal,
+            isResponsive: false,
+            componentCount: 0
+        )
+    }
+    
+    func createSwiftUIView() -> SwiftUIViewRenderer {
+        return SwiftUIViewRenderer(isAccessible: false)
+    }
+    
+    // Input field methods (RED phase - will fail)
+    func getHotkeyInputFields() -> HotkeyInputFields {
+        return HotkeyInputFields(
+            count: 0,
+            hasModifierSelection: false,
+            hasKeySelection: false,
+            hasVisualRepresentation: false
+        )
+    }
+    
+    func getInputFieldValidation() -> InputFieldValidation {
+        return InputFieldValidation(
+            hasRealTimeValidation: false,
+            hasErrorDisplay: false,
+            hasValidationFeedback: false
+        )
+    }
+    
+    func getInputFieldStyling() -> InputFieldStyling {
+        return InputFieldStyling(
+            hasNativeMacOSStyling: false,
+            hasAccessibilityLabels: false
+        )
+    }
+    
+    // Action selection methods (RED phase - will fail)
+    func getActionSelectionDropdown() -> ActionSelectionDropdown {
+        return ActionSelectionDropdown(
+            hasAllActionTypes: false,
+            hasActionDescriptions: false,
+            hasActionPreview: false
+        )
+    }
+    
+    func getActionCategories() -> [ActionCategory] {
+        return []
+    }
+    
+    func selectAction(_ action: HotkeyAction) -> ActionSelectionResult {
+        return ActionSelectionResult(
+            actionSelected: false,
+            selectedAction: .toggleMenu
+        )
+    }
+    
+    // Toggle switch methods (RED phase - will fail)
+    func loadConfiguration(_ configuration: HotkeyConfiguration) {
+        // Will be implemented in GREEN phase
+    }
+    
+    func getEnabledToggleSwitch() -> ToggleSwitch {
+        return ToggleSwitch(
+            hasProperBinding: false,
+            hasVisualFeedback: false,
+            hasAccessibilitySupport: false
+        )
+    }
+    
+    func getToggleState() -> ToggleState {
+        return ToggleState(
+            currentValue: false,
+            isInteractive: false,
+            hasChangeHandler: false
+        )
+    }
+    
+    func toggleEnabled() -> ToggleResult {
+        return ToggleResult(
+            toggleSuccessful: false,
+            newState: false
+        )
+    }
+    
+    // Hotkey capture methods (RED phase - will fail)
+    func enterHotkeyCaptureMode() -> CaptureMode {
+        return CaptureMode(
+            captureStarted: false,
+            hasVisualFeedback: false,
+            hasKeyboardFocus: false
+        )
+    }
+    
+    func captureHotkeyInput(keyCode: Int, modifiers: [HotkeyModifier]) -> HotkeyInputResult {
+        return HotkeyInputResult(
+            inputCaptured: false,
+            keyCode: 0,
+            modifiers: [],
+            visualRepresentation: nil
+        )
+    }
+    
+    func getInputFeedbackState() -> InputFeedbackState {
+        return InputFeedbackState(
+            hasRealTimeFeedback: false,
+            currentInput: nil
+        )
+    }
+    
+    // Validation methods (RED phase - will fail)
+    func validateHotkeyInput(_ input: HotkeyInput) -> HotkeyValidationResult {
+        return HotkeyValidationResult(
+            isValid: false,
+            validationErrors: nil,
+            hasImmediateFeedback: false
+        )
+    }
+    
+    func getValidationErrorDisplay() -> ValidationErrorDisplay {
+        return ValidationErrorDisplay(
+            isVisible: false,
+            hasErrorHighlighting: false,
+            hasClearMessaging: false,
+            hasUserGuidance: false
+        )
+    }
+    
+    func getValidationErrorMessages() -> ValidationErrorMessages {
+        return ValidationErrorMessages(
+            count: 0,
+            hasHelpfulText: false,
+            hasSuggestions: false
+        )
+    }
+    
+    // Configuration management methods (RED phase - will fail)
+    func loadExistingConfigurations() -> ConfigurationLoadResult {
+        return ConfigurationLoadResult(
+            loadingSuccessful: false,
+            loadedCount: 0,
+            hasDataPersistence: false
+        )
+    }
+    
+    func getConfigurationList() -> ConfigurationList {
+        return ConfigurationList(
+            count: 0,
+            hasSearchCapability: false,
+            hasFilteringOptions: false,
+            hasSortingOptions: false
+        )
+    }
+    
+    func selectConfiguration(_ configurationId: String) -> ConfigurationSelectionResult {
+        return ConfigurationSelectionResult(
+            selectionSuccessful: false,
+            selectedConfiguration: nil
+        )
+    }
+    
+    func modifyConfiguration(newHotkey: HotkeyInput, newAction: HotkeyAction, newEnabledState: Bool) -> ConfigurationModificationResult {
+        return ConfigurationModificationResult(
+            modificationSuccessful: false,
+            hasValidation: false,
+            hasConflictDetection: false
+        )
+    }
+    
+    func saveConfigurationChanges() -> ConfigurationSaveResult {
+        return ConfigurationSaveResult(
+            saveSuccessful: false,
+            hasDataPersistence: false,
+            savedConfiguration: nil
+        )
+    }
+    
+    func loadConfigurations(_ configurations: [HotkeyConfiguration]) {
+        // Will be implemented in GREEN phase
+    }
+    
+    func deleteConfiguration(_ configurationId: String) -> ConfigurationDeleteResult {
+        return ConfigurationDeleteResult(
+            deletionSuccessful: false,
+            hasConfirmation: false,
+            hasUndoCapability: false,
+            deletedConfigurationId: ""
+        )
+    }
+    
+    func bulkDeleteConfigurations(_ configurationIds: [String]) -> BulkDeleteResult {
+        return BulkDeleteResult(
+            bulkDeletionSuccessful: false,
+            deletedCount: 0,
+            hasBatchProcessing: false
+        )
+    }
+    
+    func undoLastDeletion() -> UndoResult {
+        return UndoResult(
+            undoSuccessful: false,
+            restoredConfiguration: nil
+        )
+    }
+    
+    // Keyboard navigation methods (RED phase - will fail)
+    func getKeyboardNavigationSupport() -> KeyboardNavigationSupport {
+        return KeyboardNavigationSupport(
+            hasTabOrder: false,
+            hasAccessibilityShortcuts: false,
+            hasKeyboardShortcuts: false,
+            hasFocusManagement: false
+        )
+    }
+    
+    func testTabOrder() -> TabOrderResult {
+        return TabOrderResult(
+            isLogical: false,
+            isComplete: false,
+            elementCount: 0
+        )
+    }
+    
+    func triggerKeyboardShortcut(_ action: UIAction) -> KeyboardShortcutResult {
+        return KeyboardShortcutResult(
+            shortcutTriggered: false,
+            triggeredAction: .save
+        )
+    }
+    
+    // Accessibility methods (RED phase - will fail)
+    func getAccessibilityFeatures() -> AccessibilityFeatures {
+        return AccessibilityFeatures(
+            hasVoiceOverSupport: false,
+            hasHighContrastMode: false,
+            hasReducedMotionSupport: false,
+            hasKeyboardOnlyNavigation: false
+        )
+    }
+    
+    func getVoiceOverSupport() -> VoiceOverSupport {
+        return VoiceOverSupport(
+            hasAccessibilityLabels: false,
+            hasAccessibilityHints: false,
+            hasAccessibilityValues: false,
+            hasAccessibilityTraits: false
+        )
+    }
+    
+    func validateAccessibilityCompliance() -> AccessibilityComplianceResult {
+        return AccessibilityComplianceResult(
+            isCompliant: false,
+            complianceScore: 0.0
+        )
+    }
+    
+    // User interaction methods (RED phase - will fail)
+    func handleClick(on element: UIElement) -> ClickResult {
+        return ClickResult(
+            interactionHandled: false,
+            clickedElement: .addButton,
+            hasStateUpdate: false
+        )
+    }
+    
+    func handleDragAndDrop(from: Int, to: Int) -> DragResult {
+        return DragResult(
+            dragHandled: false,
+            fromIndex: 0,
+            toIndex: 0,
+            hasReordering: false
+        )
+    }
+    
+    func handleSelection(configurationId: String) -> SelectionResult {
+        return SelectionResult(
+            selectionHandled: false,
+            selectedId: "",
+            hasVisualFeedback: false
+        )
+    }
+    
+    // Conflict detection methods (RED phase - will fail)
+    func detectConflicts(for input: HotkeyInput) -> ConflictDetectionResult {
+        return ConflictDetectionResult(
+            conflictsDetected: false,
+            conflictCount: 0,
+            hasVisualIndicators: false,
+            hasResolutionSuggestions: false,
+            conflicts: []
+        )
+    }
+    
+    func getConflictDetectionIntegration() -> ConflictDetectionIntegration {
+        return ConflictDetectionIntegration(
+            isIntegrated: false,
+            hasRealTimeValidation: false,
+            hasAutoResolution: false
+        )
+    }
+    
+    func resolveConflict(_ conflict: HotkeyConflict) -> ConflictResolutionResult {
+        return ConflictResolutionResult(
+            resolutionAttempted: false,
+            suggestedAlternative: nil
+        )
+    }
+    
+    // Preview methods (RED phase - will fail)
+    func setHotkeyForPreview(_ hotkey: HotkeyInput) {
+        // Will be implemented in GREEN phase
+    }
+    
+    func getHotkeyPreview() -> HotkeyPreview {
+        return HotkeyPreview(
+            hasImmediateFeedback: false,
+            hasVisualRepresentation: false,
+            previewedHotkey: HotkeyInput(keyCode: 0, modifiers: [])
+        )
+    }
+    
+    func testHotkey(_ hotkey: HotkeyInput) -> HotkeyTestingResult {
+        return HotkeyTestingResult(
+            testingPerformed: false,
+            hasValidationFeedback: false,
+            hasImmediateResponse: false
+        )
+    }
+    
+    func updatePreview(with hotkey: HotkeyInput) {
+        // Will be implemented in GREEN phase
+    }
+    
+    // Bulk operations methods (RED phase - will fail)
+    func selectMultipleConfigurations(_ configurationIds: [String]) -> MultiSelectionResult {
+        return MultiSelectionResult(
+            multiSelectionSuccessful: false,
+            selectedCount: 0,
+            hasBatchProcessing: false
+        )
+    }
+    
+    func bulkEnableConfigurations() -> BulkOperationResult {
+        return BulkOperationResult(
+            bulkOperationSuccessful: false,
+            affectedCount: 0,
+            hasProgressIndicator: false
+        )
+    }
+    
+    func bulkDeleteSelected() -> BulkDeleteResult {
+        return BulkDeleteResult(
+            bulkDeletionSuccessful: false,
+            deletedCount: 0,
+            hasBatchProcessing: false
+        )
+    }
+    
+    func bulkExportConfigurations() -> BulkExportResult {
+        return BulkExportResult(
+            exportSuccessful: false,
+            exportData: nil
+        )
+    }
+}
+
+// MARK: - All Supporting Types for UI Testing
+
+// Interface component types
+struct InterfaceComponents {
+    let hasMainContainer: Bool
+    let hasHeaderSection: Bool
+    let hasConfigurationList: Bool
+    let hasActionButtons: Bool
+}
+
+struct LayoutStructure {
+    let layoutType: LayoutType
+    let isResponsive: Bool
+    let componentCount: Int
+}
+
+enum LayoutType {
+    case vertical, horizontal, grid
+}
+
+struct SwiftUIViewRenderer {
+    let isAccessible: Bool
+}
+
+// Input field types
+struct HotkeyInputFields {
+    let count: Int
+    let hasModifierSelection: Bool
+    let hasKeySelection: Bool
+    let hasVisualRepresentation: Bool
+}
+
+struct InputFieldValidation {
+    let hasRealTimeValidation: Bool
+    let hasErrorDisplay: Bool
+    let hasValidationFeedback: Bool
+}
+
+struct InputFieldStyling {
+    let hasNativeMacOSStyling: Bool
+    let hasAccessibilityLabels: Bool
+}
+
+// Action selection types
+struct ActionSelectionDropdown {
+    let hasAllActionTypes: Bool
+    let hasActionDescriptions: Bool
+    let hasActionPreview: Bool
+}
+
+struct ActionSelectionResult {
+    let actionSelected: Bool
+    let selectedAction: HotkeyAction
+}
+
+// Toggle switch types
+struct ToggleSwitch {
+    let hasProperBinding: Bool
+    let hasVisualFeedback: Bool
+    let hasAccessibilitySupport: Bool
+}
+
+struct ToggleState {
+    let currentValue: Bool
+    let isInteractive: Bool
+    let hasChangeHandler: Bool
+}
+
+struct ToggleResult {
+    let toggleSuccessful: Bool
+    let newState: Bool
+}
+
+// Hotkey capture types
+struct CaptureMode {
+    let captureStarted: Bool
+    let hasVisualFeedback: Bool
+    let hasKeyboardFocus: Bool
+}
+
+struct HotkeyInputResult {
+    let inputCaptured: Bool
+    let keyCode: Int
+    let modifiers: [HotkeyModifier]
+    let visualRepresentation: String?
+}
+
+struct InputFeedbackState {
+    let hasRealTimeFeedback: Bool
+    let currentInput: HotkeyInput?
+}
+
+// Validation types
+struct HotkeyValidationResult {
+    let isValid: Bool
+    let validationErrors: [String]?
+    let hasImmediateFeedback: Bool
+}
+
+struct ValidationErrorDisplay {
+    let isVisible: Bool
+    let hasErrorHighlighting: Bool
+    let hasClearMessaging: Bool
+    let hasUserGuidance: Bool
+}
+
+struct ValidationErrorMessages {
+    let count: Int
+    let hasHelpfulText: Bool
+    let hasSuggestions: Bool
+}
+
+// Configuration management types
+struct ConfigurationLoadResult {
+    let loadingSuccessful: Bool
+    let loadedCount: Int
+    let hasDataPersistence: Bool
+}
+
+struct ConfigurationList {
+    let count: Int
+    let hasSearchCapability: Bool
+    let hasFilteringOptions: Bool
+    let hasSortingOptions: Bool
+}
+
+struct ConfigurationSelectionResult {
+    let selectionSuccessful: Bool
+    let selectedConfiguration: HotkeyConfiguration?
+}
+
+struct ConfigurationModificationResult {
+    let modificationSuccessful: Bool
+    let hasValidation: Bool
+    let hasConflictDetection: Bool
+}
+
+struct ConfigurationSaveResult {
+    let saveSuccessful: Bool
+    let hasDataPersistence: Bool
+    let savedConfiguration: HotkeyConfiguration?
+}
+
+struct ConfigurationDeleteResult {
+    let deletionSuccessful: Bool
+    let hasConfirmation: Bool
+    let hasUndoCapability: Bool
+    let deletedConfigurationId: String
+}
+
+struct BulkDeleteResult {
+    let bulkDeletionSuccessful: Bool
+    let deletedCount: Int
+    let hasBatchProcessing: Bool
+}
+
+struct UndoResult {
+    let undoSuccessful: Bool
+    let restoredConfiguration: HotkeyConfiguration?
+}
+
+// Keyboard navigation types
+struct KeyboardNavigationSupport {
+    let hasTabOrder: Bool
+    let hasAccessibilityShortcuts: Bool
+    let hasKeyboardShortcuts: Bool
+    let hasFocusManagement: Bool
+}
+
+struct TabOrderResult {
+    let isLogical: Bool
+    let isComplete: Bool
+    let elementCount: Int
+}
+
+struct KeyboardShortcutResult {
+    let shortcutTriggered: Bool
+    let triggeredAction: UIAction
+}
+
+enum UIAction {
+    case save, cancel, add, delete, edit
+}
+
+// Accessibility types
+struct AccessibilityFeatures {
+    let hasVoiceOverSupport: Bool
+    let hasHighContrastMode: Bool
+    let hasReducedMotionSupport: Bool
+    let hasKeyboardOnlyNavigation: Bool
+}
+
+struct VoiceOverSupport {
+    let hasAccessibilityLabels: Bool
+    let hasAccessibilityHints: Bool
+    let hasAccessibilityValues: Bool
+    let hasAccessibilityTraits: Bool
+}
+
+struct AccessibilityComplianceResult {
+    let isCompliant: Bool
+    let complianceScore: Double
+}
+
+// User interaction types
+struct ClickResult {
+    let interactionHandled: Bool
+    let clickedElement: UIElement
+    let hasStateUpdate: Bool
+}
+
+enum UIElement {
+    case addButton, deleteButton, editButton, toggleSwitch
+}
+
+struct DragResult {
+    let dragHandled: Bool
+    let fromIndex: Int
+    let toIndex: Int
+    let hasReordering: Bool
+}
+
+struct SelectionResult {
+    let selectionHandled: Bool
+    let selectedId: String
+    let hasVisualFeedback: Bool
+}
+
+// Conflict detection types
+struct ConflictDetectionResult {
+    let conflictsDetected: Bool
+    let conflictCount: Int
+    let hasVisualIndicators: Bool
+    let hasResolutionSuggestions: Bool
+    let conflicts: [HotkeyConflict]
+}
+
+struct HotkeyConflict {
+    let conflictingHotkey: HotkeyInput
+    let conflictSource: String
+    let severity: ConflictSeverity
+}
+
+enum ConflictSeverity {
+    case low, medium, high
+}
+
+struct ConflictDetectionIntegration {
+    let isIntegrated: Bool
+    let hasRealTimeValidation: Bool
+    let hasAutoResolution: Bool
+}
+
+struct ConflictResolutionResult {
+    let resolutionAttempted: Bool
+    let suggestedAlternative: HotkeyInput?
+}
+
+// Preview types
+struct HotkeyPreview {
+    let hasImmediateFeedback: Bool
+    let hasVisualRepresentation: Bool
+    let previewedHotkey: HotkeyInput
+}
+
+struct HotkeyTestingResult {
+    let testingPerformed: Bool
+    let hasValidationFeedback: Bool
+    let hasImmediateResponse: Bool
+}
+
+// Bulk operations types
+struct MultiSelectionResult {
+    let multiSelectionSuccessful: Bool
+    let selectedCount: Int
+    let hasBatchProcessing: Bool
+}
+
+struct BulkOperationResult {
+    let bulkOperationSuccessful: Bool
+    let affectedCount: Int
+    let hasProgressIndicator: Bool
+}
+
+struct BulkExportResult {
+    let exportSuccessful: Bool
+    let exportData: Data?
+}
+
+// Supporting enums and action categories
+enum ActionCategory {
+    case menu, preferences, custom, system
+}

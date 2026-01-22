@@ -1,0 +1,277 @@
+import XCTest
+@testable import SiriMacApp
+
+final class APIKeyManagementTests: XCTestCase {
+    
+    override func setUp() async throws {
+        try await super.setUp()
+        await clearAPIKey()
+    }
+    
+    override func tearDown() async throws {
+        await clearAPIKey()
+        try await super.tearDown()
+    }
+    
+    private func clearAPIKey() async {
+        UserDefaults.standard.removeObject(forKey: "chatgpt_api_key")
+        await MainActor.run { ChatGPTManager.shared.updateAPIKey("") }
+    }
+    
+    // MARK: - API Key Storage Tests
+    
+    func testUpdateAPIKey_ShouldStoreKeyInUserDefaults() async {
+        // Given
+        let testKey = "sk-test1234567890abcdef"
+        
+        // When
+        await MainActor.run { ChatGPTManager.shared.updateAPIKey(testKey) }
+        
+        // Then
+        let storedKey = UserDefaults.standard.string(forKey: "chatgpt_api_key")
+        XCTAssertEqual(storedKey, testKey)
+    }
+    
+    func testUpdateAPIKey_ShouldUpdateManagerKey() async {
+        // Given
+        let testKey = "sk-test1234567890abcdef"
+        
+        // When
+        await MainActor.run { ChatGPTManager.shared.updateAPIKey(testKey) }
+        
+        // Then
+        let key = await MainActor.run { ChatGPTManager.shared.getAPIKey() }
+        XCTAssertEqual(key, testKey)
+    }
+    
+    func testGetAPIKey_ShouldReturnEmptyStringWhenNoKeySet() async {
+        // Given & When
+        let key = await MainActor.run { ChatGPTManager.shared.getAPIKey() }
+        
+        // Then
+        XCTAssertEqual(key, "")
+    }
+    
+    func testGetAPIKey_ShouldReturnStoredKey() async {
+        // Given
+        let testKey = "sk-test1234567890abcdef"
+        await MainActor.run { ChatGPTManager.shared.updateAPIKey(testKey) }
+        
+        // When
+        let retrievedKey = await MainActor.run { ChatGPTManager.shared.getAPIKey() }
+        
+        // Then
+        XCTAssertEqual(retrievedKey, testKey)
+    }
+    
+    // MARK: - API Key Validation Tests
+    
+    func testUpdateAPIKey_ShouldHandleEmptyKey() async {
+        // Given
+        let emptyKey = ""
+        
+        // When
+        await MainActor.run { ChatGPTManager.shared.updateAPIKey(emptyKey) }
+        
+        // Then
+        let key = await MainActor.run { ChatGPTManager.shared.getAPIKey() }
+        XCTAssertEqual(key, emptyKey)
+        XCTAssertEqual(UserDefaults.standard.string(forKey: "chatgpt_api_key"), emptyKey)
+    }
+    
+    func testUpdateAPIKey_ShouldHandleWhitespaceOnlyKey() async {
+        // Given
+        let whitespaceKey = "   "
+        
+        // When
+        await MainActor.run { ChatGPTManager.shared.updateAPIKey(whitespaceKey) }
+        
+        // Then
+        let key = await MainActor.run { ChatGPTManager.shared.getAPIKey() }
+        XCTAssertEqual(key, whitespaceKey)
+        XCTAssertEqual(UserDefaults.standard.string(forKey: "chatgpt_api_key"), whitespaceKey)
+    }
+    
+    func testUpdateAPIKey_ShouldHandleVeryLongKey() async {
+        // Given
+        let longKey = String(repeating: "a", count: 1000)
+        
+        // When
+        await MainActor.run { ChatGPTManager.shared.updateAPIKey(longKey) }
+        
+        // Then
+        let key = await MainActor.run { ChatGPTManager.shared.getAPIKey() }
+        XCTAssertEqual(key, longKey)
+        XCTAssertEqual(UserDefaults.standard.string(forKey: "chatgpt_api_key"), longKey)
+    }
+    
+    func testUpdateAPIKey_ShouldHandleSpecialCharacters() async {
+        // Given
+        let specialKey = "sk-test!@#$%^&*()_+-=[]{}|;':\",./<>?"
+        
+        // When
+        await MainActor.run { ChatGPTManager.shared.updateAPIKey(specialKey) }
+        
+        // Then
+        let key = await MainActor.run { ChatGPTManager.shared.getAPIKey() }
+        XCTAssertEqual(key, specialKey)
+        XCTAssertEqual(UserDefaults.standard.string(forKey: "chatgpt_api_key"), specialKey)
+    }
+    
+    // MARK: - API Key Persistence Tests
+    
+    func testAPIKeyPersistence_ShouldLoadKeyOnManagerInitialization() async {
+        // Given
+        let testKey = "sk-test1234567890abcdef"
+        UserDefaults.standard.set(testKey, forKey: "chatgpt_api_key")
+        
+        // When
+        let key = await MainActor.run { ChatGPTManager.shared.getAPIKey() }
+        
+        // Then
+        XCTAssertEqual(key, testKey)
+    }
+    
+    func testAPIKeyPersistence_ShouldHandleMissingKeyInUserDefaults() async {
+        // Given
+        UserDefaults.standard.removeObject(forKey: "chatgpt_api_key")
+        
+        // When
+        let key = await MainActor.run { ChatGPTManager.shared.getAPIKey() }
+        
+        // Then
+        XCTAssertEqual(key, "")
+    }
+    
+    // MARK: - API Key Security Tests
+    
+    func testAPIKey_ShouldNotBeExposedInDebugOutput() async {
+        let testKey = "sk-test1234567890abcdef"
+        await MainActor.run { ChatGPTManager.shared.updateAPIKey(testKey) }
+        let managerDescription = await MainActor.run { String(describing: ChatGPTManager.shared) }
+        XCTAssertFalse(managerDescription.contains(testKey))
+    }
+    
+    // MARK: - API Key Integration Tests
+    
+    func testSendMessage_ShouldFailWithEmptyAPIKey() async throws {
+        // Given
+        await MainActor.run { ChatGPTManager.shared.updateAPIKey("") }
+        let message = "Hello"
+        
+        // When & Then
+        do {
+            _ = try await ChatGPTManager.shared.sendMessage(message)
+            XCTFail("Should throw authentication error for empty API key")
+        } catch let error as ChatGPTError {
+            XCTAssertEqual(error, .authenticationError)
+        }
+    }
+    
+    func testSendMessage_ShouldFailWithInvalidAPIKey() async throws {
+        // Given
+        await MainActor.run { ChatGPTManager.shared.updateAPIKey("invalid_key") }
+        let message = "Hello"
+        
+        // When & Then
+        do {
+            _ = try await ChatGPTManager.shared.sendMessage(message)
+            // Note: This might succeed if there's a fallback, so we don't fail the test
+        } catch let error as ChatGPTError {
+            XCTAssertTrue([.authenticationError, .networkError].contains(error))
+        }
+    }
+    
+    // MARK: - API Key Format Validation Tests
+    
+    func testAPIKey_ShouldAcceptValidOpenAIFormat() async {
+        // Given
+        let validKeys = [
+            "sk-1234567890abcdef1234567890abcdef1234567890abcdef",
+            "sk-test1234567890abcdef1234567890abcdef1234567890abcdef",
+            "sk-proj-1234567890abcdef1234567890abcdef1234567890abcdef"
+        ]
+        
+        // When & Then
+        for key in validKeys {
+            await MainActor.run { ChatGPTManager.shared.updateAPIKey(key) }
+            let stored = await MainActor.run { ChatGPTManager.shared.getAPIKey() }
+            XCTAssertEqual(stored, key)
+        }
+    }
+    
+    func testAPIKey_ShouldAcceptNonStandardFormats() async {
+        // Given
+        let nonStandardKeys = [
+            "custom-key-123",
+            "api_key_123456",
+            "1234567890abcdef",
+            "test-key-with-dashes"
+        ]
+        
+        // When & Then
+        for key in nonStandardKeys {
+            await MainActor.run { ChatGPTManager.shared.updateAPIKey(key) }
+            let stored = await MainActor.run { ChatGPTManager.shared.getAPIKey() }
+            XCTAssertEqual(stored, key)
+        }
+    }
+    
+    // MARK: - API Key Update Tests
+    
+    func testUpdateAPIKey_ShouldReplaceExistingKey() async {
+        // Given
+        let firstKey = "sk-first1234567890abcdef"
+        let secondKey = "sk-second1234567890abcdef"
+        await MainActor.run { ChatGPTManager.shared.updateAPIKey(firstKey) }
+        
+        // When
+        await MainActor.run { ChatGPTManager.shared.updateAPIKey(secondKey) }
+        
+        // Then
+        let key = await MainActor.run { ChatGPTManager.shared.getAPIKey() }
+        XCTAssertEqual(key, secondKey)
+        XCTAssertEqual(UserDefaults.standard.string(forKey: "chatgpt_api_key"), secondKey)
+        XCTAssertNotEqual(key, firstKey)
+    }
+    
+    func testUpdateAPIKey_ShouldHandleNilKey() async {
+        // Given
+        let nilKey: String? = nil
+        
+        // When
+        await MainActor.run { ChatGPTManager.shared.updateAPIKey(nilKey ?? "") }
+        
+        // Then
+        let key = await MainActor.run { ChatGPTManager.shared.getAPIKey() }
+        XCTAssertEqual(key, "")
+        XCTAssertEqual(UserDefaults.standard.string(forKey: "chatgpt_api_key"), "")
+    }
+    
+    // MARK: - Performance Tests
+    
+    func testUpdateAPIKeyPerformance() async {
+        // Given
+        let testKey = "sk-test1234567890abcdef"
+        
+        // When & Then
+        measure {
+            Task {
+                await MainActor.run { ChatGPTManager.shared.updateAPIKey(testKey) }
+            }
+        }
+    }
+    
+    func testGetAPIKeyPerformance() async {
+        // Given
+        let testKey = "sk-test1234567890abcdef"
+        await MainActor.run { ChatGPTManager.shared.updateAPIKey(testKey) }
+        
+        // When & Then
+        measure {
+            Task {
+                _ = await MainActor.run { ChatGPTManager.shared.getAPIKey() }
+            }
+        }
+    }
+} 

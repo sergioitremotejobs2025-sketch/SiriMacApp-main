@@ -1,0 +1,40 @@
+Test Suite 'Selected tests' started at 2025-07-03 23:38:37.558.
+Test Suite 'SiriMacAppPackageTests.xctest' started at 2025-07-03 23:38:37.561.
+Test Suite 'SmoothTransitionsTests' started at 2025-07-03 23:38:37.561.
+Test Case '-[SiriMacAppTests.SmoothTransitionsTests testErrorStateTransition_ShouldAnimateSmoothly]' started.
+/Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/Tests/SiriMacAppTests/SmoothTransitionsTests.swift:42: error: -[SiriMacAppTests.SmoothTransitionsTests testErrorStateTransition_ShouldAnimateSmoothly] : failed - Not implemented: Should verify smooth error transition
+Test Case '-[SiriMacAppTests.SmoothTransitionsTests testErrorStateTransition_ShouldAnimateSmoothly]' failed (0.540 seconds).
+Test Case '-[SiriMacAppTests.SmoothTransitionsTests testLoadingStateTransition_ShouldAnimateSmoothly]' started.
+/Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/Tests/SiriMacAppTests/SmoothTransitionsTests.swift:54: error: -[SiriMacAppTests.SmoothTransitionsTests testLoadingStateTransition_ShouldAnimateSmoothly] : failed - Not implemented: Should verify smooth loading transition
+Test Case '-[SiriMacAppTests.SmoothTransitionsTests testLoadingStateTransition_ShouldAnimateSmoothly]' failed (0.002 seconds).
+Test Case '-[SiriMacAppTests.SmoothTransitionsTests testMenuClose_ShouldAnimateSmoothly]' started.
+/Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/Tests/SiriMacAppTests/SmoothTransitionsTests.swift:28: error: -[SiriMacAppTests.SmoothTransitionsTests testMenuClose_ShouldAnimateSmoothly] : failed - Not implemented: Should verify smooth close transition
+Test Case '-[SiriMacAppTests.SmoothTransitionsTests testMenuClose_ShouldAnimateSmoothly]' failed (0.001 seconds).
+Test Case '-[SiriMacAppTests.SmoothTransitionsTests testMenuOpen_ShouldAnimateSmoothly]' started.
+/Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/Tests/SiriMacAppTests/SmoothTransitionsTests.swift:22: error: -[SiriMacAppTests.SmoothTransitionsTests testMenuOpen_ShouldAnimateSmoothly] : failed - Not implemented: Should verify smooth open transition
+Test Case '-[SiriMacAppTests.SmoothTransitionsTests testMenuOpen_ShouldAnimateSmoothly]' failed (0.001 seconds).
+Test Case '-[SiriMacAppTests.SmoothTransitionsTests testRapidStateChanges_ShouldNotGlitchTransitions]' started.
+/Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/Tests/SiriMacAppTests/SmoothTransitionsTests.swift:68: error: -[SiriMacAppTests.SmoothTransitionsTests testRapidStateChanges_ShouldNotGlitchTransitions] : failed - Not implemented: Should verify transitions do not stack on rapid state changes
+Test Case '-[SiriMacAppTests.SmoothTransitionsTests testRapidStateChanges_ShouldNotGlitchTransitions]' failed (0.001 seconds).
+Test Case '-[SiriMacAppTests.SmoothTransitionsTests testReducedMotion_ShouldDisableTransitionAnimations]' started.
+/Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/Tests/SiriMacAppTests/SmoothTransitionsTests.swift:61: error: -[SiriMacAppTests.SmoothTransitionsTests testReducedMotion_ShouldDisableTransitionAnimations] : failed - Not implemented: Should verify transitions are static for reduced motion
+Test Case '-[SiriMacAppTests.SmoothTransitionsTests testReducedMotion_ShouldDisableTransitionAnimations]' failed (0.002 seconds).
+Test Case '-[SiriMacAppTests.SmoothTransitionsTests testSelectionChange_ShouldAnimateTransition]' started.
+/Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/Tests/SiriMacAppTests/SmoothTransitionsTests.swift:35: error: -[SiriMacAppTests.SmoothTransitionsTests testSelectionChange_ShouldAnimateTransition] : failed - Not implemented: Should verify smooth selection transition
+Test Case '-[SiriMacAppTests.SmoothTransitionsTests testSelectionChange_ShouldAnimateTransition]' failed (0.001 seconds).
+Test Case '-[SiriMacAppTests.SmoothTransitionsTests testSuccessStateTransition_ShouldAnimateSmoothly]' started.
+/Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/Tests/SiriMacAppTests/SmoothTransitionsTests.swift:48: error: -[SiriMacAppTests.SmoothTransitionsTests testSuccessStateTransition_ShouldAnimateSmoothly] : failed - Not implemented: Should verify smooth success transition
+Test Case '-[SiriMacAppTests.SmoothTransitionsTests testSuccessStateTransition_ShouldAnimateSmoothly]' failed (0.001 seconds).
+Test Case '-[SiriMacAppTests.SmoothTransitionsTests testTransitionInterruption_ShouldHandleGracefully]' started.
+/Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/Tests/SiriMacAppTests/SmoothTransitionsTests.swift:74: error: -[SiriMacAppTests.SmoothTransitionsTests testTransitionInterruption_ShouldHandleGracefully] : failed - Not implemented: Should verify graceful handling of interrupted transitions
+Test Case '-[SiriMacAppTests.SmoothTransitionsTests testTransitionInterruption_ShouldHandleGracefully]' failed (0.001 seconds).
+Test Suite 'SmoothTransitionsTests' failed at 2025-07-03 23:38:38.112.
+	 Executed 9 tests, with 9 failures (0 unexpected) in 0.551 (0.551) seconds
+Test Suite 'SiriMacAppPackageTests.xctest' failed at 2025-07-03 23:38:38.112.
+	 Executed 9 tests, with 9 failures (0 unexpected) in 0.551 (0.552) seconds
+Test Suite 'Selected tests' failed at 2025-07-03 23:38:38.112.
+	 Executed 9 tests, with 9 failures (0 unexpected) in 0.551 (0.554) seconds
+◇ Test run started.
+↳ Testing Library Version: 124.4
+↳ Target Platform: x86_64-apple-macos14.0
+✔ Test run with 0 tests passed after 0.001 seconds.

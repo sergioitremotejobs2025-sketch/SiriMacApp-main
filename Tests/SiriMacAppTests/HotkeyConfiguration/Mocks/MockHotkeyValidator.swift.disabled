@@ -1,0 +1,156 @@
+import Foundation
+@testable import SiriMacApp
+
+/// Mock Hotkey Validator - TDD RED PHASE Support
+/// Provides realistic validation behavior simulation for isolated testing
+/// Designed to support comprehensive hotkey validation scenarios
+class MockHotkeyValidator: HotkeyValidatorProtocol {
+    
+    // MARK: - Validation State
+    var shouldReturnValid: Bool = true
+    var validationError: HotkeyError?
+    var validateCalled: Bool = false
+    var lastValidatedConfig: HotkeyConfiguration?
+    var validationCallCount: Int = 0
+    var validationDelay: TimeInterval = 0.0
+    
+    // MARK: - Advanced Validation Scenarios
+    var shouldSimulateSlowValidation: Bool = false
+    var shouldFailOnSpecificAction: HotkeyAction?
+    var shouldFailOnSpecificKeyCode: UInt16?
+    var allowedModifierCombinations: [Set<HotkeyModifier>] = []
+    
+    // MARK: - Performance Simulation
+    var validationStartTime: CFAbsoluteTime = 0
+    var validationEndTime: CFAbsoluteTime = 0
+    var lastValidationDuration: TimeInterval {
+        return validationEndTime - validationStartTime
+    }
+    
+    // MARK: - HotkeyValidatorProtocol Implementation
+    
+    func validate(_ configuration: HotkeyConfiguration) async -> HotkeyValidationResult {
+        validationStartTime = CFAbsoluteTimeGetCurrent()
+        validateCalled = true
+        validationCallCount += 1
+        lastValidatedConfig = configuration
+        
+        // Simulate validation delay if configured
+        if shouldSimulateSlowValidation || validationDelay > 0 {
+            try? await Task.sleep(nanoseconds: UInt64(validationDelay * 1_000_000_000))
+        }
+        
+        // Check for action-specific failures
+        if let failAction = shouldFailOnSpecificAction, configuration.action == failAction {
+            validationEndTime = CFAbsoluteTimeGetCurrent()
+            return HotkeyValidationResult(
+                isValid: false,
+                error: .invalidKeyCode,
+                details: "Action-specific validation failure"
+            )
+        }
+        
+        // Check for key code-specific failures
+        if let failKeyCode = shouldFailOnSpecificKeyCode, configuration.keyCode == failKeyCode {
+            validationEndTime = CFAbsoluteTimeGetCurrent()
+            return HotkeyValidationResult(
+                isValid: false,
+                error: .invalidKeyCode,
+                details: "Key code validation failure"
+            )
+        }
+        
+        // Check modifier combinations if restricted
+        if !allowedModifierCombinations.isEmpty && !allowedModifierCombinations.contains(configuration.modifiers) {
+            validationEndTime = CFAbsoluteTimeGetCurrent()
+            return HotkeyValidationResult(
+                isValid: false,
+                error: .invalidKeyCode,
+                details: "Invalid modifier combination"
+            )
+        }
+        
+        validationEndTime = CFAbsoluteTimeGetCurrent()
+        
+        if shouldReturnValid {
+            return HotkeyValidationResult(
+                isValid: true,
+                error: nil,
+                details: "Valid hotkey configuration"
+            )
+        } else {
+            return HotkeyValidationResult(
+                isValid: false,
+                error: validationError ?? .invalidKeyCode,
+                details: "Mock validation failure"
+            )
+        }
+    }
+    
+    func validateBulk(_ configurations: [HotkeyConfiguration]) async -> [HotkeyValidationResult] {
+        var results: [HotkeyValidationResult] = []
+        
+        for config in configurations {
+            let result = await validate(config)
+            results.append(result)
+        }
+        
+        return results
+    }
+    
+    func isValidKeyCode(_ keyCode: UInt16) -> Bool {
+        if let failKeyCode = shouldFailOnSpecificKeyCode, keyCode == failKeyCode {
+            return false
+        }
+        return keyCode > 0 && keyCode < 1000 // Reasonable key code range
+    }
+    
+    func isValidModifierCombination(_ modifiers: Set<HotkeyModifier>) -> Bool {
+        if !allowedModifierCombinations.isEmpty {
+            return allowedModifierCombinations.contains(modifiers)
+        }
+        return !modifiers.isEmpty // Require at least one modifier
+    }
+    
+    // MARK: - Test Utilities
+    
+    func reset() {
+        shouldReturnValid = true
+        validationError = nil
+        validateCalled = false
+        lastValidatedConfig = nil
+        validationCallCount = 0
+        validationDelay = 0.0
+        shouldSimulateSlowValidation = false
+        shouldFailOnSpecificAction = nil
+        shouldFailOnSpecificKeyCode = nil
+        allowedModifierCombinations = []
+    }
+    
+    func simulateValidationFailure(error: HotkeyError) {
+        shouldReturnValid = false
+        validationError = error
+    }
+    
+    func simulateSlowValidation(delay: TimeInterval) {
+        shouldSimulateSlowValidation = true
+        validationDelay = delay
+    }
+}
+
+// MARK: - Supporting Protocol
+
+protocol HotkeyValidatorProtocol {
+    func validate(_ configuration: HotkeyConfiguration) async -> HotkeyValidationResult
+    func validateBulk(_ configurations: [HotkeyConfiguration]) async -> [HotkeyValidationResult]
+    func isValidKeyCode(_ keyCode: UInt16) -> Bool
+    func isValidModifierCombination(_ modifiers: Set<HotkeyModifier>) -> Bool
+}
+
+// MARK: - Supporting Types
+
+struct HotkeyValidationResult {
+    let isValid: Bool
+    let error: HotkeyError?
+    let details: String
+}

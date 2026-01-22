@@ -1,0 +1,541 @@
+import Foundation
+
+// MARK: - Anti-Pattern Learning Module
+
+@MainActor
+public class AntiPatternLearningModule {
+    
+    private let catalog: TDDAntiPatternCatalog
+    private let assessmentEngine: LearningAssessmentEngine
+    
+    public init(catalog: TDDAntiPatternCatalog? = nil) {
+        self.catalog = catalog ?? TDDAntiPatternCatalog()
+        self.assessmentEngine = LearningAssessmentEngine()
+    }
+    
+    public func generateLearningModules() throws -> [LearningModule] {
+        let antiPatternCatalog = try catalog.generateCompleteCatalog()
+        var modules: [LearningModule] = []
+        
+        // Generate modules for different skill levels
+        let skillLevels: [SkillLevel] = [.novice, .beginner, .intermediate, .advanced, .expert]
+        
+        for skillLevel in skillLevels {
+            let relevantAntiPatterns = antiPatternCatalog.antiPatterns.filter { antiPattern in
+                isRelevantForSkillLevel(antiPattern, skillLevel: skillLevel)
+            }
+            
+            for antiPattern in relevantAntiPatterns {
+                let module = createLearningModule(for: antiPattern, skillLevel: skillLevel)
+                modules.append(module)
+            }
+        }
+        
+        return modules
+    }
+    
+    private func createLearningModule(for antiPattern: TDDAntiPattern, skillLevel: SkillLevel) -> LearningModule {
+        return LearningModule(
+            id: "\(antiPattern.id)-\(skillLevel)",
+            title: "\(antiPattern.name) for \(skillLevel.description)",
+            targetSkillLevel: skillLevel,
+            antiPatternType: antiPattern.type,
+            learningObjectives: generateLearningObjectives(for: antiPattern, skillLevel: skillLevel),
+            interactiveExercise: createInteractiveExercise(for: antiPattern, skillLevel: skillLevel),
+            practiceScenario: createPracticeScenario(for: antiPattern, skillLevel: skillLevel),
+            assessment: createAssessment(for: antiPattern, skillLevel: skillLevel),
+            estimatedDuration: calculateDuration(for: antiPattern, skillLevel: skillLevel),
+            prerequisites: determinePrerequisites(for: skillLevel),
+            resources: gatherResources(for: antiPattern)
+        )
+    }
+    
+    private func isRelevantForSkillLevel(_ antiPattern: TDDAntiPattern, skillLevel: SkillLevel) -> Bool {
+        switch skillLevel {
+        case .novice:
+            return antiPattern.severity == .critical || antiPattern.metadata.learningCurve == .gentle
+        case .beginner:
+            return antiPattern.severity >= .high || antiPattern.metadata.learningCurve <= .moderate
+        case .intermediate:
+            return antiPattern.severity >= .medium
+        case .advanced:
+            return antiPattern.severity >= .low && antiPattern.metadata.learningCurve >= .moderate
+        case .expert:
+            return true // All anti-patterns relevant for experts
+        }
+    }
+    
+    private func generateLearningObjectives(for antiPattern: TDDAntiPattern, skillLevel: SkillLevel) -> [String] {
+        var objectives: [String] = []
+        
+        switch skillLevel {
+        case .novice:
+            objectives = [
+                "Understand what \(antiPattern.name) is and why it's problematic",
+                "Recognize basic signs of this anti-pattern",
+                "Learn the fundamental solution approach"
+            ]
+        case .beginner:
+            objectives = [
+                "Identify \(antiPattern.name) in code examples",
+                "Understand the impact on code quality and maintainability",
+                "Apply basic refactoring techniques to resolve the anti-pattern"
+            ]
+        case .intermediate:
+            objectives = [
+                "Analyze complex scenarios involving \(antiPattern.name)",
+                "Evaluate different solution approaches",
+                "Implement prevention strategies in development workflow"
+            ]
+        case .advanced:
+            objectives = [
+                "Mentor others in avoiding \(antiPattern.name)",
+                "Design detection rules and automated checks",
+                "Adapt solutions to specific team and project contexts"
+            ]
+        case .expert:
+            objectives = [
+                "Research and document new variations of \(antiPattern.name)",
+                "Develop organizational standards and best practices",
+                "Lead cultural change initiatives around TDD quality"
+            ]
+        }
+        
+        return objectives
+    }
+    
+    private func createInteractiveExercise(for antiPattern: TDDAntiPattern, skillLevel: SkillLevel) -> InteractiveExercise {
+        return InteractiveExercise(
+            id: "exercise-\(antiPattern.id)-\(skillLevel)",
+            title: "Interactive \(antiPattern.name) Exercise",
+            description: "Hands-on exercise to practice identifying and fixing \(antiPattern.name)",
+            exerciseType: determineExerciseType(for: antiPattern, skillLevel: skillLevel),
+            codeTemplate: antiPattern.example.code,
+            expectedSolution: antiPattern.solution.codeExample.code,
+            hints: generateHints(for: antiPattern, skillLevel: skillLevel),
+            validationRules: createValidationRules(for: antiPattern),
+            difficulty: mapSkillLevelToDifficulty(skillLevel)
+        )
+    }
+    
+    private func createPracticeScenario(for antiPattern: TDDAntiPattern, skillLevel: SkillLevel) -> PracticeScenario {
+        return PracticeScenario(
+            id: "scenario-\(antiPattern.id)-\(skillLevel)",
+            title: "\(antiPattern.name) Practice Scenario",
+            description: "Real-world scenario for practicing \(antiPattern.name) prevention",
+            context: generateScenarioContext(for: antiPattern, skillLevel: skillLevel),
+            tasks: generateScenarioTasks(for: antiPattern, skillLevel: skillLevel),
+            successCriteria: antiPattern.solution.benefits,
+            timeLimit: calculateScenarioTimeLimit(for: skillLevel),
+            difficulty: mapSkillLevelToDifficulty(skillLevel)
+        )
+    }
+    
+    private func createAssessment(for antiPattern: TDDAntiPattern, skillLevel: SkillLevel) -> KnowledgeAssessment {
+        return KnowledgeAssessment(
+            id: "assessment-\(antiPattern.id)-\(skillLevel)",
+            title: "\(antiPattern.name) Knowledge Check",
+            questions: generateAssessmentQuestions(for: antiPattern, skillLevel: skillLevel),
+            passingScore: 0.8,
+            timeLimit: 600, // 10 minutes
+            retryAllowed: true,
+            feedbackEnabled: true
+        )
+    }
+    
+    private func calculateDuration(for antiPattern: TDDAntiPattern, skillLevel: SkillLevel) -> TimeInterval {
+        let baseDuration: TimeInterval = 30 * 60 // 30 minutes
+        
+        let skillMultiplier: Double = {
+            switch skillLevel {
+            case .novice: return 2.0
+            case .beginner: return 1.5
+            case .intermediate: return 1.0
+            case .advanced: return 0.8
+            case .expert: return 0.6
+            }
+        }()
+        
+        let complexityMultiplier: Double = {
+            switch antiPattern.severity {
+            case .low: return 0.8
+            case .medium: return 1.0
+            case .high: return 1.3
+            case .critical: return 1.6
+            }
+        }()
+        
+        return baseDuration * skillMultiplier * complexityMultiplier
+    }
+    
+    private func determinePrerequisites(for skillLevel: SkillLevel) -> [String] {
+        switch skillLevel {
+        case .novice:
+            return ["Basic understanding of unit testing", "Familiarity with TDD concept"]
+        case .beginner:
+            return ["Completed novice-level anti-pattern modules", "Basic TDD experience"]
+        case .intermediate:
+            return ["Solid TDD fundamentals", "Experience with test refactoring"]
+        case .advanced:
+            return ["Extensive TDD practice", "Code review experience"]
+        case .expert:
+            return ["Team leadership experience", "Deep TDD expertise"]
+        }
+    }
+    
+    private func gatherResources(for antiPattern: TDDAntiPattern) -> [LearningResource] {
+        var resources: [LearningResource] = []
+        
+        // Add related resources from the anti-pattern solution
+        for resourceId in antiPattern.solution.relatedResources {
+            resources.append(LearningResource(
+                id: resourceId,
+                title: resourceId.replacingOccurrences(of: "-", with: " ").capitalized,
+                type: .article,
+                url: "https://tdd-resources.com/\(resourceId)",
+                description: "Additional reading on \(resourceId)"
+            ))
+        }
+        
+        // Add code examples
+        resources.append(LearningResource(
+            id: "example-\(antiPattern.id)",
+            title: "\(antiPattern.name) Code Example",
+            type: .codeExample,
+            url: nil,
+            description: "Before and after code examples",
+            content: antiPattern.example.code
+        ))
+        
+        return resources
+    }
+    
+    // MARK: - Helper Methods
+    
+    private func determineExerciseType(for antiPattern: TDDAntiPattern, skillLevel: SkillLevel) -> ExerciseType {
+        switch skillLevel {
+        case .novice, .beginner:
+            return .identification
+        case .intermediate:
+            return .refactoring
+        case .advanced, .expert:
+            return .prevention
+        }
+    }
+    
+    private func generateHints(for antiPattern: TDDAntiPattern, skillLevel: SkillLevel) -> [String] {
+        var hints = antiPattern.solution.steps
+        
+        if skillLevel == .novice {
+            hints.insert("Look for the problematic patterns mentioned in the description", at: 0)
+            hints.append("Check the solution example for guidance")
+        }
+        
+        return hints
+    }
+    
+    private func createValidationRules(for antiPattern: TDDAntiPattern) -> [ValidationRule] {
+        return antiPattern.detectionSignatures.map { signature in
+            ValidationRule(
+                id: "rule-\(antiPattern.id)-\(signature.hashValue)",
+                description: "Validates absence of: \(signature)",
+                pattern: signature,
+                shouldMatch: false
+            )
+        }
+    }
+    
+    private func mapSkillLevelToDifficulty(_ skillLevel: SkillLevel) -> Difficulty {
+        switch skillLevel {
+        case .novice, .beginner: return .easy
+        case .intermediate: return .medium
+        case .advanced, .expert: return .hard
+        }
+    }
+    
+    private func generateScenarioContext(for antiPattern: TDDAntiPattern, skillLevel: SkillLevel) -> String {
+        switch skillLevel {
+        case .novice:
+            return "You're reviewing code and need to identify potential issues with \(antiPattern.name)."
+        case .beginner:
+            return "You're working on a team project and noticed \(antiPattern.name) in the codebase."
+        case .intermediate:
+            return "As a senior developer, you need to refactor code containing \(antiPattern.name)."
+        case .advanced:
+            return "You're leading a code review and need to guide the team on \(antiPattern.name)."
+        case .expert:
+            return "You're establishing team standards to prevent \(antiPattern.name) organization-wide."
+        }
+    }
+    
+    private func generateScenarioTasks(for antiPattern: TDDAntiPattern, skillLevel: SkillLevel) -> [String] {
+        switch skillLevel {
+        case .novice:
+            return [
+                "Identify the anti-pattern in the provided code",
+                "Explain why it's problematic",
+                "Suggest a basic improvement"
+            ]
+        case .beginner:
+            return [
+                "Analyze the impact of the anti-pattern",
+                "Implement the recommended solution",
+                "Verify the solution works correctly"
+            ]
+        case .intermediate:
+            return [
+                "Evaluate multiple solution approaches",
+                "Implement a comprehensive fix",
+                "Add prevention measures"
+            ]
+        case .advanced:
+            return [
+                "Design detection automation",
+                "Create team guidelines",
+                "Mentor junior developers"
+            ]
+        case .expert:
+            return [
+                "Develop organizational standards",
+                "Create training materials",
+                "Measure improvement impact"
+            ]
+        }
+    }
+    
+    private func calculateScenarioTimeLimit(for skillLevel: SkillLevel) -> TimeInterval {
+        switch skillLevel {
+        case .novice: return 45 * 60 // 45 minutes
+        case .beginner: return 30 * 60 // 30 minutes
+        case .intermediate: return 25 * 60 // 25 minutes
+        case .advanced: return 20 * 60 // 20 minutes
+        case .expert: return 15 * 60 // 15 minutes
+        }
+    }
+    
+    private func generateAssessmentQuestions(for antiPattern: TDDAntiPattern, skillLevel: SkillLevel) -> [AssessmentQuestion] {
+        var questions: [AssessmentQuestion] = []
+        
+        // Basic identification question
+        questions.append(AssessmentQuestion(
+            id: "q1-\(antiPattern.id)",
+            text: "What is the main problem with \(antiPattern.name)?",
+            type: .multipleChoice,
+            options: [
+                antiPattern.description,
+                "It makes code run slower",
+                "It increases compilation time",
+                "It uses too much memory"
+            ],
+            correctAnswer: 0,
+            explanation: antiPattern.description,
+            difficulty: .easy
+        ))
+        
+        // Impact assessment question
+        questions.append(AssessmentQuestion(
+            id: "q2-\(antiPattern.id)",
+            text: "How does \(antiPattern.name) impact code maintainability?",
+            type: .multipleChoice,
+            options: [
+                "Significantly improves it",
+                "Has no impact",
+                "Significantly degrades it",
+                "Only affects performance"
+            ],
+            correctAnswer: 2,
+            explanation: "This anti-pattern reduces maintainability by \(abs(antiPattern.impact.maintainability * 100))%",
+            difficulty: .medium
+        ))
+        
+        // Solution-based question for higher skill levels
+        if skillLevel >= .intermediate {
+            questions.append(AssessmentQuestion(
+                id: "q3-\(antiPattern.id)",
+                text: "What is the best approach to fix \(antiPattern.name)?",
+                type: .multipleChoice,
+                options: antiPattern.solution.steps.prefix(4).map { String($0) },
+                correctAnswer: 0,
+                explanation: antiPattern.solution.description,
+                difficulty: .hard
+            ))
+        }
+        
+        return questions
+    }
+}
+
+// MARK: - Learning Data Models
+
+public struct LearningModule {
+    public let id: String
+    public let title: String
+    public let targetSkillLevel: SkillLevel
+    public let antiPatternType: AntiPatternType
+    public let learningObjectives: [String]
+    public let interactiveExercise: InteractiveExercise
+    public let practiceScenario: PracticeScenario
+    public let assessment: KnowledgeAssessment
+    public let estimatedDuration: TimeInterval
+    public let prerequisites: [String]
+    public let resources: [LearningResource]
+}
+
+public struct InteractiveExercise {
+    public let id: String
+    public let title: String
+    public let description: String
+    public let exerciseType: ExerciseType
+    public let codeTemplate: String
+    public let expectedSolution: String
+    public let hints: [String]
+    public let validationRules: [ValidationRule]
+    public let difficulty: Difficulty
+}
+
+public struct PracticeScenario {
+    public let id: String
+    public let title: String
+    public let description: String
+    public let context: String
+    public let tasks: [String]
+    public let successCriteria: [String]
+    public let timeLimit: TimeInterval
+    public let difficulty: Difficulty
+}
+
+public struct KnowledgeAssessment {
+    public let id: String
+    public let title: String
+    public let questions: [AssessmentQuestion]
+    public let passingScore: Double
+    public let timeLimit: TimeInterval
+    public let retryAllowed: Bool
+    public let feedbackEnabled: Bool
+}
+
+public struct AssessmentQuestion {
+    public let id: String
+    public let text: String
+    public let type: QuestionType
+    public let options: [String]
+    public let correctAnswer: Int
+    public let explanation: String
+    public let difficulty: Difficulty
+}
+
+public struct LearningResource {
+    public let id: String
+    public let title: String
+    public let type: ResourceType
+    public let url: String?
+    public let description: String
+    public let content: String?
+}
+
+public struct ValidationRule {
+    public let id: String
+    public let description: String
+    public let pattern: String
+    public let shouldMatch: Bool
+}
+
+// MARK: - Supporting Enums
+
+public enum ExerciseType {
+    case identification, refactoring, prevention
+}
+
+public enum QuestionType {
+    case multipleChoice, trueFalse, shortAnswer, codeReview
+}
+
+public enum ResourceType {
+    case article, video, codeExample, documentation, tutorial
+}
+
+// MARK: - Extensions
+
+extension SkillLevel {
+    public var description: String {
+        switch self {
+        case .novice: return "Novice"
+        case .beginner: return "Beginner"
+        case .intermediate: return "Intermediate"
+        case .advanced: return "Advanced"
+        case .expert: return "Expert"
+        }
+    }
+}
+
+extension SkillLevel: Comparable {
+    public static func < (lhs: SkillLevel, rhs: SkillLevel) -> Bool {
+        return lhs.rawValue < rhs.rawValue
+    }
+    
+    public var rawValue: Int {
+        switch self {
+        case .novice: return 1
+        case .beginner: return 2
+        case .intermediate: return 3
+        case .advanced: return 4
+        case .expert: return 5
+        }
+    }
+}
+
+// MARK: - Learning Assessment Engine
+
+public class LearningAssessmentEngine {
+    
+    public func assessLearningEffectiveness(_ module: LearningModule, results: LearningResults) -> EffectivenessReport {
+        let completionRate = Double(results.completedExercises) / Double(results.totalExercises)
+        let averageScore = results.assessmentScores.reduce(0, +) / Double(results.assessmentScores.count)
+        let timeEfficiency = module.estimatedDuration / results.actualDuration
+        
+        let overallEffectiveness = (completionRate * 0.4) + (averageScore * 0.4) + (min(timeEfficiency, 1.0) * 0.2)
+        
+        return EffectivenessReport(
+            moduleId: module.id,
+            overallEffectiveness: overallEffectiveness,
+            completionRate: completionRate,
+            averageScore: averageScore,
+            timeEfficiency: timeEfficiency,
+            recommendations: generateRecommendations(for: module, effectiveness: overallEffectiveness)
+        )
+    }
+    
+    private func generateRecommendations(for module: LearningModule, effectiveness: Double) -> [String] {
+        var recommendations: [String] = []
+        
+        if effectiveness < 0.6 {
+            recommendations.append("Consider adding more interactive elements")
+            recommendations.append("Simplify the learning objectives")
+            recommendations.append("Provide additional practice exercises")
+        } else if effectiveness < 0.8 {
+            recommendations.append("Add more real-world examples")
+            recommendations.append("Enhance feedback mechanisms")
+        } else {
+            recommendations.append("Module is highly effective")
+            recommendations.append("Consider this as a template for other modules")
+        }
+        
+        return recommendations
+    }
+}
+
+public struct LearningResults {
+    public let completedExercises: Int
+    public let totalExercises: Int
+    public let assessmentScores: [Double]
+    public let actualDuration: TimeInterval
+}
+
+public struct EffectivenessReport {
+    public let moduleId: String
+    public let overallEffectiveness: Double
+    public let completionRate: Double
+    public let averageScore: Double
+    public let timeEfficiency: Double
+    public let recommendations: [String]
+}

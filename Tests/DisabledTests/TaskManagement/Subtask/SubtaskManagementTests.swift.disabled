@@ -1,0 +1,338 @@
+import XCTest
+@testable import SiriMacApp
+
+final class SubtaskManagementTests: XCTestCase {
+    
+    var taskManager: TaskManager!
+    var subtaskManager: SubtaskManager!
+    
+    override func setUp() async throws {
+        try await super.setUp()
+        taskManager = await TaskManager.shared
+        subtaskManager = await SubtaskManager.shared
+        await MainActor.run { SubtaskManagementTests.clearAllDataStatic() }
+    }
+    
+    override func tearDown() async throws {
+        await MainActor.run { SubtaskManagementTests.clearAllDataStatic() }
+        try await super.tearDown()
+    }
+    
+    @MainActor
+    static func clearAllDataStatic() {
+        let taskManager = TaskManager.shared
+        let subtaskManager = SubtaskManager.shared
+        taskManager.tasks.removeAll()
+        taskManager.saveTasks()
+        subtaskManager.clearAllSubtasks()
+    }
+    
+    // MARK: - Subtask Model Tests
+    
+    func testSubtask_ShouldHaveValidProperties() {
+        // Given
+        let subtask = Subtask(title: "Test Subtask", priority: .medium)
+        
+        // Then
+        XCTAssertFalse(subtask.id.isEmpty)
+        XCTAssertEqual(subtask.title, "Test Subtask")
+        XCTAssertEqual(subtask.priority, .medium)
+        XCTAssertFalse(subtask.isCompleted)
+        XCTAssertNotNil(subtask.createdAt)
+    }
+    
+    func testSubtask_ShouldGenerateUniqueIds() {
+        // Given & When
+        let subtask1 = Subtask(title: "Subtask 1", priority: .low)
+        let subtask2 = Subtask(title: "Subtask 2", priority: .high)
+        
+        // Then
+        XCTAssertNotEqual(subtask1.id, subtask2.id)
+    }
+    
+    func testSubtask_ShouldHaveDefaultValues() {
+        // Given & When
+        let subtask = Subtask(title: "Default Subtask")
+        
+        // Then
+        XCTAssertEqual(subtask.priority, .medium)
+        XCTAssertFalse(subtask.isCompleted)
+    }
+    
+    // MARK: - SubtaskManager Tests
+    
+    @MainActor
+    func testCreateSubtask_ShouldAddSubtaskToTask() {
+        // Given
+        let task = taskManager.createTask(title: "Parent Task", priority: .high)
+        let subtaskTitle = "Test Subtask"
+        
+        // When
+        let subtask = subtaskManager.createSubtask(title: subtaskTitle, priority: .medium, for: task)
+        
+        // Then
+        XCTAssertEqual(subtask.title, subtaskTitle)
+        XCTAssertEqual(subtask.priority, .medium)
+        XCTAssertFalse(subtask.isCompleted)
+        
+        let taskSubtasks = subtaskManager.getSubtasks(for: task)
+        XCTAssertEqual(taskSubtasks.count, 1)
+        XCTAssertEqual(taskSubtasks.first?.id, subtask.id)
+    }
+    
+    @MainActor
+    func testCreateSubtask_ShouldHandleEmptyTitle() {
+        // Given
+        let task = taskManager.createTask(title: "Parent Task", priority: .medium)
+        
+        // When & Then
+        XCTAssertThrowsError(try subtaskManager.createSubtaskWithValidation(title: "", priority: .medium, for: task)) { error in
+            XCTAssertTrue(error is SubtaskError)
+            XCTAssertEqual(error as? SubtaskError, .emptyTitle)
+        }
+    }
+    
+    @MainActor
+    func testGetSubtasks_ShouldReturnEmptyArrayForTaskWithoutSubtasks() {
+        // Given
+        let task = taskManager.createTask(title: "Task Without Subtasks", priority: .low)
+        
+        // When
+        let subtasks = subtaskManager.getSubtasks(for: task)
+        
+        // Then
+        XCTAssertTrue(subtasks.isEmpty)
+    }
+    
+    @MainActor
+    func testGetSubtasks_ShouldReturnAllSubtasksForTask() {
+        // Given
+        let task = taskManager.createTask(title: "Parent Task", priority: .medium)
+        let subtask1 = subtaskManager.createSubtask(title: "Subtask 1", priority: .low, for: task)
+        let subtask2 = subtaskManager.createSubtask(title: "Subtask 2", priority: .high, for: task)
+        
+        // When
+        let subtasks = subtaskManager.getSubtasks(for: task)
+        
+        // Then
+        XCTAssertEqual(subtasks.count, 2)
+        XCTAssertTrue(subtasks.contains { $0.id == subtask1.id })
+        XCTAssertTrue(subtasks.contains { $0.id == subtask2.id })
+    }
+    
+    @MainActor
+    func testToggleSubtaskCompletion_ShouldToggleCompletionStatus() {
+        // Given
+        let task = taskManager.createTask(title: "Parent Task", priority: .medium)
+        let subtask = subtaskManager.createSubtask(title: "Test Subtask", priority: .medium, for: task)
+        XCTAssertFalse(subtask.isCompleted)
+        
+        // When
+        subtaskManager.toggleSubtaskCompletion(subtask, for: task)
+        
+        // Then
+        let updatedSubtasks = subtaskManager.getSubtasks(for: task)
+        let updatedSubtask = updatedSubtasks.first { $0.id == subtask.id }
+        XCTAssertTrue(updatedSubtask?.isCompleted ?? false)
+        
+        // Toggle back
+        subtaskManager.toggleSubtaskCompletion(updatedSubtask!, for: task)
+        let finalSubtasks = subtaskManager.getSubtasks(for: task)
+        let finalSubtask = finalSubtasks.first { $0.id == subtask.id }
+        XCTAssertFalse(finalSubtask?.isCompleted ?? true)
+    }
+    
+    @MainActor
+    func testDeleteSubtask_ShouldRemoveSubtaskFromTask() {
+        // Given
+        let task = taskManager.createTask(title: "Parent Task", priority: .medium)
+        let subtask = subtaskManager.createSubtask(title: "Test Subtask", priority: .medium, for: task)
+        XCTAssertEqual(subtaskManager.getSubtasks(for: task).count, 1)
+        
+        // When
+        subtaskManager.deleteSubtask(subtask, from: task)
+        
+        // Then
+        let remainingSubtasks = subtaskManager.getSubtasks(for: task)
+        XCTAssertTrue(remainingSubtasks.isEmpty)
+    }
+    
+    @MainActor
+    func testDeleteSubtask_ShouldHandleNonExistentSubtask() {
+        // Given
+        let task = taskManager.createTask(title: "Parent Task", priority: .medium)
+        let nonExistentSubtask = Subtask(title: "Non-existent", priority: .medium)
+        
+        // When & Then
+        XCTAssertNoThrow(subtaskManager.deleteSubtask(nonExistentSubtask, from: task))
+    }
+    
+    @MainActor
+    func testUpdateSubtask_ShouldUpdateSubtaskProperties() {
+        // Given
+        let task = taskManager.createTask(title: "Parent Task", priority: .medium)
+        let subtask = subtaskManager.createSubtask(title: "Original Title", priority: .low, for: task)
+        
+        // When
+        subtaskManager.updateSubtask(subtask, title: "Updated Title", priority: .high, for: task)
+        
+        // Then
+        let updatedSubtasks = subtaskManager.getSubtasks(for: task)
+        let updatedSubtask = updatedSubtasks.first { $0.id == subtask.id }
+        XCTAssertEqual(updatedSubtask?.title, "Updated Title")
+        XCTAssertEqual(updatedSubtask?.priority, .high)
+    }
+    
+    @MainActor
+    func testGetSubtaskStatistics_ShouldReturnCorrectStatistics() {
+        // Given
+        let task = taskManager.createTask(title: "Parent Task", priority: .medium)
+        let subtask1 = subtaskManager.createSubtask(title: "Completed Subtask", priority: .low, for: task)
+        let subtask2 = subtaskManager.createSubtask(title: "Pending Subtask", priority: .high, for: task)
+        let subtask3 = subtaskManager.createSubtask(title: "Another Pending", priority: .medium, for: task)
+        
+        // Complete one subtask
+        subtaskManager.toggleSubtaskCompletion(subtask1, for: task)
+        
+        // When
+        let statistics = subtaskManager.getSubtaskStatistics(for: task)
+        
+        // Then
+        XCTAssertEqual(statistics.totalSubtasks, 3)
+        XCTAssertEqual(statistics.completedSubtasks, 1)
+        XCTAssertEqual(statistics.pendingSubtasks, 2)
+        XCTAssertEqual(statistics.completionPercentage, 33.33, accuracy: 0.01)
+    }
+    
+    @MainActor
+    func testGetSubtaskStatistics_ShouldHandleEmptySubtasks() {
+        // Given
+        let task = taskManager.createTask(title: "Empty Task", priority: .medium)
+        
+        // When
+        let statistics = subtaskManager.getSubtaskStatistics(for: task)
+        
+        // Then
+        XCTAssertEqual(statistics.totalSubtasks, 0)
+        XCTAssertEqual(statistics.completedSubtasks, 0)
+        XCTAssertEqual(statistics.pendingSubtasks, 0)
+        XCTAssertEqual(statistics.completionPercentage, 0.0)
+    }
+    
+    @MainActor
+    func testClearAllSubtasks_ShouldRemoveAllSubtasks() {
+        // Given
+        let task1 = taskManager.createTask(title: "Task 1", priority: .medium)
+        let task2 = taskManager.createTask(title: "Task 2", priority: .high)
+        
+        subtaskManager.createSubtask(title: "Subtask 1", priority: .low, for: task1)
+        subtaskManager.createSubtask(title: "Subtask 2", priority: .medium, for: task1)
+        subtaskManager.createSubtask(title: "Subtask 3", priority: .high, for: task2)
+        
+        XCTAssertEqual(subtaskManager.getSubtasks(for: task1).count, 2)
+        XCTAssertEqual(subtaskManager.getSubtasks(for: task2).count, 1)
+        
+        // When
+        subtaskManager.clearAllSubtasks()
+        
+        // Then
+        XCTAssertTrue(subtaskManager.getSubtasks(for: task1).isEmpty)
+        XCTAssertTrue(subtaskManager.getSubtasks(for: task2).isEmpty)
+    }
+    
+    @MainActor
+    func testDeleteTask_ShouldRemoveAllSubtasksForTask() {
+        // Given
+        let task = taskManager.createTask(title: "Parent Task", priority: .medium)
+        subtaskManager.createSubtask(title: "Subtask 1", priority: .low, for: task)
+        subtaskManager.createSubtask(title: "Subtask 2", priority: .medium, for: task)
+        
+        XCTAssertEqual(subtaskManager.getSubtasks(for: task).count, 2)
+        
+        // When
+        taskManager.deleteTask(task)
+        
+        // Then
+        XCTAssertTrue(subtaskManager.getSubtasks(for: task).isEmpty)
+    }
+    
+    // MARK: - Edge Cases and Error Handling
+    
+    @MainActor
+    func testCreateSubtask_ShouldHandleVeryLongTitle() {
+        // Given
+        let task = taskManager.createTask(title: "Parent Task", priority: .medium)
+        let longTitle = String(repeating: "A", count: 1000)
+        
+        // When
+        let subtask = subtaskManager.createSubtask(title: longTitle, priority: .medium, for: task)
+        
+        // Then
+        XCTAssertEqual(subtask.title, longTitle)
+        XCTAssertEqual(subtaskManager.getSubtasks(for: task).count, 1)
+    }
+    
+    @MainActor
+    func testCreateSubtask_ShouldHandleSpecialCharacters() {
+        // Given
+        let task = taskManager.createTask(title: "Parent Task", priority: .medium)
+        let specialTitle = "Subtask with émojis 🎉 and symbols @#$%"
+        
+        // When
+        let subtask = subtaskManager.createSubtask(title: specialTitle, priority: .medium, for: task)
+        
+        // Then
+        XCTAssertEqual(subtask.title, specialTitle)
+    }
+    
+    @MainActor
+    func testSubtaskPersistence_ShouldSaveAndLoadSubtasks() {
+        // Given
+        let task = taskManager.createTask(title: "Parent Task", priority: .medium)
+        subtaskManager.createSubtask(title: "Persistent Subtask", priority: .high, for: task)
+        
+        // When - Create new instances to simulate app restart
+        let newTaskManager = TaskManager.shared
+        let newSubtaskManager = SubtaskManager.shared
+        
+        // Then
+        let newTask = newTaskManager.tasks.first { $0.id == task.id }
+        XCTAssertNotNil(newTask)
+        
+        let subtasks = newSubtaskManager.getSubtasks(for: newTask!)
+        XCTAssertEqual(subtasks.count, 1)
+        XCTAssertEqual(subtasks.first?.title, "Persistent Subtask")
+    }
+    
+    // MARK: - Performance Tests
+    
+    @MainActor
+    func testSubtaskCreationPerformance() {
+        // Given
+        let task = taskManager.createTask(title: "Performance Test Task", priority: .medium)
+        let subtaskCount = 100
+        
+        // When & Then
+        measure {
+            for i in 0..<subtaskCount {
+                _ = subtaskManager.createSubtask(title: "Subtask \(i)", priority: .medium, for: task)
+            }
+        }
+    }
+    
+    @MainActor
+    func testGetSubtasksPerformance() {
+        // Given
+        let task = taskManager.createTask(title: "Performance Test Task", priority: .medium)
+        let subtaskCount = 1000
+        
+        for i in 0..<subtaskCount {
+            _ = subtaskManager.createSubtask(title: "Subtask \(i)", priority: .medium, for: task)
+        }
+        
+        // When & Then
+        measure {
+            _ = subtaskManager.getSubtasks(for: task)
+        }
+    }
+} 

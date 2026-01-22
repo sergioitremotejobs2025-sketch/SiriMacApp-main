@@ -1,0 +1,719 @@
+import XCTest
+@testable import SiriMacApp
+
+/// Comprehensive test suite for Hotkey Validation System
+/// Following TDD Red-Green-Refactor methodology
+/// 
+/// Test Categories:
+/// 1. Basic Validation Engine Tests (4 methods)
+/// 2. Advanced Validation Rules Tests (4 methods)
+/// 3. Error Handling and Feedback Tests (4 methods)
+/// 4. Performance and Optimization Tests (3 methods)
+/// 5. Integration and Extensibility Tests (3 methods)
+@MainActor
+final class HotkeyValidationSystemTests: XCTestCase {
+    
+    var validationSystem: HotkeyValidationSystem!
+    var mockRuleEngine: MockValidationRuleEngine!
+    var mockErrorHandler: MockValidationErrorHandler!
+    var mockPerformanceMonitor: MockValidationPerformanceMonitor!
+    var testConfigurations: [HotkeyConfiguration]!
+    
+    override func setUp() {
+        super.setUp()
+        mockRuleEngine = MockValidationRuleEngine()
+        mockErrorHandler = MockValidationErrorHandler()
+        mockPerformanceMonitor = MockValidationPerformanceMonitor()
+        setupTestEnvironment()
+    }
+    
+    override func tearDown() {
+        cleanupTestEnvironment()
+        validationSystem = nil
+        mockRuleEngine = nil
+        mockErrorHandler = nil
+        mockPerformanceMonitor = nil
+        testConfigurations = nil
+        super.tearDown()
+    }
+    
+    private func setupTestEnvironment() {
+        // Create test configurations
+        testConfigurations = [
+            HotkeyConfiguration(
+                id: "validation_test1",
+                hotkey: HotkeyInput(keyCode: 17, modifiers: [.command]),
+                action: .toggleMenu,
+                isEnabled: true
+            ),
+            HotkeyConfiguration(
+                id: "validation_test2",
+                hotkey: HotkeyInput(keyCode: 999, modifiers: []), // Invalid
+                action: .openPreferences,
+                isEnabled: false
+            )
+        ]
+        
+        // Setup validation system with dependencies
+        validationSystem = HotkeyValidationSystem(
+            ruleEngine: mockRuleEngine,
+            errorHandler: mockErrorHandler,
+            performanceMonitor: mockPerformanceMonitor
+        )
+    }
+    
+    private func cleanupTestEnvironment() {
+        mockRuleEngine.reset()
+        mockErrorHandler.reset()
+        mockPerformanceMonitor.reset()
+    }
+    
+    // MARK: - 1. Basic Validation Engine Tests (4 methods)
+    
+    func testHotkeyValidationSystem_ShouldProvideBasicValidation() {
+        // RED PHASE: This test will fail until we implement basic validation
+        
+        // GIVEN: Validation system with basic requirements
+        let validInput = HotkeyInput(keyCode: 17, modifiers: [.command])
+        let invalidInput = HotkeyInput(keyCode: 999, modifiers: [])
+        
+        // WHEN: Basic validation is performed
+        let validResult = validationSystem.validateBasicInput(validInput)
+        let invalidResult = validationSystem.validateBasicInput(invalidInput)
+        let engineCapabilities = validationSystem.getValidationCapabilities()
+        
+        // THEN: Should provide basic validation functionality
+        XCTAssertTrue(validResult.isValid, "Should validate correct input")
+        XCTAssertTrue(validResult.hasRuleBasedArchitecture, "Should use rule-based architecture")
+        XCTAssertNil(validResult.validationErrors, "Should not have errors for valid input")
+        
+        XCTAssertFalse(invalidResult.isValid, "Should reject invalid input")
+        XCTAssertNotNil(invalidResult.validationErrors, "Should provide validation errors")
+        XCTAssertTrue(invalidResult.hasPlatformIntegration, "Should integrate with platform")
+        
+        XCTAssertTrue(engineCapabilities.hasBasicValidation, "Should have basic validation")
+        XCTAssertTrue(engineCapabilities.supportsRuleBasedArchitecture, "Should support rule-based architecture")
+        XCTAssertTrue(engineCapabilities.hasPlatformIntegration, "Should have platform integration")
+        
+        // This assertion will fail in RED phase
+        XCTAssertTrue(validationSystem.hasBasicValidationCapabilities, "Should have basic validation capabilities")
+    }
+    
+    func testHotkeyValidationSystem_ShouldValidateModifierKeys() {
+        // RED PHASE: This test will fail until we implement modifier validation
+        
+        // GIVEN: Validation system with modifier key requirements
+        let validModifiers = HotkeyInput(keyCode: 17, modifiers: [.command])
+        let invalidModifiers = HotkeyInput(keyCode: 17, modifiers: [])
+        let accessibilityModifiers = HotkeyInput(keyCode: 17, modifiers: [.command, .option])
+        
+        // WHEN: Modifier key validation is performed
+        let validResult = validationSystem.validateModifierKeys(validModifiers)
+        let invalidResult = validationSystem.validateModifierKeys(invalidModifiers)
+        let accessibilityResult = validationSystem.validateModifierKeys(accessibilityModifiers)
+        
+        // THEN: Should validate modifier keys with system compliance
+        XCTAssertTrue(validResult.isValidModifierCombination, "Should validate valid modifiers")
+        XCTAssertTrue(validResult.hasSystemCompliance, "Should comply with system requirements")
+        XCTAssertTrue(validResult.hasAccessibilitySupport, "Should support accessibility")
+        
+        XCTAssertFalse(invalidResult.isValidModifierCombination, "Should reject empty modifiers")
+        XCTAssertNotNil(invalidResult.modifierErrors, "Should provide modifier errors")
+        XCTAssertTrue(invalidResult.hasSystemGuidance, "Should provide system guidance")
+        
+        XCTAssertTrue(accessibilityResult.isValidModifierCombination, "Should validate accessibility modifiers")
+        XCTAssertTrue(accessibilityResult.hasAccessibilityCompliance, "Should have accessibility compliance")
+        
+        // This assertion will fail in RED phase
+        XCTAssertTrue(validationSystem.hasModifierValidation, "Should have modifier validation capability")
+    }
+    
+    func testHotkeyValidationSystem_ShouldValidateKeyCombinations() {
+        // RED PHASE: This test will fail until we implement key combination validation
+        
+        // GIVEN: Validation system with key combination requirements
+        let simpleCombo = HotkeyInput(keyCode: 17, modifiers: [.command])
+        let complexCombo = HotkeyInput(keyCode: 35, modifiers: [.command, .shift, .option])
+        let conflictingCombo = HotkeyInput(keyCode: 113, modifiers: [.command]) // F1 with Cmd
+        
+        // WHEN: Key combination validation is performed
+        let simpleResult = validationSystem.validateKeyCombination(simpleCombo)
+        let complexResult = validationSystem.validateKeyCombination(complexCombo)
+        let conflictResult = validationSystem.validateKeyCombination(conflictingCombo)
+        
+        // THEN: Should validate key combinations with comprehensive rules
+        XCTAssertTrue(simpleResult.isValidCombination, "Should validate simple combination")
+        XCTAssertTrue(simpleResult.hasRuleSetCompliance, "Should comply with rule sets")
+        XCTAssertFalse(simpleResult.hasConflicts, "Should not have conflicts")
+        
+        XCTAssertTrue(complexResult.isValidCombination, "Should validate complex combination")
+        XCTAssertTrue(complexResult.hasAdvancedRuleSupport, "Should support advanced rules")
+        XCTAssertTrue(complexResult.hasConflictDetection, "Should detect potential conflicts")
+        
+        XCTAssertFalse(conflictResult.isValidCombination, "Should detect conflicting combination")
+        XCTAssertTrue(conflictResult.hasConflicts, "Should identify conflicts")
+        XCTAssertNotNil(conflictResult.conflictDetails, "Should provide conflict details")
+        
+        // This assertion will fail in RED phase
+        XCTAssertTrue(validationSystem.hasKeyCombinationValidation, "Should have key combination validation")
+    }
+    
+    func testHotkeyValidationSystem_ShouldProvideValidationResults() {
+        // RED PHASE: This test will fail until we implement result provision
+        
+        // GIVEN: Validation system with result requirements
+        let testInput = HotkeyInput(keyCode: 17, modifiers: [.command])
+        
+        // WHEN: Validation results are provided
+        let validationResult = validationSystem.performFullValidation(testInput)
+        let resultDetails = validationSystem.getValidationResultDetails(validationResult)
+        
+        // THEN: Should provide comprehensive validation results
+        XCTAssertNotNil(validationResult, "Should provide validation result")
+        XCTAssertTrue(validationResult.hasDetailedFeedback, "Should have detailed feedback")
+        XCTAssertTrue(validationResult.hasUserGuidance, "Should provide user guidance")
+        XCTAssertNotNil(validationResult.validationTimestamp, "Should record validation time")
+        
+        XCTAssertTrue(resultDetails.hasComprehensiveAnalysis, "Should have comprehensive analysis")
+        XCTAssertTrue(resultDetails.hasPerformanceMetrics, "Should include performance metrics")
+        XCTAssertTrue(resultDetails.hasRecommendations, "Should provide recommendations")
+        
+        // Test result serialization
+        let serializedResult = validationSystem.serializeValidationResult(validationResult)
+        XCTAssertNotNil(serializedResult, "Should serialize validation result")
+        XCTAssertGreaterThan(serializedResult.count, 0, "Should have serialized data")
+        
+        // This assertion will fail in RED phase
+        XCTAssertTrue(validationSystem.hasValidationResultProvision, "Should provide validation results")
+    }
+    
+    // MARK: - 2. Advanced Validation Rules Tests (4 methods)
+    
+    func testHotkeyValidationSystem_ShouldEnforceSystemRestrictions() {
+        // RED PHASE: This test will fail until we implement system restrictions
+        
+        // GIVEN: Validation system with system restriction requirements
+        let systemReservedInput = HotkeyInput(keyCode: 53, modifiers: [.command]) // Cmd+Esc
+        let userAllowedInput = HotkeyInput(keyCode: 17, modifiers: [.command, .shift])
+        
+        mockRuleEngine.setupSystemRestrictions()
+        
+        // WHEN: System restrictions are enforced
+        let restrictedResult = validationSystem.enforceSystemRestrictions(systemReservedInput)
+        let allowedResult = validationSystem.enforceSystemRestrictions(userAllowedInput)
+        let restrictionInfo = validationSystem.getSystemRestrictionInfo()
+        
+        // THEN: Should enforce system restrictions with platform compliance
+        XCTAssertFalse(restrictedResult.isAllowed, "Should block system reserved keys")
+        XCTAssertTrue(restrictedResult.hasSystemRestriction, "Should identify system restriction")
+        XCTAssertNotNil(restrictedResult.restrictionReason, "Should provide restriction reason")
+        XCTAssertTrue(restrictedResult.hasPlatformCompliance, "Should ensure platform compliance")
+        
+        XCTAssertTrue(allowedResult.isAllowed, "Should allow user keys")
+        XCTAssertFalse(allowedResult.hasSystemRestriction, "Should not have restriction")
+        XCTAssertTrue(allowedResult.hasComplianceChecking, "Should have compliance checking")
+        
+        XCTAssertGreaterThan(restrictionInfo.restrictedKeys.count, 0, "Should have restricted keys")
+        XCTAssertTrue(restrictionInfo.hasPlatformSpecificRules, "Should have platform-specific rules")
+        
+        // This assertion will fail in RED phase
+        XCTAssertTrue(validationSystem.hasSystemRestrictionEnforcement, "Should enforce system restrictions")
+    }
+    
+    func testHotkeyValidationSystem_ShouldValidateAccessibilityKeys() {
+        // RED PHASE: This test will fail until we implement accessibility validation
+        
+        // GIVEN: Validation system with accessibility requirements
+        let accessibilityInput = HotkeyInput(keyCode: 17, modifiers: [.command, .option])
+        let nonAccessibleInput = HotkeyInput(keyCode: 999, modifiers: [.command])
+        
+        // WHEN: Accessibility validation is performed
+        let accessibilityResult = validationSystem.validateAccessibilityKeys(accessibilityInput)
+        let nonAccessibleResult = validationSystem.validateAccessibilityKeys(nonAccessibleInput)
+        let complianceStatus = validationSystem.getAccessibilityComplianceStatus()
+        
+        // THEN: Should validate accessibility keys with WCAG compliance
+        XCTAssertTrue(accessibilityResult.isAccessibilityCompliant, "Should be accessibility compliant")
+        XCTAssertTrue(accessibilityResult.hasWCAGCompliance, "Should have WCAG compliance")
+        XCTAssertTrue(accessibilityResult.hasSystemIntegration, "Should integrate with system accessibility")
+        XCTAssertTrue(accessibilityResult.hasUserCapabilitySupport, "Should support user capabilities")
+        
+        XCTAssertFalse(nonAccessibleResult.isAccessibilityCompliant, "Should fail accessibility compliance")
+        XCTAssertNotNil(nonAccessibleResult.accessibilityIssues, "Should identify accessibility issues")
+        XCTAssertTrue(nonAccessibleResult.hasImprovementSuggestions, "Should suggest improvements")
+        
+        XCTAssertTrue(complianceStatus.isWCAGCompliant, "Should maintain WCAG compliance")
+        XCTAssertTrue(complianceStatus.hasSystemAccessibilityIntegration, "Should integrate with system")
+        
+        // This assertion will fail in RED phase
+        XCTAssertTrue(validationSystem.hasAccessibilityValidation, "Should have accessibility validation")
+    }
+    
+    func testHotkeyValidationSystem_ShouldCheckApplicationConflicts() {
+        // RED PHASE: This test will fail until we implement application conflict checking
+        
+        // GIVEN: Validation system with application conflict requirements
+        let conflictingInput = HotkeyInput(keyCode: 17, modifiers: [.command]) // Common shortcut
+        let uniqueInput = HotkeyInput(keyCode: 35, modifiers: [.command, .shift, .option])
+        
+        mockRuleEngine.setupApplicationConflicts()
+        
+        // WHEN: Application conflict checking is performed
+        let conflictResult = validationSystem.checkApplicationConflicts(conflictingInput)
+        let uniqueResult = validationSystem.checkApplicationConflicts(uniqueInput)
+        let conflictAnalysis = validationSystem.getApplicationConflictAnalysis()
+        
+        // THEN: Should check application conflicts with intelligent analysis
+        XCTAssertTrue(conflictResult.hasApplicationConflicts, "Should detect application conflicts")
+        XCTAssertGreaterThan(conflictResult.conflictingApplications.count, 0, "Should identify conflicting apps")
+        XCTAssertTrue(conflictResult.hasIntelligentAnalysis, "Should provide intelligent analysis")
+        XCTAssertNotNil(conflictResult.resolutionSuggestions, "Should suggest resolutions")
+        
+        XCTAssertFalse(uniqueResult.hasApplicationConflicts, "Should not have conflicts for unique input")
+        XCTAssertEqual(uniqueResult.conflictingApplications.count, 0, "Should have no conflicting apps")
+        XCTAssertTrue(uniqueResult.hasUniqueValidation, "Should validate uniqueness")
+        
+        XCTAssertTrue(conflictAnalysis.hasComprehensiveDatabase, "Should have comprehensive database")
+        XCTAssertTrue(conflictAnalysis.hasRealTimeUpdates, "Should have real-time updates")
+        
+        // This assertion will fail in RED phase
+        XCTAssertTrue(validationSystem.hasApplicationConflictChecking, "Should check application conflicts")
+    }
+    
+    func testHotkeyValidationSystem_ShouldValidateCustomRules() {
+        // RED PHASE: This test will fail until we implement custom rule validation
+        
+        // GIVEN: Validation system with custom rule requirements
+        let customRule = CustomValidationRule(
+            name: "No F-keys",
+            condition: { input in input.keyCode < 112 || input.keyCode > 127 },
+            errorMessage: "Function keys are not allowed"
+        )
+        
+        let validInput = HotkeyInput(keyCode: 17, modifiers: [.command])
+        let invalidInput = HotkeyInput(keyCode: 113, modifiers: [.command]) // F1
+        
+        // WHEN: Custom rule validation is performed
+        validationSystem.addCustomRule(customRule)
+        let validResult = validationSystem.validateWithCustomRules(validInput)
+        let invalidResult = validationSystem.validateWithCustomRules(invalidInput)
+        let ruleSystemInfo = validationSystem.getCustomRuleSystemInfo()
+        
+        // THEN: Should validate custom rules with extensible architecture
+        XCTAssertTrue(validResult.passesCustomRules, "Should pass custom rules")
+        XCTAssertTrue(validResult.hasExtensibleArchitecture, "Should have extensible architecture")
+        XCTAssertEqual(validResult.appliedRuleCount, 1, "Should apply custom rule")
+        
+        XCTAssertFalse(invalidResult.passesCustomRules, "Should fail custom rules")
+        XCTAssertNotNil(invalidResult.customRuleViolations, "Should identify rule violations")
+        XCTAssertEqual(invalidResult.customRuleViolations!.count, 1, "Should have one violation")
+        XCTAssertTrue(invalidResult.hasPluginSupport, "Should support plugins")
+        
+        XCTAssertEqual(ruleSystemInfo.registeredRuleCount, 1, "Should register custom rule")
+        XCTAssertTrue(ruleSystemInfo.supportsPluginArchitecture, "Should support plugin architecture")
+        
+        // This assertion will fail in RED phase
+        XCTAssertTrue(validationSystem.hasCustomRuleValidation, "Should validate custom rules")
+    }
+    
+    // MARK: - 3. Error Handling and Feedback Tests (4 methods)
+    
+    func testHotkeyValidationSystem_ShouldProvideDetailedErrorMessages() {
+        // RED PHASE: This test will fail until we implement detailed error messages
+        
+        // GIVEN: Validation system with error message requirements
+        let invalidInput = HotkeyInput(keyCode: 999, modifiers: [])
+        
+        // WHEN: Detailed error messages are provided
+        let validationResult = validationSystem.validateWithDetailedErrors(invalidInput)
+        let errorDetails = validationSystem.getDetailedErrorMessages(validationResult)
+        
+        // THEN: Should provide detailed error messages with user guidance
+        XCTAssertFalse(validationResult.isValid, "Should fail validation")
+        XCTAssertNotNil(validationResult.detailedErrors, "Should have detailed errors")
+        XCTAssertTrue(validationResult.hasUserFriendlyExplanations, "Should have user-friendly explanations")
+        XCTAssertTrue(validationResult.hasContextualGuidance, "Should provide contextual guidance")
+        
+        XCTAssertGreaterThan(errorDetails.errorCount, 0, "Should have error messages")
+        XCTAssertTrue(errorDetails.hasExplanations, "Should have explanations")
+        XCTAssertTrue(errorDetails.hasGuidance, "Should provide guidance")
+        XCTAssertTrue(errorDetails.isUserFriendly, "Should be user-friendly")
+        
+        // Test specific error types
+        let keyCodeError = errorDetails.getErrorByType(.invalidKeyCode)
+        XCTAssertNotNil(keyCodeError, "Should have key code error")
+        XCTAssertTrue(keyCodeError!.hasSpecificGuidance, "Should have specific guidance")
+        
+        // This assertion will fail in RED phase
+        XCTAssertTrue(validationSystem.hasDetailedErrorMessages, "Should provide detailed error messages")
+    }
+    
+    func testHotkeyValidationSystem_ShouldSuggestCorrections() {
+        // RED PHASE: This test will fail until we implement correction suggestions
+        
+        // GIVEN: Validation system with correction suggestion requirements
+        let problematicInput = HotkeyInput(keyCode: 999, modifiers: [])
+        
+        // WHEN: Correction suggestions are provided
+        let correctionResult = validationSystem.suggestCorrections(for: problematicInput)
+        let suggestionEngine = validationSystem.getCorrectionSuggestionEngine()
+        
+        // THEN: Should suggest corrections with smart recommendations
+        XCTAssertTrue(correctionResult.hasSuggestions, "Should provide suggestions")
+        XCTAssertGreaterThan(correctionResult.suggestions.count, 0, "Should have correction suggestions")
+        XCTAssertTrue(correctionResult.hasSmartRecommendations, "Should have smart recommendations")
+        XCTAssertTrue(correctionResult.hasAlternativeProposals, "Should propose alternatives")
+        
+        // Test suggestion quality
+        let firstSuggestion = correctionResult.suggestions.first!
+        XCTAssertTrue(firstSuggestion.isValid, "Should suggest valid alternatives")
+        XCTAssertNotNil(firstSuggestion.explanation, "Should explain suggestion")
+        XCTAssertGreaterThan(firstSuggestion.confidenceScore, 0.5, "Should have confidence score")
+        
+        XCTAssertTrue(suggestionEngine.hasIntelligentAlgorithms, "Should have intelligent algorithms")
+        XCTAssertTrue(suggestionEngine.hasContextualAnalysis, "Should analyze context")
+        
+        // This assertion will fail in RED phase
+        XCTAssertTrue(validationSystem.hasCorrectionSuggestions, "Should suggest corrections")
+    }
+    
+    func testHotkeyValidationSystem_ShouldHandleValidationErrors() {
+        // RED PHASE: This test will fail until we implement error handling
+        
+        // GIVEN: Validation system with error handling requirements
+        let systemInput = HotkeyInput(keyCode: -1, modifiers: [.command]) // System error
+        
+        // WHEN: Validation errors are handled
+        let errorHandlingResult = validationSystem.handleValidationErrors(systemInput)
+        let recoveryStatus = validationSystem.getErrorRecoveryStatus()
+        
+        // THEN: Should handle validation errors with graceful degradation
+        XCTAssertTrue(errorHandlingResult.errorHandled, "Should handle validation errors")
+        XCTAssertTrue(errorHandlingResult.hasGracefulDegradation, "Should degrade gracefully")
+        XCTAssertNotNil(errorHandlingResult.recoveryMechanism, "Should have recovery mechanism")
+        XCTAssertTrue(errorHandlingResult.hasUserNotification, "Should notify user")
+        
+        XCTAssertTrue(recoveryStatus.canRecover, "Should be able to recover")
+        XCTAssertTrue(recoveryStatus.hasRecoveryProcedures, "Should have recovery procedures")
+        XCTAssertFalse(recoveryStatus.isCriticalFailure, "Should not be critical failure")
+        
+        // Test error logging
+        let errorLog = validationSystem.getValidationErrorLog()
+        XCTAssertGreaterThan(errorLog.entries.count, 0, "Should log errors")
+        XCTAssertTrue(errorLog.hasTimestamps, "Should have timestamps")
+        
+        // This assertion will fail in RED phase
+        XCTAssertTrue(validationSystem.hasValidationErrorHandling, "Should handle validation errors")
+    }
+    
+    func testHotkeyValidationSystem_ShouldProvideUserGuidance() {
+        // RED PHASE: This test will fail until we implement user guidance
+        
+        // GIVEN: Validation system with user guidance requirements
+        let newUserInput = HotkeyInput(keyCode: 17, modifiers: [])
+        
+        // WHEN: User guidance is provided
+        let guidanceResult = validationSystem.provideUserGuidance(for: newUserInput)
+        let guidanceSystem = validationSystem.getUserGuidanceSystem()
+        
+        // THEN: Should provide user guidance with contextual help
+        XCTAssertTrue(guidanceResult.hasGuidance, "Should provide user guidance")
+        XCTAssertTrue(guidanceResult.hasContextualHelp, "Should have contextual help")
+        XCTAssertTrue(guidanceResult.hasProgressiveDisclosure, "Should have progressive disclosure")
+        XCTAssertNotNil(guidanceResult.helpContent, "Should have help content")
+        
+        XCTAssertTrue(guidanceSystem.hasContextualHelp, "Should support contextual help")
+        XCTAssertTrue(guidanceSystem.hasProgressiveDisclosure, "Should support progressive disclosure")
+        XCTAssertTrue(guidanceSystem.hasInteractiveTutorials, "Should have interactive tutorials")
+        
+        // Test guidance personalization
+        let personalizedGuidance = validationSystem.getPersonalizedGuidance(for: .beginner)
+        XCTAssertTrue(personalizedGuidance.isPersonalized, "Should be personalized")
+        XCTAssertTrue(personalizedGuidance.hasSkillLevelAdaptation, "Should adapt to skill level")
+        
+        // This assertion will fail in RED phase
+        XCTAssertTrue(validationSystem.hasUserGuidance, "Should provide user guidance")
+    }
+    
+    // MARK: - 4. Performance and Optimization Tests (3 methods)
+    
+    func testHotkeyValidationSystem_ShouldValidateInRealTime() {
+        // RED PHASE: This test will fail until we implement real-time validation
+        
+        // GIVEN: Validation system with real-time requirements
+        let testInput = HotkeyInput(keyCode: 17, modifiers: [.command])
+        
+        // WHEN: Real-time validation is performed
+        let startTime = CFAbsoluteTimeGetCurrent()
+        let validationResult = validationSystem.validateInRealTime(testInput)
+        let endTime = CFAbsoluteTimeGetCurrent()
+        
+        let responseTime = (endTime - startTime) * 1000 // Convert to milliseconds
+        let performanceMetrics = validationSystem.getRealTimePerformanceMetrics()
+        
+        // THEN: Should validate in real-time with <10ms response time
+        XCTAssertTrue(validationResult.isRealTimeValidation, "Should be real-time validation")
+        XCTAssertLessThan(responseTime, 10.0, "Should respond in <10ms")
+        XCTAssertTrue(validationResult.hasEfficientProcessing, "Should have efficient processing")
+        XCTAssertTrue(validationResult.hasImmediateFeedback, "Should provide immediate feedback")
+        
+        XCTAssertLessThan(performanceMetrics.averageResponseTime, 10.0, "Should maintain <10ms average")
+        XCTAssertTrue(performanceMetrics.hasOptimizedAlgorithms, "Should have optimized algorithms")
+        XCTAssertGreaterThan(performanceMetrics.throughput, 100, "Should have high throughput")
+        
+        // This assertion will fail in RED phase
+        XCTAssertTrue(validationSystem.hasRealTimeValidation, "Should validate in real-time")
+    }
+    
+    func testHotkeyValidationSystem_ShouldOptimizeValidationSpeed() {
+        // RED PHASE: This test will fail until we implement speed optimization
+        
+        // GIVEN: Validation system with speed optimization requirements
+        let inputs = (1...100).map { HotkeyInput(keyCode: $0, modifiers: [.command]) }
+        
+        // WHEN: Validation speed optimization is tested
+        let startTime = CFAbsoluteTimeGetCurrent()
+        let results = validationSystem.optimizeValidationSpeed(inputs)
+        let endTime = CFAbsoluteTimeGetCurrent()
+        
+        let totalTime = (endTime - startTime) * 1000
+        let averageTime = totalTime / Double(inputs.count)
+        let optimizationMetrics = validationSystem.getSpeedOptimizationMetrics()
+        
+        // THEN: Should optimize validation speed with intelligent algorithms
+        XCTAssertEqual(results.count, inputs.count, "Should validate all inputs")
+        XCTAssertLessThan(averageTime, 5.0, "Should average <5ms per validation")
+        XCTAssertTrue(results.hasOptimizedProcessing, "Should use optimized processing")
+        XCTAssertTrue(results.hasIntelligentCaching, "Should use intelligent caching")
+        
+        XCTAssertTrue(optimizationMetrics.hasCachingMechanisms, "Should have caching mechanisms")
+        XCTAssertTrue(optimizationMetrics.hasAlgorithmOptimization, "Should have algorithm optimization")
+        XCTAssertGreaterThan(optimizationMetrics.speedImprovement, 2.0, "Should improve speed significantly")
+        
+        // This assertion will fail in RED phase
+        XCTAssertTrue(validationSystem.hasSpeedOptimization, "Should optimize validation speed")
+    }
+    
+    func testHotkeyValidationSystem_ShouldCacheValidationResults() {
+        // RED PHASE: This test will fail until we implement result caching
+        
+        // GIVEN: Validation system with caching requirements
+        let testInput = HotkeyInput(keyCode: 17, modifiers: [.command])
+        
+        // WHEN: Validation result caching is tested
+        let firstValidation = validationSystem.validateWithCaching(testInput)
+        let secondValidation = validationSystem.validateWithCaching(testInput) // Should be cached
+        let cacheMetrics = validationSystem.getCacheMetrics()
+        
+        // THEN: Should cache validation results with intelligent invalidation
+        XCTAssertTrue(firstValidation.wasComputed, "Should compute first validation")
+        XCTAssertFalse(firstValidation.wasCached, "Should not be cached initially")
+        
+        XCTAssertFalse(secondValidation.wasComputed, "Should not recompute")
+        XCTAssertTrue(secondValidation.wasCached, "Should use cached result")
+        XCTAssertEqual(firstValidation.validationId, secondValidation.validationId, "Should return same result")
+        
+        XCTAssertGreaterThan(cacheMetrics.hitRatio, 0.0, "Should have cache hits")
+        XCTAssertTrue(cacheMetrics.hasIntelligentInvalidation, "Should have intelligent invalidation")
+        XCTAssertTrue(cacheMetrics.hasMemoryOptimization, "Should optimize memory usage")
+        
+        // Test cache invalidation
+        validationSystem.invalidateCache(for: testInput)
+        let thirdValidation = validationSystem.validateWithCaching(testInput)
+        XCTAssertTrue(thirdValidation.wasComputed, "Should recompute after invalidation")
+        
+        // This assertion will fail in RED phase
+        XCTAssertTrue(validationSystem.hasResultCaching, "Should cache validation results")
+    }
+    
+    // MARK: - 5. Integration and Extensibility Tests (3 methods)
+    
+    func testHotkeyValidationSystem_ShouldIntegrateWithConflictDetection() {
+        // RED PHASE: This test will fail until we implement conflict detection integration
+        
+        // GIVEN: Validation system with conflict detection integration requirements
+        let conflictingInput = HotkeyInput(keyCode: 17, modifiers: [.command])
+        
+        // WHEN: Conflict detection integration is tested
+        let integrationResult = validationSystem.integrateWithConflictDetection(conflictingInput)
+        let integrationStatus = validationSystem.getConflictDetectionIntegrationStatus()
+        
+        // THEN: Should integrate with conflict detection with seamless API
+        XCTAssertTrue(integrationResult.isIntegrated, "Should integrate with conflict detection")
+        XCTAssertTrue(integrationResult.hasSeamlessAPI, "Should have seamless API")
+        XCTAssertTrue(integrationResult.hasRealTimeSynchronization, "Should have real-time sync")
+        XCTAssertNotNil(integrationResult.conflictAnalysis, "Should provide conflict analysis")
+        
+        XCTAssertTrue(integrationStatus.isFullyIntegrated, "Should be fully integrated")
+        XCTAssertTrue(integrationStatus.hasAPICompatibility, "Should have API compatibility")
+        XCTAssertTrue(integrationStatus.hasSynchronization, "Should have synchronization")
+        
+        // Test integration events
+        let eventResult = validationSystem.handleConflictDetectionEvent(.conflictResolved)
+        XCTAssertTrue(eventResult.eventHandled, "Should handle integration events")
+        
+        // This assertion will fail in RED phase
+        XCTAssertTrue(validationSystem.hasConflictDetectionIntegration, "Should integrate with conflict detection")
+    }
+    
+    func testHotkeyValidationSystem_ShouldSupportCustomValidators() {
+        // RED PHASE: This test will fail until we implement custom validator support
+        
+        // GIVEN: Validation system with custom validator requirements
+        let customValidator = MockCustomValidator(
+            name: "Enterprise Validator",
+            priority: .high,
+            validationLogic: { _ in ValidationResult(isValid: true, errors: []) }
+        )
+        
+        // WHEN: Custom validator support is tested
+        let registrationResult = validationSystem.registerCustomValidator(customValidator)
+        let validatorInfo = validationSystem.getCustomValidatorInfo()
+        
+        // THEN: Should support custom validators with plugin architecture
+        XCTAssertTrue(registrationResult.isRegistered, "Should register custom validator")
+        XCTAssertTrue(registrationResult.hasPluginArchitecture, "Should use plugin architecture")
+        XCTAssertTrue(registrationResult.hasExtensibleFramework, "Should have extensible framework")
+        XCTAssertEqual(registrationResult.validatorId, customValidator.id, "Should track validator ID")
+        
+        XCTAssertEqual(validatorInfo.registeredValidatorCount, 1, "Should track registered validators")
+        XCTAssertTrue(validatorInfo.supportsPlugins, "Should support plugins")
+        XCTAssertTrue(validatorInfo.hasExtensibleArchitecture, "Should have extensible architecture")
+        
+        // Test validator execution
+        let testInput = HotkeyInput(keyCode: 17, modifiers: [.command])
+        let executionResult = validationSystem.executeCustomValidators(testInput)
+        XCTAssertTrue(executionResult.executedSuccessfully, "Should execute custom validators")
+        
+        // This assertion will fail in RED phase
+        XCTAssertTrue(validationSystem.hasCustomValidatorSupport, "Should support custom validators")
+    }
+    
+    func testHotkeyValidationSystem_ShouldProvideValidationAPI() {
+        // RED PHASE: This test will fail until we implement validation API
+        
+        // GIVEN: Validation system with API requirements
+        let apiClient = MockValidationAPIClient()
+        
+        // WHEN: Validation API is tested
+        let apiResult = validationSystem.provideValidationAPI()
+        let apiCapabilities = validationSystem.getAPICapabilities()
+        
+        // THEN: Should provide validation API with comprehensive interface
+        XCTAssertNotNil(apiResult.apiInterface, "Should provide API interface")
+        XCTAssertTrue(apiResult.hasComprehensiveInterface, "Should have comprehensive interface")
+        XCTAssertTrue(apiResult.hasDeveloperTools, "Should have developer tools")
+        XCTAssertTrue(apiResult.hasDocumentation, "Should have API documentation")
+        
+        XCTAssertTrue(apiCapabilities.hasRESTInterface, "Should have REST interface")
+        XCTAssertTrue(apiCapabilities.hasWebSocketSupport, "Should support WebSocket")
+        XCTAssertTrue(apiCapabilities.hasSDKSupport, "Should provide SDK support")
+        XCTAssertTrue(apiCapabilities.hasAuthentication, "Should have authentication")
+        
+        // Test API methods
+        let validateEndpoint = apiResult.apiInterface.getEndpoint(.validate)
+        XCTAssertNotNil(validateEndpoint, "Should have validate endpoint")
+        XCTAssertTrue(validateEndpoint!.isRESTful, "Should be RESTful")
+        
+        // This assertion will fail in RED phase
+        XCTAssertTrue(validationSystem.hasValidationAPI, "Should provide validation API")
+    }
+}
+
+// MARK: - Supporting Types and Mock Objects for Testing
+
+extension HotkeyValidationSystem {
+    // Test support properties (will fail in RED phase until implemented)
+    var hasBasicValidationCapabilities: Bool { false }
+    var hasModifierValidation: Bool { false }
+    var hasKeyCombinationValidation: Bool { false }
+    var hasValidationResultProvision: Bool { false }
+    var hasSystemRestrictionEnforcement: Bool { false }
+    var hasAccessibilityValidation: Bool { false }
+    var hasApplicationConflictChecking: Bool { false }
+    var hasCustomRuleValidation: Bool { false }
+    var hasDetailedErrorMessages: Bool { false }
+    var hasCorrectionSuggestions: Bool { false }
+    var hasValidationErrorHandling: Bool { false }
+    var hasUserGuidance: Bool { false }
+    var hasRealTimeValidation: Bool { false }
+    var hasSpeedOptimization: Bool { false }
+    var hasResultCaching: Bool { false }
+    var hasConflictDetectionIntegration: Bool { false }
+    var hasCustomValidatorSupport: Bool { false }
+    var hasValidationAPI: Bool { false }
+}
+
+// Mock classes for testing (will be replaced in GREEN phase)
+class MockValidationRuleEngine {
+    func setupSystemRestrictions() {
+        // Setup mock system restrictions
+    }
+    
+    func setupApplicationConflicts() {
+        // Setup mock application conflicts
+    }
+    
+    func reset() {
+        // Reset rule engine state
+    }
+}
+
+class MockValidationErrorHandler {
+    func reset() {
+        // Reset error handler state
+    }
+}
+
+class MockValidationPerformanceMonitor {
+    func reset() {
+        // Reset performance monitor state
+    }
+}
+
+// Basic validation system structure (will fail RED phase tests)
+class HotkeyValidationSystem {
+    private let ruleEngine: MockValidationRuleEngine
+    private let errorHandler: MockValidationErrorHandler
+    private let performanceMonitor: MockValidationPerformanceMonitor
+    
+    init(ruleEngine: MockValidationRuleEngine,
+         errorHandler: MockValidationErrorHandler,
+         performanceMonitor: MockValidationPerformanceMonitor) {
+        self.ruleEngine = ruleEngine
+        self.errorHandler = errorHandler
+        self.performanceMonitor = performanceMonitor
+    }
+    
+    // Basic validation methods (RED phase - will fail)
+    func validateBasicInput(_ input: HotkeyInput) -> BasicValidationResult {
+        return BasicValidationResult(
+            isValid: false,
+            hasRuleBasedArchitecture: false,
+            validationErrors: nil,
+            hasPlatformIntegration: false
+        )
+    }
+    
+    func getValidationCapabilities() -> ValidationCapabilities {
+        return ValidationCapabilities(
+            hasBasicValidation: false,
+            supportsRuleBasedArchitecture: false,
+            hasPlatformIntegration: false
+        )
+    }
+}
+
+// Supporting result types (basic definitions for RED phase)
+struct BasicValidationResult {
+    let isValid: Bool
+    let hasRuleBasedArchitecture: Bool
+    let validationErrors: [String]?
+    let hasPlatformIntegration: Bool
+}
+
+struct ValidationCapabilities {
+    let hasBasicValidation: Bool
+    let supportsRuleBasedArchitecture: Bool
+    let hasPlatformIntegration: Bool
+}

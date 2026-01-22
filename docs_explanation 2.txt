@@ -1,0 +1,89 @@
+# Documentation Files Overview
+
+# Future Developments
+
+## /Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/docs/Future_Developments/development/Errors.md
+Documents known errors in the project, their impact, root causes, and remediation plans, as well as success metrics for validation and testing.
+
+# Project Documentation
+
+## /Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/docs/user-guides/Xcode_Capabilities_Guide.md
+Step-by-step instructions to enable Siri and App Intents capabilities in the SiriMacApp Xcode project, including troubleshooting guidance.
+
+# Testing
+
+## /Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/docs/testing/DisabledTests.md
+Tracks tests that have been disabled, detailing reasons for disablement, categories, and strategies for potential re-enablement.
+
+## /Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/docs/testing/Failing_Tests_List.md
+Provides a comprehensive list of failing tests, categorized by type and failure reason, and includes priority fix recommendations.
+
+## /Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/docs/testing/TESTS.md
+Provides a comprehensive overview of the implemented tests, categorized by functionality and including details on test architecture and coverage areas.
+
+# Technical Documentation
+
+## /Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/docs/TO_CHECK_LATER/MD_To_Review/Accessibility_Element_Enablement_Fixes.md
+Outlines fixes for accessibility enablement issues, detailing problem areas, implemented solutions, and testing improvements aimed at ensuring compliance.
+
+## /Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/docs/technical/TO_CHECK_LATER_ON/API_DOCUMENTATION.md
+Contains API documentation for the SiriMacApp, detailing architecture, core managers, AI capabilities, UI components, data models, and protocols.
+
+# Miscellaneous
+
+## /Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/docs/README.md
+This file provides an overview of the documentation structure of the AI macOS App project, detailing different categories such as Project Documentation, Development Documentation, Animation System Documentation, and more.
+
+## /Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/docs/MarkdownImportFeature.md
+Details the feature for importing and exporting tasks using markdown files. It covers functionality like file selection, format validation, preview import/export, and provides technical implementation insights.
+
+## /Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/docs/user-guides/AI_macOS_App_User_Guide.md
+A comprehensive user guide for the AI macOS App, including recent updates, installation instructions, task management, AI assistant capabilities, ChatGPT integration, and troubleshooting tips.
+
+## /Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/docs/Future_Developments/development/TaskListSecondColumnFeature.md
+Describes the implementation of an additional column in the task list for showing task metadata such as priority, creation date, and project information. The document includes TDD implementation phases, technical details, user experience improvements, and future enhancements.
+
+## /Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/docs/technical/TDD_CI_Gates.md
+Outlines Continuous Integration (CI) gates and concepts for testing, including test compilation, coverage thresholds, and workflow integration with GitHub Actions.
+
+## /Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/docs/testing/TestReenablePlan.md
+A plan for re-enabling disabled tests in the system, detailing phases, actionable steps, and success metrics aimed at increasing pass rates and code quality.
+
+## /Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/docs/project/MASTER_PROJECT_TASK_LIST.md
+Presents an overview of project tasks organized into categories such as Test Suite Rehabilitation, Code Architecture Refactoring, and Accessibility Enhancement. It includes key objectives, timelines, and priority assessments.
+
+## /Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/docs/project/ACCESSIBILITY_ENHANCEMENT_TASKS.md
+Outlines tasks aimed at improving accessibility, including VoiceOver support, keyboard navigation, and screen reader compatibility.
+
+## /Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/docs/technical/New_Application_Functionalities_To_Implement.md
+Describes planned new features, following TDD principles, covering areas like task management, AI integration, and data visualization.
+
+## /Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/docs/Work_Log_10_July_2025.md
+Contains the work log for July 10, 2025, including task updates, error resolutions, and progress reports on various development issues.
+
+## /Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/docs/project/CODE_ARCHITECTURE_REFACTORING_TASKS.md
+Explains the code architecture refactoring tasks, detailing completed segments such as large file refactoring, Swift concurrency modernization, module separation, interface segregation, and memory management improvements. This document provides summaries, task statuses, architecture design patterns, and integration notes.
+
+## /Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/docs/project/ERROR_HANDLING_AND_QUALITY_TASKS.md
+Details tasks related to error handling standardization, code quality benchmarks, performance analysis, testing, and assurance measures. It includes planned strategies for error documentation, quality gates, privacy compliance, and monitoring frameworks.
+
+# User Guides
+
+## /Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/docs/user-guides/Siri_Commands_Reference.md
+Provides a complete reference of all Siri commands available in the SiriMacApp, allowing control through voice commands for activity management and AI-powered capabilities.
+
+# Project Documentation
+
+## /Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/docs/project/CODE_ARCHITECTURE_REFACTORING_TASKS.md
+Tracks progress on refactoring tasks with details on component extraction, Swift Concurrency updates, dependency management, and module separation.
+
+## /Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/docs/project/CODE_ARCHITECTURE_REFACTORING_PROGRESS.md
+Summarizes the overall progress in the refactoring tasks, highlighting completed components, architectural improvements, and upcoming refactoring efforts.
+
+# Testing
+
+## /Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/docs/testing/TestSuiteOrganizationPlan.md
+Lays out the plan for organizing the test suite, emphasizes reducing build warnings, improving test structure, and enabling test rehabilitation.
+
+## /Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/docs/testing/optimized_test_analysis_methodology.md
+Details an optimized methodology for analyzing and categorizing disabled tests, focusing on time efficiency and decision accuracy improvements.

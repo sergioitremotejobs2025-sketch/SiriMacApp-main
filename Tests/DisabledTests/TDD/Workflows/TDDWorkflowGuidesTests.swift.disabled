@@ -1,0 +1,226 @@
+import XCTest
+@testable import SiriMacApp
+
+@MainActor
+final class TDDWorkflowGuidesTests: XCTestCase {
+    
+    var workflowGuideManager: TDDWorkflowGuideManager!
+    
+    override func setUp() {
+        super.setUp()
+        workflowGuideManager = TDDWorkflowGuideManager()
+    }
+    
+    override func tearDown() {
+        workflowGuideManager = nil
+        super.tearDown()
+    }
+    
+    // MARK: - Workflow Guide Structure Tests
+    
+    func testWorkflowGuideGeneration() throws {
+        // Test basic workflow guide generation
+        let guide = try workflowGuideManager.generateWorkflowGuide(for: .redGreenRefactor)
+        
+        XCTAssertNotNil(guide, "Workflow guide should be generated")
+        XCTAssertFalse(guide.title.isEmpty, "Guide should have a non-empty title")
+        XCTAssertFalse(guide.steps.isEmpty, "Guide should contain workflow steps")
+        XCTAssertGreaterThan(guide.steps.count, 0, "Guide should have at least one step")
+    }
+    
+    func testWorkflowGuideCompleteness() throws {
+        // Test that guides contain all required sections
+        let guide = try workflowGuideManager.generateWorkflowGuide(for: .redGreenRefactor)
+        
+        XCTAssertFalse(guide.overview.isEmpty, "Guide should have an overview section")
+        XCTAssertFalse(guide.prerequisites.isEmpty, "Guide should have prerequisites")
+        XCTAssertNotNil(guide.estimatedDuration, "Guide should have estimated duration")
+        XCTAssertGreaterThan(guide.estimatedDuration, 0, "Duration should be positive")
+    }
+    
+    func testWorkflowStepStructure() throws {
+        // Test individual workflow step structure
+        let guide = try workflowGuideManager.generateWorkflowGuide(for: .redGreenRefactor)
+        let firstStep = try XCTUnwrap(guide.steps.first, "Guide should have at least one step")
+        
+        XCTAssertFalse(firstStep.title.isEmpty, "Step should have a title")
+        XCTAssertFalse(firstStep.description.isEmpty, "Step should have a description")
+        XCTAssertFalse(firstStep.actionItems.isEmpty, "Step should have action items")
+        XCTAssertNotNil(firstStep.estimatedTime, "Step should have estimated time")
+    }
+    
+    // MARK: - Red-Green-Refactor Cycle Documentation Tests
+    
+    func testRedPhaseDocumentation() throws {
+        // Test Red phase documentation completeness
+        let guide = try workflowGuideManager.generateWorkflowGuide(for: .redPhase)
+        
+        XCTAssertTrue(guide.title.contains("Red"), "Red phase guide should mention 'Red' in title")
+        XCTAssertTrue(guide.overview.contains("failing"), "Red phase should mention failing tests")
+        XCTAssertTrue(guide.overview.contains("test"), "Red phase should emphasize testing")
+        
+        // Verify Red phase specific steps
+        let testWritingStep = guide.steps.first { $0.title.contains("Write") || $0.title.contains("Test") }
+        XCTAssertNotNil(testWritingStep, "Red phase should include test writing step")
+    }
+    
+    func testGreenPhaseDocumentation() throws {
+        // Test Green phase documentation completeness  
+        let guide = try workflowGuideManager.generateWorkflowGuide(for: .greenPhase)
+        
+        XCTAssertTrue(guide.title.contains("Green"), "Green phase guide should mention 'Green' in title")
+        XCTAssertTrue(guide.overview.contains("minimal"), "Green phase should mention minimal implementation")
+        XCTAssertTrue(guide.overview.contains("pass"), "Green phase should mention passing tests")
+        
+        // Verify Green phase specific steps
+        let implementationStep = guide.steps.first { $0.title.contains("Implement") || $0.title.contains("Code") }
+        XCTAssertNotNil(implementationStep, "Green phase should include implementation step")
+    }
+    
+    func testRefactorPhaseDocumentation() throws {
+        // Test Refactor phase documentation completeness
+        let guide = try workflowGuideManager.generateWorkflowGuide(for: .refactorPhase)
+        
+        XCTAssertTrue(guide.title.contains("Refactor"), "Refactor phase guide should mention 'Refactor' in title")
+        XCTAssertTrue(guide.overview.contains("optimize"), "Refactor phase should mention optimization")
+        XCTAssertTrue(guide.overview.contains("clean"), "Refactor phase should mention clean code")
+        
+        // Verify Refactor phase specific steps
+        let optimizationStep = guide.steps.first { $0.title.contains("Optimize") || $0.title.contains("Refactor") }
+        XCTAssertNotNil(optimizationStep, "Refactor phase should include optimization step")
+    }
+    
+    // MARK: - Integration with TDD Best Practices Tests
+    
+    func testBestPracticesIntegration() throws {
+        // Test integration with TDD best practices
+        let guide = try workflowGuideManager.generateWorkflowGuide(for: .redGreenRefactor)
+        
+        XCTAssertTrue(workflowGuideManager.validateBestPracticesIntegration(guide), 
+                      "Guide should integrate with TDD best practices")
+        
+        let bestPracticesReferences = workflowGuideManager.getBestPracticesReferences(for: guide)
+        XCTAssertFalse(bestPracticesReferences.isEmpty, "Guide should reference best practices")
+    }
+    
+    func testTrainingMaterialsIntegration() throws {
+        // Test integration with existing training materials
+        let guide = try workflowGuideManager.generateWorkflowGuide(for: .redGreenRefactor)
+        
+        let trainingReferences = workflowGuideManager.getTrainingMaterialReferences(for: guide)
+        XCTAssertFalse(trainingReferences.isEmpty, "Guide should reference training materials")
+        
+        // Verify cross-references are valid
+        for reference in trainingReferences {
+            XCTAssertFalse(reference.title.isEmpty, "Training reference should have title")
+            XCTAssertFalse(reference.section.isEmpty, "Training reference should specify section")
+        }
+    }
+    
+    // MARK: - Accessibility and Usability Tests
+    
+    func testAccessibilityCompliance() throws {
+        // Test accessibility features
+        let guide = try workflowGuideManager.generateWorkflowGuide(for: .redGreenRefactor)
+        
+        let accessibilityFeatures = workflowGuideManager.getAccessibilityFeatures(for: guide)
+        XCTAssertTrue(accessibilityFeatures.supportsVoiceOver, "Guide should support VoiceOver")
+        XCTAssertTrue(accessibilityFeatures.supportsKeyboardNavigation, "Guide should support keyboard navigation")
+        XCTAssertTrue(accessibilityFeatures.supportsHighContrast, "Guide should support high contrast")
+    }
+    
+    func testUsabilityFeatures() throws {
+        // Test usability and navigation features
+        let guide = try workflowGuideManager.generateWorkflowGuide(for: .redGreenRefactor)
+        
+        XCTAssertNotNil(guide.tableOfContents, "Guide should have table of contents")
+        XCTAssertFalse(guide.tableOfContents.isEmpty, "Table of contents should not be empty")
+        
+        let searchableContent = workflowGuideManager.getSearchableContent(for: guide)
+        XCTAssertFalse(searchableContent.isEmpty, "Guide should have searchable content")
+    }
+    
+    // MARK: - Versioning and Maintenance Tests
+    
+    func testVersioningSupport() throws {
+        // Test guide versioning capabilities
+        let guide = try workflowGuideManager.generateWorkflowGuide(for: .redGreenRefactor)
+        
+        XCTAssertNotNil(guide.version, "Guide should have version information")
+        XCTAssertFalse(guide.version.isEmpty, "Version should not be empty")
+        XCTAssertNotNil(guide.lastUpdated, "Guide should have last updated date")
+    }
+    
+    func testGuideValidation() throws {
+        // Test guide content validation
+        let guide = try workflowGuideManager.generateWorkflowGuide(for: .redGreenRefactor)
+        
+        let validationResult = workflowGuideManager.validateGuideContent(guide)
+        XCTAssertTrue(validationResult.isValid, "Guide content should be valid")
+        XCTAssertTrue(validationResult.errors.isEmpty, "Guide should have no validation errors")
+        
+        if !validationResult.warnings.isEmpty {
+            print("Validation warnings: \(validationResult.warnings)")
+        }
+    }
+    
+    // MARK: - Performance Tests
+    
+    func testGuideGenerationPerformance() throws {
+        // Test guide generation performance
+        measure {
+            do {
+                let _ = try workflowGuideManager.generateWorkflowGuide(for: .redGreenRefactor)
+            } catch {
+                XCTFail("Guide generation should not throw: \(error)")
+            }
+        }
+    }
+    
+    func testCachingPerformance() throws {
+        // Test caching for improved performance
+        let workflowType: TDDWorkflowType = .redGreenRefactor
+        
+        // First generation (should cache)
+        let startTime1 = Date()
+        let _ = try workflowGuideManager.generateWorkflowGuide(for: workflowType)
+        let firstGenerationTime = Date().timeIntervalSince(startTime1)
+        
+        // Second generation (should use cache)
+        let startTime2 = Date()
+        let _ = try workflowGuideManager.generateWorkflowGuide(for: workflowType)
+        let secondGenerationTime = Date().timeIntervalSince(startTime2)
+        
+        XCTAssertLessThan(secondGenerationTime, firstGenerationTime, "Cached generation should be faster")
+        XCTAssertLessThan(secondGenerationTime, 0.1, "Cached generation should be under 100ms")
+    }
+    
+    // MARK: - Error Handling Tests
+    
+    func testInvalidWorkflowType() throws {
+        // Test handling of invalid workflow types
+        XCTAssertThrowsError(try workflowGuideManager.generateWorkflowGuide(for: .invalid)) { error in
+            XCTAssertTrue(error is TDDWorkflowGuideError, "Should throw TDDWorkflowGuideError")
+            XCTAssertEqual(error as? TDDWorkflowGuideError, .invalidWorkflowType, "Should be invalid workflow type error")
+        }
+    }
+    
+    func testCorruptedGuideHandling() throws {
+        // Test handling of corrupted guide data
+        let corruptedGuide = TDDWorkflowGuide(
+            id: "corrupted",
+            title: "",  // Invalid empty title
+            overview: "",  // Invalid empty overview
+            steps: [],  // Invalid empty steps
+            prerequisites: [],
+            estimatedDuration: -1,  // Invalid negative duration
+            version: "",
+            lastUpdated: Date(),
+            tableOfContents: []
+        )
+        
+        let validationResult = workflowGuideManager.validateGuideContent(corruptedGuide)
+        XCTAssertFalse(validationResult.isValid, "Corrupted guide should not be valid")
+        XCTAssertFalse(validationResult.errors.isEmpty, "Should have validation errors")
+    }
+}

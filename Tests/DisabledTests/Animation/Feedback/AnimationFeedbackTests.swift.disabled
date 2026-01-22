@@ -1,0 +1,389 @@
+// Subtask 3.7: Animation Feedback System Tests
+import XCTest
+import SwiftUI
+@testable import SiriMacApp
+
+@MainActor
+final class AnimationFeedbackTests: XCTestCase {
+    
+    // MARK: - Test Properties
+    private var feedbackCollector: AnimationFeedbackCollector!
+    private var performanceMonitor: AnimationPerformanceMonitor!
+    private var mockVoiceOverManager: MockVoiceOverManager!
+    
+    // MARK: - Setup and Teardown
+    override func setUp() async throws {
+        mockVoiceOverManager = MockVoiceOverManager()
+        performanceMonitor = AnimationPerformanceMonitor(voiceOverManager: mockVoiceOverManager)
+        feedbackCollector = AnimationFeedbackCollector(
+            voiceOverManager: mockVoiceOverManager,
+            performanceMonitor: performanceMonitor
+        )
+    }
+    
+    override func tearDown() async throws {
+        feedbackCollector = nil
+        performanceMonitor = nil
+        mockVoiceOverManager = nil
+    }
+    
+    // MARK: - Feedback Submission Tests
+    
+    func testFeedbackSubmission() async throws {
+        // Given
+        let type: FeedbackType = .performanceIssue
+        let severity: FeedbackSeverity = .medium
+        let title = "Slow animation"
+        let description = "Menu animation is too slow"
+        
+        // When
+        let success = await feedbackCollector.submitFeedback(
+            type: type,
+            severity: severity,
+            title: title,
+            description: description
+        )
+        
+        // Then
+        XCTAssertTrue(success)
+        let feedbackCount = await feedbackCollector.getFeedbackCount()
+        XCTAssertEqual(feedbackCount, 1)
+        let lastFeedback = await feedbackCollector.lastFeedbackSubmitted
+        XCTAssertNotNil(lastFeedback)
+        
+        let feedback = lastFeedback!
+        XCTAssertEqual(feedback.type, type)
+        XCTAssertEqual(feedback.severity, severity)
+        XCTAssertEqual(feedback.title, title)
+        XCTAssertEqual(feedback.description, description)
+        XCTAssertTrue(feedback.isAnonymous)
+    }
+    
+    func testFeedbackSubmissionWithNonAnonymousData() async throws {
+        // Given
+        await feedbackCollector.setUserConsent(true)
+        
+        // When
+        let success = await feedbackCollector.submitFeedback(
+            type: .accessibilityProblem,
+            severity: .critical,
+            title: "VoiceOver interference",
+            description: "Animation blocks VoiceOver announcements",
+            isAnonymous: false
+        )
+        
+        // Then
+        XCTAssertTrue(success)
+        let feedback = await feedbackCollector.lastFeedbackSubmitted!
+        XCTAssertFalse(feedback.isAnonymous)
+        XCTAssertTrue(feedback.consentGiven)
+        XCTAssertNotNil(feedback.systemInfo)
+        XCTAssertNotNil(feedback.performanceMetrics)
+    }
+    
+    func testMultipleFeedbackSubmissions() async throws {
+        // Given
+        let feedbacks = [
+            (FeedbackType.performanceIssue, FeedbackSeverity.medium, "Slow animation", "Menu is slow"),
+            (FeedbackType.accessibilityProblem, FeedbackSeverity.high, "Accessibility issue", "Blocks VoiceOver"),
+            (FeedbackType.suggestion, FeedbackSeverity.low, "Improvement idea", "Add more animation options")
+        ]
+        
+        // When
+        for (type, severity, title, description) in feedbacks {
+            let success = await feedbackCollector.submitFeedback(
+                type: type,
+                severity: severity,
+                title: title,
+                description: description
+            )
+            XCTAssertTrue(success)
+        }
+        
+        // Then
+        let feedbackCount = await feedbackCollector.getFeedbackCount()
+        XCTAssertEqual(feedbackCount, 3)
+    }
+    
+    // MARK: - Feedback Filtering Tests
+    
+    func testGetFeedbackByType() async throws {
+        // Given
+        let _ = await feedbackCollector.submitFeedback(type: .performanceIssue, severity: .medium, title: "Slow", description: "Too slow")
+        let _ = await feedbackCollector.submitFeedback(type: .accessibilityProblem, severity: .high, title: "Accessibility", description: "Blocks VoiceOver")
+        let _ = await feedbackCollector.submitFeedback(type: .performanceIssue, severity: .low, title: "Very slow", description: "Extremely slow")
+        
+        // When
+        let performanceFeedback = await feedbackCollector.getFeedbackByType(.performanceIssue)
+        let accessibilityFeedback = await feedbackCollector.getFeedbackByType(.accessibilityProblem)
+        
+        // Then
+        XCTAssertEqual(performanceFeedback.count, 2)
+        XCTAssertEqual(accessibilityFeedback.count, 1)
+        
+        for feedback in performanceFeedback {
+            XCTAssertEqual(feedback.type, .performanceIssue)
+        }
+        
+        for feedback in accessibilityFeedback {
+            XCTAssertEqual(feedback.type, .accessibilityProblem)
+        }
+    }
+    
+    func testGetFeedbackBySeverity() async throws {
+        // Given
+        let _ = await feedbackCollector.submitFeedback(type: .general, severity: .low, title: "Minor", description: "Minor issue")
+        let _ = await feedbackCollector.submitFeedback(type: .general, severity: .high, title: "Major", description: "Major issue")
+        let _ = await feedbackCollector.submitFeedback(type: .general, severity: .low, title: "Another minor", description: "Another minor issue")
+        
+        // When
+        let lowSeverityFeedback = await feedbackCollector.getFeedbackBySeverity(.low)
+        let highSeverityFeedback = await feedbackCollector.getFeedbackBySeverity(.high)
+        
+        // Then
+        XCTAssertEqual(lowSeverityFeedback.count, 2)
+        XCTAssertEqual(highSeverityFeedback.count, 1)
+        
+        for feedback in lowSeverityFeedback {
+            XCTAssertEqual(feedback.severity, .low)
+        }
+        
+        for feedback in highSeverityFeedback {
+            XCTAssertEqual(feedback.severity, .high)
+        }
+    }
+    
+    // MARK: - Analytics Tests
+    
+    func testAnalyticsReportGeneration() async throws {
+        // Given
+        await feedbackCollector.setUserConsent(true)
+        await feedbackCollector.setAnalyticsEnabled(true)
+        
+        let _ = await feedbackCollector.submitFeedback(type: .performanceIssue, severity: .high, title: "Slow", description: "Too slow")
+        let _ = await feedbackCollector.submitFeedback(type: .accessibilityProblem, severity: .medium, title: "Accessibility", description: "Blocks VoiceOver")
+        let _ = await feedbackCollector.submitFeedback(type: .performanceIssue, severity: .low, title: "Very slow", description: "Extremely slow")
+        
+        // When
+        let analytics = await feedbackCollector.generateAnalyticsReport()
+        
+        // Then
+        XCTAssertEqual(analytics.totalSubmissions, 3)
+        XCTAssertEqual(analytics.submissionsByType[.performanceIssue], 2)
+        XCTAssertEqual(analytics.submissionsByType[.accessibilityProblem], 1)
+        XCTAssertEqual(analytics.submissionsBySeverity[.high], 1)
+        XCTAssertEqual(analytics.submissionsBySeverity[.medium], 1)
+        XCTAssertEqual(analytics.submissionsBySeverity[.low], 1)
+        XCTAssertGreaterThan(analytics.averagePerformanceScore, 0)
+    }
+    
+    func testAnalyticsWithNoData() async throws {
+        // Given
+        await feedbackCollector.setUserConsent(true)
+        await feedbackCollector.setAnalyticsEnabled(true)
+        
+        // When
+        let analytics = await feedbackCollector.generateAnalyticsReport()
+        
+        // Then
+        XCTAssertEqual(analytics.totalSubmissions, 0)
+        XCTAssertEqual(analytics.submissionsByType.count, 0)
+        XCTAssertEqual(analytics.submissionsBySeverity.count, 0)
+        XCTAssertEqual(analytics.averagePerformanceScore, 0)
+        XCTAssertEqual(analytics.commonIssues.count, 0)
+    }
+    
+    func testAnalyticsWithTimeRange() async throws {
+        // Given
+        await feedbackCollector.setUserConsent(true)
+        await feedbackCollector.setAnalyticsEnabled(true)
+        
+        let _ = await feedbackCollector.submitFeedback(type: .general, severity: .medium, title: "Recent", description: "Recent feedback")
+        
+        // When
+        let pastTimeRange = Date().addingTimeInterval(-7200)...Date().addingTimeInterval(-3600) // 1-2 hours ago
+        let analytics = await feedbackCollector.generateAnalyticsReport(for: pastTimeRange)
+        
+        // Then
+        XCTAssertEqual(analytics.totalSubmissions, 0) // No feedback in the past time range
+    }
+    
+    // MARK: - Privacy and Consent Tests
+    
+    func testUserConsentManagement() async throws {
+        // Given
+        let initialConsent = await feedbackCollector.userConsentGiven
+        XCTAssertFalse(initialConsent)
+        
+        // When
+        await feedbackCollector.setUserConsent(true)
+        
+        // Then
+        let consentAfterSet = await feedbackCollector.userConsentGiven
+        XCTAssertTrue(consentAfterSet)
+        
+        // When
+        await feedbackCollector.setUserConsent(false)
+        
+        // Then
+        let consentAfterUnset = await feedbackCollector.userConsentGiven
+        XCTAssertFalse(consentAfterUnset)
+        let analyticsCount = await feedbackCollector.getAnalyticsCount()
+        XCTAssertEqual(analyticsCount, 0) // Analytics data should be cleared
+    }
+    
+    func testAnalyticsEnabledManagement() async throws {
+        // Given
+        let initialAnalytics = await feedbackCollector.analyticsEnabled
+        XCTAssertFalse(initialAnalytics)
+        
+        // When
+        await feedbackCollector.setAnalyticsEnabled(true)
+        
+        // Then
+        let analyticsAfterEnable = await feedbackCollector.analyticsEnabled
+        XCTAssertTrue(analyticsAfterEnable)
+        
+        // When
+        await feedbackCollector.setAnalyticsEnabled(false)
+        
+        // Then
+        let analyticsAfterDisable = await feedbackCollector.analyticsEnabled
+        XCTAssertFalse(analyticsAfterDisable)
+    }
+    
+    // MARK: - Data Management Tests
+    
+    func testDataClearing() async throws {
+        // Given
+        let _ = await feedbackCollector.submitFeedback(type: .general, severity: .medium, title: "Test", description: "Test feedback")
+        let initialCount = await feedbackCollector.getFeedbackCount()
+        XCTAssertEqual(initialCount, 1)
+        
+        // When
+        await feedbackCollector.clearAllData()
+        
+        // Then
+        let finalCount = await feedbackCollector.getFeedbackCount()
+        XCTAssertEqual(finalCount, 0)
+        let analyticsCount = await feedbackCollector.getAnalyticsCount()
+        XCTAssertEqual(analyticsCount, 0)
+    }
+    
+    func testFeedbackDataExport() async throws {
+        // Given
+        let _ = await feedbackCollector.submitFeedback(type: .performanceIssue, severity: .high, title: "Export test", description: "Testing export")
+        
+        // When
+        let exportData = await feedbackCollector.exportFeedbackData()
+        
+        // Then
+        XCTAssertNotNil(exportData)
+        XCTAssertFalse(exportData.isEmpty)
+        XCTAssertTrue(exportData.contains("Export test"))
+        XCTAssertTrue(exportData.contains("Testing export"))
+    }
+    
+    func testEmptyDataExport() async throws {
+        // Given
+        let initialCount = await feedbackCollector.getFeedbackCount()
+        XCTAssertEqual(initialCount, 0)
+        
+        // When
+        let exportData = await feedbackCollector.exportFeedbackData()
+        
+        // Then
+        XCTAssertNotNil(exportData)
+        XCTAssertTrue(exportData.isEmpty || exportData.contains("No feedback data"))
+    }
+    
+    // MARK: - Feedback Management Tests
+    
+    func testGetRecentFeedback() async throws {
+        // Given
+        for i in 1...15 {
+            let _ = await feedbackCollector.submitFeedback(
+                type: .general,
+                severity: .medium,
+                title: "Feedback \(i)",
+                description: "Description \(i)"
+            )
+        }
+        
+        // When
+        let recentFeedback = await feedbackCollector.getRecentFeedback(limit: 10)
+        
+        // Then
+        XCTAssertEqual(recentFeedback.count, 10)
+        XCTAssertEqual(recentFeedback.first?.title, "Feedback 15") // Most recent first
+        XCTAssertEqual(recentFeedback.last?.title, "Feedback 6")
+    }
+    
+    func testHasUnreadFeedback() async throws {
+        // Given
+        let initialUnread = await feedbackCollector.hasUnreadFeedback()
+        XCTAssertFalse(initialUnread)
+        
+        // When
+        let _ = await feedbackCollector.submitFeedback(type: .general, severity: .medium, title: "Test", description: "Test")
+        
+        // Then
+        let hasUnread = await feedbackCollector.hasUnreadFeedback()
+        XCTAssertTrue(hasUnread)
+    }
+    
+    func testFeedbackCount() async throws {
+        // Given
+        let initialCount = await feedbackCollector.getFeedbackCount()
+        XCTAssertEqual(initialCount, 0)
+        
+        // When
+        let _ = await feedbackCollector.submitFeedback(type: .general, severity: .medium, title: "Test", description: "Test")
+        
+        // Then
+        let finalCount = await feedbackCollector.getFeedbackCount()
+        XCTAssertEqual(finalCount, 1)
+    }
+    
+    // MARK: - System Integration Tests
+    
+    func testSystemInfoInFeedback() async throws {
+        // Given
+        await feedbackCollector.setUserConsent(true)
+        
+        // When
+        let _ = await feedbackCollector.submitFeedback(
+            type: .general,
+            severity: .medium,
+            title: "System test",
+            description: "Testing system info"
+        )
+        
+        // Then
+        let feedback = await feedbackCollector.lastFeedbackSubmitted!
+        XCTAssertNotNil(feedback.systemInfo)
+        XCTAssertFalse(feedback.systemInfo.osVersion.isEmpty)
+        XCTAssertFalse(feedback.systemInfo.appVersion.isEmpty)
+        XCTAssertNotNil(feedback.systemInfo.deviceModel)
+    }
+    
+    func testPerformanceMetricsInFeedback() async throws {
+        // Given
+        await feedbackCollector.setUserConsent(true)
+        
+        // When
+        let _ = await feedbackCollector.submitFeedback(
+            type: .performanceIssue,
+            severity: .high,
+            title: "Performance test",
+            description: "Testing performance metrics"
+        )
+        
+        // Then
+        let feedback = await feedbackCollector.lastFeedbackSubmitted!
+        XCTAssertNotNil(feedback.performanceMetrics)
+        XCTAssertGreaterThan(feedback.performanceMetrics!.frameRate, 0)
+        XCTAssertGreaterThan(feedback.performanceMetrics!.cpuUsage, 0)
+        XCTAssertGreaterThan(feedback.performanceMetrics!.memoryUsage, 0)
+    }
+} 

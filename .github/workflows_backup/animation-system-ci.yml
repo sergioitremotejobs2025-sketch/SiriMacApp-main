@@ -1,0 +1,407 @@
+# Project 3 Task 3.0.8: Animation System Continuous Integration and Deployment
+# GitHub Actions CI/CD workflow for the Animation System
+
+name: Animation System CI/CD
+
+on:
+  push:
+    branches: [ main, develop ]
+    paths:
+      - 'Sources/SiriMacApp/Animation*.swift'
+      - 'Tests/SiriMacAppTests/Animation*.swift'
+      - 'Sources/SiriMacApp/Animation*.swift'
+      - '.github/workflows/animation-system-ci.yml'
+  pull_request:
+    branches: [ main, develop ]
+    paths:
+      - 'Sources/SiriMacApp/Animation*.swift'
+      - 'Tests/SiriMacAppTests/Animation*.swift'
+      - 'Sources/SiriMacApp/Animation*.swift'
+  release:
+    types: [ published ]
+
+env:
+  XCODE_VERSION: '15.0'
+  MACOS_VERSION: '14.0'
+  SWIFT_VERSION: '5.9'
+
+jobs:
+  # Build and Test Job
+  build-and-test:
+    name: Build and Test Animation System
+    runs-on: macos-latest
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+        
+    - name: Setup Xcode
+      uses: maxim-lobanov/setup-xcode@v1
+      with:
+        xcode-version: ${{ env.XCODE_VERSION }}
+        
+    - name: Setup Swift
+      uses: swift-actions/setup-swift@v1
+      with:
+        swift-version: ${{ env.SWIFT_VERSION }}
+        
+    - name: Cache Swift packages
+      uses: actions/cache@v3
+      with:
+        path: |
+          ~/.build
+          .build
+          Package.resolved
+        key: ${{ runner.os }}-swift-${{ hashFiles('Package.resolved') }}
+        restore-keys: |
+          ${{ runner.os }}-swift-
+          
+    - name: Build project
+      run: |
+        xcodebuild -scheme SiriMacApp -configuration Debug build
+        xcodebuild -scheme SiriMacApp -configuration Release build
+        
+    - name: Run unit tests
+      run: |
+        xcodebuild test -scheme SiriMacApp -configuration Debug -destination 'platform=macOS'
+        
+    - name: Run integration tests
+      run: |
+        xcodebuild test -scheme SiriMacApp -configuration Debug -destination 'platform=macOS' -only-testing:SiriMacAppTests/AnimationSystemIntegrationTests
+        xcodebuild test -scheme SiriMacApp -configuration Debug -destination 'platform=macOS' -only-testing:SiriMacAppTests/AnimationPerformanceBenchmarkTests
+        xcodebuild test -scheme SiriMacApp -configuration Debug -destination 'platform=macOS' -only-testing:SiriMacAppTests/AnimationAccessibilityComplianceTests
+        xcodebuild test -scheme SiriMacApp -configuration Debug -destination 'platform=macOS' -only-testing:SiriMacAppTests/AnimationEndToEndTests
+        
+    - name: Run quality gates
+      run: |
+        xcodebuild test -scheme SiriMacApp -configuration Debug -destination 'platform=macOS' -only-testing:SiriMacAppTests/AnimationQualityTests
+        
+    - name: Upload test results
+      uses: actions/upload-artifact@v3
+      if: always()
+      with:
+        name: test-results
+        path: |
+          ~/Library/Developer/Xcode/DerivedData/**/Logs/Test/*.xcresult
+          
+  # Performance Benchmarking Job
+  performance-benchmarks:
+    name: Performance Benchmarks
+    runs-on: macos-latest
+    needs: build-and-test
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+      
+    - name: Setup Xcode
+      uses: maxim-lobanov/setup-xcode@v1
+      with:
+        xcode-version: ${{ env.XCODE_VERSION }}
+        
+    - name: Run performance benchmarks
+      run: |
+        xcodebuild test -scheme SiriMacApp -configuration Release -destination 'platform=macOS' -only-testing:SiriMacAppTests/AnimationPerformanceBenchmarkTests
+        
+    - name: Generate performance report
+      run: |
+        # Generate performance report from benchmark results
+        echo "Performance benchmarks completed"
+        
+    - name: Upload performance results
+      uses: actions/upload-artifact@v3
+      with:
+        name: performance-results
+        path: performance-report.json
+        
+  # Quality Assurance Job
+  quality-assurance:
+    name: Quality Assurance
+    runs-on: macos-latest
+    needs: build-and-test
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+      
+    - name: Setup Xcode
+      uses: maxim-lobanov/setup-xcode@v1
+      with:
+        xcode-version: ${{ env.XCODE_VERSION }}
+        
+    - name: Run quality gates
+      run: |
+        xcodebuild test -scheme SiriMacApp -configuration Debug -destination 'platform=macOS' -only-testing:SiriMacAppTests/AnimationQualityTests
+        
+    - name: Generate quality report
+      run: |
+        # Generate quality report
+        echo "Quality gates completed"
+        
+    - name: Upload quality results
+      uses: actions/upload-artifact@v3
+      with:
+        name: quality-results
+        path: quality-report.json
+        
+  # Accessibility Testing Job
+  accessibility-testing:
+    name: Accessibility Testing
+    runs-on: macos-latest
+    needs: build-and-test
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+      
+    - name: Setup Xcode
+      uses: maxim-lobanov/setup-xcode@v1
+      with:
+        xcode-version: ${{ env.XCODE_VERSION }}
+        
+    - name: Run accessibility tests
+      run: |
+        xcodebuild test -scheme SiriMacApp -configuration Debug -destination 'platform=macOS' -only-testing:SiriMacAppTests/AnimationAccessibilityComplianceTests
+        
+    - name: Generate accessibility report
+      run: |
+        # Generate accessibility compliance report
+        echo "Accessibility testing completed"
+        
+    - name: Upload accessibility results
+      uses: actions/upload-artifact@v3
+      with:
+        name: accessibility-results
+        path: accessibility-report.json
+        
+  # Code Quality Job
+  code-quality:
+    name: Code Quality
+    runs-on: macos-latest
+    needs: build-and-test
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+      
+    - name: Setup SwiftLint
+      run: |
+        brew install swiftlint
+        
+    - name: Run SwiftLint
+      run: |
+        swiftlint lint --reporter github-actions-logging
+        
+    - name: Check code coverage
+      run: |
+        xcodebuild test -scheme SiriMacApp -configuration Debug -destination 'platform=macOS' -enableCodeCoverage YES
+        xcrun xccov view --report --files-for-target SiriMacApp
+        
+    - name: Upload coverage report
+      uses: actions/upload-artifact@v3
+      with:
+        name: coverage-report
+        path: coverage.json
+        
+  # Documentation Generation Job
+  documentation-generation:
+    name: Generate Documentation
+    runs-on: macos-latest
+    needs: build-and-test
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+      
+    - name: Setup Xcode
+      uses: maxim-lobanov/setup-xcode@v1
+      with:
+        xcode-version: ${{ env.XCODE_VERSION }}
+        
+    - name: Generate documentation
+      run: |
+        # Generate API documentation
+        xcodebuild docbuild -scheme SiriMacApp -configuration Debug
+        
+    - name: Upload documentation
+      uses: actions/upload-artifact@v3
+      with:
+        name: documentation
+        path: |
+          Documentation/
+          *.md
+          
+  # Staging Deployment Job
+  staging-deployment:
+    name: Deploy to Staging
+    runs-on: macos-latest
+    needs: [build-and-test, performance-benchmarks, quality-assurance, accessibility-testing]
+    if: github.ref == 'refs/heads/develop'
+    environment: staging
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+      
+    - name: Setup Xcode
+      uses: maxim-lobanov/setup-xcode@v1
+      with:
+        xcode-version: ${{ env.XCODE_VERSION }}
+        
+    - name: Build for staging
+      run: |
+        xcodebuild -scheme SiriMacApp -configuration Release -destination 'platform=macOS' archive -archivePath SiriMacApp.xcarchive
+        
+    - name: Create staging app
+      run: |
+        xcodebuild -exportArchive -archivePath SiriMacApp.xcarchive -exportPath ./staging -exportOptionsPlist exportOptions.plist
+        
+    - name: Upload staging artifact
+      uses: actions/upload-artifact@v3
+      with:
+        name: staging-app
+        path: ./staging/
+        
+    - name: Deploy to staging environment
+      run: |
+        echo "Deploying to staging environment"
+        # Add staging deployment logic here
+        
+  # Production Deployment Job
+  production-deployment:
+    name: Deploy to Production
+    runs-on: macos-latest
+    needs: [build-and-test, performance-benchmarks, quality-assurance, accessibility-testing]
+    if: github.event_name == 'release' && github.event.action == 'published'
+    environment: production
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+      
+    - name: Setup Xcode
+      uses: maxim-lobanov/setup-xcode@v1
+      with:
+        xcode-version: ${{ env.XCODE_VERSION }}
+        
+    - name: Build for production
+      run: |
+        xcodebuild -scheme SiriMacApp -configuration Release -destination 'platform=macOS' archive -archivePath SiriMacApp.xcarchive
+        
+    - name: Create production app
+      run: |
+        xcodebuild -exportArchive -archivePath SiriMacApp.xcarchive -exportPath ./production -exportOptionsPlist exportOptions.plist
+        
+    - name: Sign production app
+      run: |
+        # Add code signing logic here
+        echo "Signing production app"
+        
+    - name: Upload production artifact
+      uses: actions/upload-artifact@v3
+      with:
+        name: production-app
+        path: ./production/
+        
+    - name: Deploy to production environment
+      run: |
+        echo "Deploying to production environment"
+        # Add production deployment logic here
+        
+    - name: Create release notes
+      run: |
+        # Generate release notes
+        echo "## Animation System Release ${{ github.event.release.tag_name }}" > release-notes.md
+        echo "" >> release-notes.md
+        echo "### Changes" >> release-notes.md
+        echo "- Performance improvements" >> release-notes.md
+        echo "- Accessibility enhancements" >> release-notes.md
+        echo "- Bug fixes" >> release-notes.md
+        
+    - name: Update release
+      uses: actions/github-script@v6
+      with:
+        script: |
+          const fs = require('fs');
+          const releaseNotes = fs.readFileSync('release-notes.md', 'utf8');
+          
+          await github.rest.repos.updateRelease({
+            owner: context.repo.owner,
+            repo: context.repo.repo,
+            release_id: ${{ github.event.release.id }},
+            body: releaseNotes
+          });
+          
+  # Monitoring and Alerting Job
+  monitoring-setup:
+    name: Setup Monitoring
+    runs-on: macos-latest
+    needs: [staging-deployment, production-deployment]
+    if: always()
+    
+    steps:
+    - name: Setup monitoring
+      run: |
+        echo "Setting up monitoring and alerting"
+        # Add monitoring setup logic here
+        
+    - name: Configure alerts
+      run: |
+        echo "Configuring performance and error alerts"
+        # Add alert configuration logic here
+        
+    - name: Test monitoring
+      run: |
+        echo "Testing monitoring and alerting systems"
+        # Add monitoring test logic here
+        
+  # Summary and Reporting Job
+  summary:
+    name: Generate Summary Report
+    runs-on: macos-latest
+    needs: [build-and-test, performance-benchmarks, quality-assurance, accessibility-testing, code-quality, documentation-generation]
+    if: always()
+    
+    steps:
+    - name: Download all artifacts
+      uses: actions/download-artifact@v3
+      
+    - name: Generate summary report
+      run: |
+        echo "# Animation System CI/CD Summary Report" > summary-report.md
+        echo "" >> summary-report.md
+        echo "## Build Status" >> summary-report.md
+        echo "- Build: ${{ needs.build-and-test.result }}" >> summary-report.md
+        echo "- Performance: ${{ needs.performance-benchmarks.result }}" >> summary-report.md
+        echo "- Quality: ${{ needs.quality-assurance.result }}" >> summary-report.md
+        echo "- Accessibility: ${{ needs.accessibility-testing.result }}" >> summary-report.md
+        echo "- Code Quality: ${{ needs.code-quality.result }}" >> summary-report.md
+        echo "- Documentation: ${{ needs.documentation-generation.result }}" >> summary-report.md
+        echo "" >> summary-report.md
+        echo "## Next Steps" >> summary-report.md
+        echo "- Review any failed tests" >> summary-report.md
+        echo "- Address performance issues" >> summary-report.md
+        echo "- Fix quality gate failures" >> summary-report.md
+        
+    - name: Upload summary report
+      uses: actions/upload-artifact@v3
+      with:
+        name: summary-report
+        path: summary-report.md
+        
+    - name: Comment on PR
+      uses: actions/github-script@v6
+      if: github.event_name == 'pull_request'
+      with:
+        script: |
+          const fs = require('fs');
+          const summary = fs.readFileSync('summary-report.md', 'utf8');
+          
+          await github.rest.issues.createComment({
+            issue_number: context.issue.number,
+            owner: context.repo.owner,
+            repo: context.repo.repo,
+            body: summary
+          }); 

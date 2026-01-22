@@ -1,0 +1,14 @@
+.DS_Store
+/.build
+/Packages
+xcuserdata/
+DerivedData/
+.swiftpm/configuration/registries.json
+.swiftpm/xcode/package.xcworkspace/contents.xcworkspacedata
+.netrc
+# Local build logs and reports
+build_warnings_*.md
+build_errors_*.md
+.build_output_*.txt
+build_warnings_*.txt
+build_warnings_raw.txt

@@ -1,0 +1,197 @@
+// Project 3 Task 3.0.5: Animation System User Analytics and Personalization
+// TDD tests for analytics collection, dashboard, and adaptive logic
+
+import XCTest
+@testable import SiriMacApp
+
+@MainActor
+final class AnimationAnalyticsTests: XCTestCase {
+    var analyticsManager: AnimationAnalyticsManager!
+    var themeManager: AnimationThemeManager!
+    var personalizationEngine: AnimationPersonalizationEngine!
+    
+    override func setUp() async throws {
+        try await super.setUp()
+        analyticsManager = AnimationAnalyticsManager()
+        themeManager = AnimationThemeManager()
+        personalizationEngine = AnimationPersonalizationEngine(analyticsManager: analyticsManager, themeManager: themeManager)
+    }
+    
+    override func tearDown() async throws {
+        analyticsManager = nil
+        themeManager = nil
+        personalizationEngine = nil
+        try await super.tearDown()
+    }
+    
+    // MARK: - Analytics Recording Tests
+    
+    func testAnalyticsRecording() async {
+        let analytics = AnimationAnalytics(
+            sessionId: "test-session",
+            timestamp: Date(),
+            themeId: "gentle",
+            animationType: "fade",
+            duration: 0.5,
+            performanceMetrics: AnimationAnalytics.PerformanceMetrics(
+                frameRate: 60.0,
+                cpuUsage: 5.0,
+                memoryUsage: 100.0
+            ),
+            accessibilitySettings: AnimationAnalytics.AccessibilitySettings(
+                reducedMotion: false,
+                highContrast: false,
+                voiceOverEnabled: false
+            ),
+            userActions: [
+                AnimationAnalytics.UserAction(
+                    action: "button_tap",
+                    timestamp: Date(),
+                    context: "main_menu"
+                )
+            ]
+        )
+        
+        analyticsManager.recordAnalytics(analytics)
+        XCTAssertEqual(analyticsManager.analyticsData.count, 1)
+        XCTAssertEqual(analyticsManager.analyticsData.first?.sessionId, "test-session")
+    }
+    
+    func testPrivacySettingsRespect() async {
+        analyticsManager.updatePrivacySettings(AnalyticsPrivacySettings(isAnalyticsEnabled: false))
+        
+        let analytics = AnimationAnalytics(
+            sessionId: "test-session",
+            timestamp: Date(),
+            themeId: "gentle",
+            animationType: "fade",
+            duration: 0.5,
+            performanceMetrics: AnimationAnalytics.PerformanceMetrics(
+                frameRate: 60.0,
+                cpuUsage: 5.0,
+                memoryUsage: 100.0
+            ),
+            accessibilitySettings: AnimationAnalytics.AccessibilitySettings(
+                reducedMotion: false,
+                highContrast: false,
+                voiceOverEnabled: false
+            ),
+            userActions: []
+        )
+        
+        analyticsManager.recordAnalytics(analytics)
+        XCTAssertEqual(analyticsManager.analyticsData.count, 0)
+    }
+    
+    // MARK: - Personalization Tests
+    
+    func testPersonalizationRecommendations() async {
+        // Add some test analytics data
+        let testAnalytics = AnimationAnalytics(
+            sessionId: "test-session",
+            timestamp: Date(),
+            themeId: "gentle",
+            animationType: "fade",
+            duration: 0.5,
+            performanceMetrics: AnimationAnalytics.PerformanceMetrics(
+                frameRate: 30.0, // Low frame rate
+                cpuUsage: 15.0,
+                memoryUsage: 150.0
+            ),
+            accessibilitySettings: AnimationAnalytics.AccessibilitySettings(
+                reducedMotion: false,
+                highContrast: false,
+                voiceOverEnabled: false
+            ),
+            userActions: []
+        )
+        
+        analyticsManager.recordAnalytics(testAnalytics)
+        personalizationEngine.generateRecommendations()
+        
+        // Should have performance recommendation due to low frame rate
+        XCTAssertTrue(personalizationEngine.recommendations.contains { $0.type == .performanceOptimization })
+    }
+    
+    // MARK: - Data Management Tests
+    
+    func testDataRetentionCleanup() async {
+        let oldDate = Calendar.current.date(byAdding: .day, value: -31, to: Date()) ?? Date()
+        let oldAnalytics = AnimationAnalytics(
+            sessionId: "old-session",
+            timestamp: oldDate,
+            themeId: "gentle",
+            animationType: "fade",
+            duration: 0.5,
+            performanceMetrics: AnimationAnalytics.PerformanceMetrics(
+                frameRate: 60.0,
+                cpuUsage: 5.0,
+                memoryUsage: 100.0
+            ),
+            accessibilitySettings: AnimationAnalytics.AccessibilitySettings(
+                reducedMotion: false,
+                highContrast: false,
+                voiceOverEnabled: false
+            ),
+            userActions: []
+        )
+        
+        analyticsManager.recordAnalytics(oldAnalytics)
+        analyticsManager.updatePrivacySettings(AnalyticsPrivacySettings(dataRetentionDays: 30))
+        
+        // Old data should be cleaned up
+        XCTAssertEqual(analyticsManager.analyticsData.count, 0)
+    }
+    
+    // MARK: - Theme Analysis Tests
+    
+    func testThemeUsageAnalysis() async {
+        // Add analytics with different themes
+        let gentleAnalytics = AnimationAnalytics(
+            sessionId: "gentle-session",
+            timestamp: Date(),
+            themeId: "gentle",
+            animationType: "fade",
+            duration: 0.5,
+            performanceMetrics: AnimationAnalytics.PerformanceMetrics(
+                frameRate: 60.0,
+                cpuUsage: 5.0,
+                memoryUsage: 100.0
+            ),
+            accessibilitySettings: AnimationAnalytics.AccessibilitySettings(
+                reducedMotion: false,
+                highContrast: false,
+                voiceOverEnabled: false
+            ),
+            userActions: []
+        )
+        
+        let expressiveAnalytics = AnimationAnalytics(
+            sessionId: "expressive-session",
+            timestamp: Date(),
+            themeId: "expressive",
+            animationType: "bounce",
+            duration: 0.8,
+            performanceMetrics: AnimationAnalytics.PerformanceMetrics(
+                frameRate: 60.0,
+                cpuUsage: 5.0,
+                memoryUsage: 100.0
+            ),
+            accessibilitySettings: AnimationAnalytics.AccessibilitySettings(
+                reducedMotion: false,
+                highContrast: false,
+                voiceOverEnabled: false
+            ),
+            userActions: []
+        )
+        
+        analyticsManager.recordAnalytics(gentleAnalytics)
+        analyticsManager.recordAnalytics(gentleAnalytics) // Gentle used twice
+        analyticsManager.recordAnalytics(expressiveAnalytics) // Expressive used once
+        
+        personalizationEngine.generateRecommendations()
+        
+        // Should recommend gentle theme as most used
+        XCTAssertTrue(personalizationEngine.recommendations.contains { $0.type == .themeSuggestion })
+    }
+} 

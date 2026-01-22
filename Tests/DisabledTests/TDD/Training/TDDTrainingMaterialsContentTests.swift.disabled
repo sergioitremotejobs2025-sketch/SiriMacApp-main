@@ -1,0 +1,63 @@
+import XCTest
+@testable import SiriMacApp
+
+final class TDDTrainingMaterialsContentTests: XCTestCase {
+    var trainingMaterials: TDDTrainingMaterials! = nil
+    var mockEnv: TDDMockTrainingEnvironment = TDDMockTrainingEnvironment()
+    
+    override func setUp() {
+        super.setUp()
+        trainingMaterials = TDDTrainingMaterials(trainingEnvironment: mockEnv)
+    }
+    
+    override func tearDown() {
+        trainingMaterials = nil
+        super.tearDown()
+    }
+    
+    func testTrainingModulesExist() {
+        let modules = trainingMaterials.getAllModules()
+        XCTAssertFalse(modules.isEmpty, "TDD training modules should exist.")
+    }
+    
+    func testAllModulesHaveTitlesObjectivesAndExercises() {
+        let modules = trainingMaterials.getAllModules()
+        for module in modules {
+            XCTAssertFalse(module.title.isEmpty, "Module title should not be empty.")
+            XCTAssertFalse(module.objectives.isEmpty, "Module objectives should not be empty.")
+            XCTAssertFalse(module.exercises.isEmpty, "Module exercises should not be empty.")
+        }
+    }
+    
+    func testTrainingMaterialsAccessibility() {
+        let accessible = trainingMaterials.isAccessible()
+        XCTAssertTrue(accessible, "Training materials should be accessible.")
+    }
+    
+    func testUpdateWorkflowTracksChanges() {
+        let oldVersion = trainingMaterials.getCurrentVersion()
+        trainingMaterials.updateModule(id: "module-1", newTitle: "Updated Title")
+        let newVersion = trainingMaterials.getCurrentVersion()
+        XCTAssertNotEqual(oldVersion, newVersion, "Version should change after update.")
+        let history = trainingMaterials.getChangeHistory()
+        XCTAssertFalse(history.isEmpty, "Change history should be tracked.")
+    }
+    
+    func testIntegrationWithMockTrainingEnvironment() async {
+        let learningPath = await mockEnv.getBeginnerLearningPath()
+        let modules = trainingMaterials.getAllModules()
+        for module in modules {
+            XCTAssertTrue(learningPath.modules.contains(module.title), "Module should be part of the learning path.")
+        }
+    }
+    
+    func testEdgeCase_MissingSections() {
+        let incompleteModule = trainingMaterials.getModuleById("incomplete-module")
+        XCTAssertNil(incompleteModule, "Modules with missing sections should not be returned.")
+    }
+    
+    func testEdgeCase_OutdatedContent() {
+        let outdatedModules = trainingMaterials.getOutdatedModules()
+        XCTAssertTrue(outdatedModules.isEmpty, "There should be no outdated modules after update.")
+    }
+} 

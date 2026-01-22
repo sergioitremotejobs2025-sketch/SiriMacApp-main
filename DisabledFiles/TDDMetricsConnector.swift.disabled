@@ -1,0 +1,588 @@
+import Foundation
+
+// MARK: - TDD Metrics Connector
+
+@MainActor
+public class TDDMetricsConnector {
+    
+    private let detectionEngine: AntiPatternDetectionEngine
+    private let thresholds: MetricsThresholds
+    private let riskCalculator: AntiPatternRiskCalculator
+    
+    public init(detectionEngine: AntiPatternDetectionEngine? = nil) {
+        self.detectionEngine = detectionEngine ?? AntiPatternDetectionEngine()
+        self.thresholds = MetricsThresholds.default
+        self.riskCalculator = AntiPatternRiskCalculator()
+    }
+    
+    public func analyzeForAntiPatterns(_ metrics: MockTDDMetricsData) throws -> AntiPatternAnalysisResult {
+        var detectedAntiPatterns: [AntiPatternType] = []
+        var riskFactors: [String: Double] = [:]
+        
+        // Analyze test coverage for incomplete red phase
+        if metrics.testCoverage < thresholds.minimumTestCoverage {
+            detectedAntiPatterns.append(.incompleteRedPhase)
+            riskFactors["low_coverage"] = 1.0 - metrics.testCoverage
+        }
+        
+        // Analyze test method complexity for large test methods
+        if metrics.testMethodAverageLength > thresholds.maxTestMethodLength {
+            detectedAntiPatterns.append(.largeTestMethod)
+            riskFactors["method_complexity"] = metrics.testMethodAverageLength / thresholds.maxTestMethodLength
+        }
+        
+        // Analyze cyclomatic complexity
+        if metrics.cyclomaticComplexity > thresholds.maxCyclomaticComplexity {
+            detectedAntiPatterns.append(.largeTestMethod)
+            riskFactors["cyclomatic_complexity"] = metrics.cyclomaticComplexity / thresholds.maxCyclomaticComplexity
+        }
+        
+        // Analyze execution time for slow tests
+        if metrics.testExecutionTime > thresholds.maxExecutionTime {
+            detectedAntiPatterns.append(.largeTestMethod) // Using existing type for slow tests
+            riskFactors["execution_time"] = metrics.testExecutionTime / thresholds.maxExecutionTime
+        }
+        
+        // Analyze failure rate for brittle tests
+        if metrics.failureRate > thresholds.maxFailureRate {
+            detectedAntiPatterns.append(.testDependency) // Often indicates test dependencies
+            riskFactors["failure_rate"] = metrics.failureRate / thresholds.maxFailureRate
+        }
+        
+        let riskScore = riskCalculator.calculateRiskScore(factors: riskFactors)
+        
+        return AntiPatternAnalysisResult(
+            detectedAntiPatterns: detectedAntiPatterns,
+            riskScore: riskScore,
+            riskFactors: riskFactors,
+            metricsSnapshot: MetricsSnapshot(
+                timestamp: Date(),
+                testCoverage: metrics.testCoverage,
+                cyclomaticComplexity: metrics.cyclomaticComplexity,
+                testMethodAverageLength: metrics.testMethodAverageLength,
+                testExecutionTime: metrics.testExecutionTime,
+                failureRate: metrics.failureRate
+            ),
+            recommendations: generateRecommendations(for: detectedAntiPatterns, riskFactors: riskFactors)
+        )
+    }
+    
+    private func generateRecommendations(for antiPatterns: [AntiPatternType], riskFactors: [String: Double]) -> [String] {
+        var recommendations: [String] = []
+        
+        if antiPatterns.contains(.incompleteRedPhase) {
+            recommendations.append("Improve test coverage by writing more comprehensive tests")
+            recommendations.append("Focus on edge cases and error conditions")
+        }
+        
+        if antiPatterns.contains(.largeTestMethod) {
+            recommendations.append("Break down large test methods into smaller, focused tests")
+            recommendations.append("Reduce cyclomatic complexity in test methods")
+        }
+        
+        if antiPatterns.contains(.testDependency) {
+            recommendations.append("Isolate tests to reduce inter-test dependencies")
+            recommendations.append("Investigate and fix flaky tests")
+        }
+        
+        // Add risk-specific recommendations
+        if let coverageRisk = riskFactors["low_coverage"], coverageRisk > 0.5 {
+            recommendations.append("Critical: Test coverage is significantly below target")
+        }
+        
+        if let complexityRisk = riskFactors["cyclomatic_complexity"], complexityRisk > 0.3 {
+            recommendations.append("Refactor complex test methods to improve maintainability")
+        }
+        
+        return recommendations
+    }
+}
+
+// MARK: - Risk Calculation
+
+public class AntiPatternRiskCalculator {
+    
+    public func calculateRiskScore(factors: [String: Double]) -> Double {
+        guard !factors.isEmpty else { return 0.0 }
+        
+        // Weighted risk calculation
+        let weights: [String: Double] = [
+            "low_coverage": 0.4,
+            "method_complexity": 0.2,
+            "cyclomatic_complexity": 0.2,
+            "execution_time": 0.1,
+            "failure_rate": 0.1
+        ]
+        
+        var totalWeightedRisk = 0.0
+        var totalWeight = 0.0
+        
+        for (factor, risk) in factors {
+            let weight = weights[factor] ?? 0.1
+            totalWeightedRisk += risk * weight
+            totalWeight += weight
+        }
+        
+        return totalWeight > 0 ? min(totalWeightedRisk / totalWeight, 1.0) : 0.0
+    }
+}
+
+// MARK: - Data Models
+
+public struct AntiPatternAnalysisResult {
+    public let detectedAntiPatterns: [AntiPatternType]
+    public let riskScore: Double?
+    public let riskFactors: [String: Double]
+    public let metricsSnapshot: MetricsSnapshot
+    public let recommendations: [String]
+}
+
+public struct MetricsSnapshot {
+    public let timestamp: Date
+    public let testCoverage: Double
+    public let cyclomaticComplexity: Double
+    public let testMethodAverageLength: Double
+    public let testExecutionTime: Double
+    public let failureRate: Double
+}
+
+public struct MetricsThresholds {
+    public let minimumTestCoverage: Double
+    public let maxTestMethodLength: Double
+    public let maxCyclomaticComplexity: Double
+    public let maxExecutionTime: Double
+    public let maxFailureRate: Double
+    
+    public static let `default` = MetricsThresholds(
+        minimumTestCoverage: 0.6,
+        maxTestMethodLength: 150.0,
+        maxCyclomaticComplexity: 10.0,
+        maxExecutionTime: 30.0,
+        maxFailureRate: 0.1
+    )
+}
+
+// MARK: - Alert System
+
+public class MockAntiPatternAlertingSystem {
+    
+    public func generateAlerts(for antiPatterns: [DetectedAntiPattern]) throws -> [AntiPatternAlert] {
+        return antiPatterns.map { detectedAntiPattern in
+            AntiPatternAlert(
+                id: UUID().uuidString,
+                antiPatternType: detectedAntiPattern.type,
+                severity: detectedAntiPattern.severity,
+                priority: mapSeverityToPriority(detectedAntiPattern.severity),
+                title: "Detected: \(detectedAntiPattern.type.rawValue.replacingOccurrences(of: "-", with: " ").capitalized)",
+                description: generateAlertDescription(for: detectedAntiPattern),
+                actionItems: generateActionItems(for: detectedAntiPattern),
+                resources: generateResources(for: detectedAntiPattern),
+                timestamp: Date(),
+                confidence: detectedAntiPattern.confidence
+            )
+        }
+    }
+    
+    private func mapSeverityToPriority(_ severity: AntiPatternSeverity) -> AlertPriority {
+        switch severity {
+        case .critical: return .immediate
+        case .high: return .high
+        case .medium: return .medium
+        case .low: return .low
+        }
+    }
+    
+    private func generateAlertDescription(for antiPattern: DetectedAntiPattern) -> String {
+        switch antiPattern.type {
+        case .testAfterImplementation:
+            return "Tests are being written after implementation, violating TDD principles"
+        case .largeTestMethod:
+            return "Test methods are too large and complex, affecting maintainability"
+        case .testDependency:
+            return "Tests have dependencies on other tests or shared state"
+        case .incompleteRedPhase:
+            return "Test coverage is insufficient, missing edge cases and error conditions"
+        default:
+            return "Anti-pattern detected: \(antiPattern.type.rawValue)"
+        }
+    }
+    
+    private func generateActionItems(for antiPattern: DetectedAntiPattern) -> [String] {
+        switch antiPattern.type {
+        case .testAfterImplementation:
+            return [
+                "Review recent commits for test-after-implementation patterns",
+                "Implement pre-commit hooks to enforce test-first development",
+                "Provide TDD training for the development team"
+            ]
+        case .largeTestMethod:
+            return [
+                "Identify and refactor large test methods",
+                "Establish test method size guidelines",
+                "Use code review to prevent large test methods"
+            ]
+        case .testDependency:
+            return [
+                "Isolate dependent tests with proper setup/teardown",
+                "Remove shared state between tests",
+                "Enable parallel test execution"
+            ]
+        case .incompleteRedPhase:
+            return [
+                "Add tests for edge cases and error conditions",
+                "Improve test coverage to target levels",
+                "Review test quality and comprehensiveness"
+            ]
+        default:
+            return ["Review and address the detected anti-pattern"]
+        }
+    }
+    
+    private func generateResources(for antiPattern: DetectedAntiPattern) -> [String] {
+        return [
+            "TDD Best Practices Guide",
+            "Anti-Pattern Documentation",
+            "Code Review Checklist",
+            "Team Training Materials"
+        ]
+    }
+}
+
+// MARK: - Trend Analysis
+
+public class MockAntiPatternTrendAnalyzer {
+    
+    public func analyzeTrends(_ data: [MockAntiPatternOccurrence]) throws -> TrendAnalysisResult {
+        guard data.count >= 2 else {
+            throw TrendAnalysisError.insufficientData
+        }
+        
+        let sortedData = data.sorted { $0.date < $1.date }
+        let counts = sortedData.map { $0.count }
+        
+        let trend = determineTrend(from: counts)
+        let improvementRate = calculateImprovementRate(from: counts)
+        let projectedOccurrences = projectFutureOccurrences(from: counts)
+        
+        return TrendAnalysisResult(
+            antiPatternType: sortedData.first?.type ?? .testAfterImplementation,
+            trend: trend,
+            improvementRate: improvementRate,
+            projectedOccurrences: projectedOccurrences,
+            contributingFactors: identifyContributingFactors(data: sortedData, trend: trend),
+            dataPoints: sortedData.count,
+            timeSpan: sortedData.last!.date.timeIntervalSince(sortedData.first!.date)
+        )
+    }
+    
+    private func determineTrend(from counts: [Int]) -> TrendDirection {
+        let firstHalf = counts.prefix(counts.count / 2)
+        let secondHalf = counts.suffix(counts.count / 2)
+        
+        let firstAverage = Double(firstHalf.reduce(0, +)) / Double(firstHalf.count)
+        let secondAverage = Double(secondHalf.reduce(0, +)) / Double(secondHalf.count)
+        
+        let difference = secondAverage - firstAverage
+        let percentChange = abs(difference) / firstAverage
+        
+        if percentChange < 0.05 {
+            return .stable
+        } else if difference < 0 {
+            return .improving
+        } else {
+            return .worsening
+        }
+    }
+    
+    private func calculateImprovementRate(from counts: [Int]) -> Double {
+        guard counts.count >= 2 else { return 0.0 }
+        
+        let firstValue = Double(counts.first!)
+        let lastValue = Double(counts.last!)
+        
+        return firstValue > 0 ? (firstValue - lastValue) / firstValue : 0.0
+    }
+    
+    private func projectFutureOccurrences(from counts: [Int]) -> Int {
+        guard counts.count >= 2 else { return counts.last ?? 0 }
+        
+        // Simple linear projection
+        let lastTwo = counts.suffix(2)
+        let slope = lastTwo.last! - lastTwo.first!
+        return max(0, counts.last! + slope)
+    }
+    
+    private func identifyContributingFactors(data: [MockAntiPatternOccurrence], trend: TrendDirection) -> [String] {
+        var factors: [String] = []
+        
+        switch trend {
+        case .improving:
+            factors = [
+                "Increased TDD training",
+                "Better code review practices",
+                "Automated detection tools",
+                "Team awareness campaigns"
+            ]
+        case .worsening:
+            factors = [
+                "Project pressure and deadlines",
+                "New team members without TDD experience",
+                "Lack of automated checks",
+                "Insufficient code review"
+            ]
+        case .stable:
+            factors = [
+                "Consistent development practices",
+                "Stable team composition",
+                "Regular training and reinforcement"
+            ]
+        }
+        
+        return factors
+    }
+}
+
+// MARK: - Supporting Data Models
+
+public struct AntiPatternAlert {
+    public let id: String
+    public let antiPatternType: AntiPatternType
+    public let severity: AntiPatternSeverity
+    public let priority: AlertPriority
+    public let title: String
+    public let description: String
+    public let actionItems: [String]
+    public let resources: [String]
+    public let timestamp: Date
+    public let confidence: Double
+}
+
+public struct TrendAnalysisResult {
+    public let antiPatternType: AntiPatternType
+    public let trend: TrendDirection
+    public let improvementRate: Double
+    public let projectedOccurrences: Int
+    public let contributingFactors: [String]
+    public let dataPoints: Int
+    public let timeSpan: TimeInterval
+}
+
+// MARK: - Supporting Enums
+
+public enum AlertPriority {
+    case immediate, high, medium, low
+}
+
+public enum TrendDirection {
+    case improving, worsening, stable
+}
+
+public enum TrendAnalysisError: Error {
+    case insufficientData
+    case invalidData
+}
+
+// MARK: - Additional Mock Classes for Tests
+
+public class MockSwiftCodeCompiler {
+    public func compile(_ code: String) throws -> CompilationResult {
+        // Simulate compilation analysis
+        let lineCount = code.components(separatedBy: .newlines).count
+        let hasAntiPatterns = code.contains("❌") || code.contains("// ❌")
+        
+        return CompilationResult(
+            success: true,
+            qualityScore: hasAntiPatterns ? 0.4 : 0.8,
+            issues: hasAntiPatterns ? ["Contains anti-pattern indicators"] : [],
+            metrics: CodeMetrics(
+                lineCount: lineCount,
+                cyclomaticComplexity: hasAntiPatterns ? 8 : 3,
+                maintainabilityIndex: hasAntiPatterns ? 40 : 80
+            )
+        )
+    }
+}
+
+public class MockSolutionVerifier {
+    public func verifySolution(originalCode: String, solutionCode: String, antiPatternType: AntiPatternType) throws -> SolutionVerificationResult {
+        let originalHasAntiPattern = originalCode.contains("❌")
+        let solutionHasAntiPattern = solutionCode.contains("❌")
+        
+        return SolutionVerificationResult(
+            solutionEliminatesAntiPattern: originalHasAntiPattern && !solutionHasAntiPattern,
+            maintainsOriginalBehavior: true,
+            improvementMetrics: ImprovementMetrics(
+                readability: 0.3,
+                maintainability: 0.4,
+                testability: 0.5
+            ),
+            confidence: 0.9
+        )
+    }
+}
+
+public class MockAntiPatternSearchEngine {
+    public func search(catalog: AntiPatternCatalog, keyword: String) throws -> [TDDAntiPattern] {
+        return catalog.antiPatterns.filter { antiPattern in
+            antiPattern.name.lowercased().contains(keyword.lowercased()) ||
+            antiPattern.description.lowercased().contains(keyword.lowercased()) ||
+            antiPattern.tags.contains { $0.lowercased().contains(keyword.lowercased()) }
+        }
+    }
+    
+    public func search(catalog: AntiPatternCatalog, category: AntiPatternSeverity) throws -> [TDDAntiPattern] {
+        return catalog.antiPatterns.filter { $0.severity == category }
+    }
+    
+    public func search(catalog: AntiPatternCatalog, tag: String) throws -> [TDDAntiPattern] {
+        return catalog.antiPatterns.filter { antiPattern in
+            antiPattern.tags.contains { $0.lowercased() == tag.lowercased() }
+        }
+    }
+    
+    public func calculateRelevance(_ antiPattern: TDDAntiPattern, keyword: String) -> Double {
+        let nameMatch = antiPattern.name.lowercased().contains(keyword.lowercased()) ? 0.5 : 0.0
+        let descriptionMatch = antiPattern.description.lowercased().contains(keyword.lowercased()) ? 0.3 : 0.0
+        let tagMatch = antiPattern.tags.contains { $0.lowercased().contains(keyword.lowercased()) } ? 0.2 : 0.0
+        
+        return min(nameMatch + descriptionMatch + tagMatch, 1.0)
+    }
+}
+
+public class MockCrossReferenceValidator {
+    public func validateReference(_ referenceId: String) throws -> ReferenceValidationResult {
+        return ReferenceValidationResult(
+            isValid: !referenceId.isEmpty,
+            isAccessible: true,
+            httpStatus: 200
+        )
+    }
+    
+    public func validateCodeReferences(_ code: String) throws -> CodeReferenceValidationResult {
+        return CodeReferenceValidationResult(
+            allReferencesValid: true,
+            brokenReferences: [],
+            validationCount: 1
+        )
+    }
+}
+
+public class MockInteractiveLearningSystem {
+    public func createInteractiveExample(for antiPattern: TDDAntiPattern) throws -> InteractiveExample {
+        return InteractiveExample(
+            id: "interactive-\(antiPattern.id)",
+            scenario: InteractiveScenario(
+                title: "Practice \(antiPattern.name)",
+                description: "Interactive scenario for \(antiPattern.name)"
+            ),
+            codeEditor: CodeEditor(
+                language: .swift,
+                template: antiPattern.example.code,
+                readOnly: false
+            ),
+            feedback: FeedbackSystem(
+                realTime: true,
+                detectionEnabled: true
+            )
+        )
+    }
+}
+
+// MARK: - Supporting Data Structures
+
+public struct CompilationResult {
+    public let success: Bool
+    public let qualityScore: Double
+    public let issues: [String]
+    public let metrics: CodeMetrics
+}
+
+public struct CodeMetrics {
+    public let lineCount: Int
+    public let cyclomaticComplexity: Int
+    public let maintainabilityIndex: Int
+}
+
+public struct SolutionVerificationResult {
+    public let solutionEliminatesAntiPattern: Bool
+    public let maintainsOriginalBehavior: Bool
+    public let improvementMetrics: ImprovementMetrics
+    public let confidence: Double
+}
+
+public struct ImprovementMetrics {
+    public let readability: Double
+    public let maintainability: Double
+    public let testability: Double
+}
+
+public struct ReferenceValidationResult {
+    public let isValid: Bool
+    public let isAccessible: Bool
+    public let httpStatus: Int
+}
+
+public struct CodeReferenceValidationResult {
+    public let allReferencesValid: Bool
+    public let brokenReferences: [String]
+    public let validationCount: Int
+}
+
+public struct InteractiveExample {
+    public let id: String
+    public let scenario: InteractiveScenario
+    public let codeEditor: CodeEditor
+    public let feedback: FeedbackSystem
+    
+    public func provideFeedback(for input: MockUserCodeInput) throws -> InteractiveFeedback {
+        let hasAntiPattern = input.code.contains("❌")
+        
+        return InteractiveFeedback(
+            identifiedAntiPattern: hasAntiPattern,
+            suggestions: hasAntiPattern ? ["Remove anti-pattern indicators", "Follow TDD best practices"] : ["Good job!"],
+            score: hasAntiPattern ? 0.3 : 0.9
+        )
+    }
+}
+
+public struct InteractiveScenario {
+    public let title: String
+    public let description: String
+}
+
+public struct CodeEditor {
+    public let language: ProgrammingLanguage
+    public let template: String
+    public let readOnly: Bool
+}
+
+public struct FeedbackSystem {
+    public let realTime: Bool
+    public let detectionEnabled: Bool
+}
+
+public struct InteractiveFeedback {
+    public let identifiedAntiPattern: Bool
+    public let suggestions: [String]
+    public let score: Double
+}
+
+// MARK: - Workshop Validation
+
+public class MockWorkshopValidator {
+    public func validateWorkshop(_ workshop: WorkshopExercise) throws -> WorkshopValidationResult {
+        return WorkshopValidationResult(
+            scenarioIsRealistic: !workshop.scenario.isEmpty,
+            brokenCodeCompiles: !workshop.brokenCode.isEmpty,
+            solutionWorks: !workshop.expectedSolution.isEmpty,
+            learningObjectivesClear: !workshop.gradingCriteria.isEmpty
+        )
+    }
+}
+
+public struct WorkshopValidationResult {
+    public let scenarioIsRealistic: Bool
+    public let brokenCodeCompiles: Bool
+    public let solutionWorks: Bool
+    public let learningObjectivesClear: Bool
+}

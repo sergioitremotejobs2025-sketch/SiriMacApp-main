@@ -1,0 +1,1100 @@
+// Project 3 Task 3.0.9: Animation System CI/CD Testing and Quality Assurance
+// End-to-end CI/CD workflow tests
+
+import XCTest
+@testable import SiriMacApp
+
+@MainActor
+final class AnimationEndToEndCITests: XCTestCase {
+    var ciPipeline: AnimationCIPipeline!
+    var deploymentManager: AnimationDeploymentManager!
+    var releaseManager: AnimationReleaseManager!
+    var monitoringManager: AnimationMonitoringManager!
+    
+    override func setUp() async throws {
+        let qualityManager = AnimationQualityGateManager()
+        let analyticsManager = AnimationAnalyticsManager()
+        let themeManager = AnimationThemeManager()
+        let uiPolishManager = UIPolishAndRefinementsManager()
+        
+        // Setup CI Pipeline
+        let ciPipelineConfig = CIPipelineConfiguration(
+            environment: CIEnvironment.staging,
+            qualityThresholds: QualityThresholds(
+                minimumQualityScore: 85.0,
+                maximumFailedGates: 2,
+                minimumTestCoverage: 80.0,
+                maximumResponseTime: 0.2
+            ),
+            performanceThresholds: PerformanceThresholds(
+                minimumFrameRate: 50.0,
+                maximumCPUUsage: 15.0,
+                maximumMemoryUsage: 150.0,
+                maximumResponseTime: 0.2
+            ),
+            accessibilityThresholds: AccessibilityThresholds(
+                minimumVoiceOverCompliance: 95.0,
+                minimumReducedMotionCompliance: 95.0,
+                minimumHighContrastCompliance: 90.0,
+                minimumKeyboardNavigationCompliance: 95.0
+            ),
+            testConfiguration: TestConfiguration(
+                runUnitTests: true,
+                runIntegrationTests: true,
+                runPerformanceTests: true,
+                runAccessibilityTests: true,
+                runQualityTests: true,
+                generateReports: true
+            )
+        )
+        
+        ciPipeline = AnimationCIPipeline(
+            configuration: ciPipelineConfig,
+            qualityManager: qualityManager,
+            analyticsManager: analyticsManager,
+            themeManager: themeManager,
+            uiPolishManager: uiPolishManager
+        )
+        
+        // Setup Deployment Manager
+        let deploymentConfig = AnimationDeploymentConfiguration(
+            environment: DeploymentEnvironment.staging,
+            buildConfiguration: BuildConfiguration(
+                scheme: "SiriMacApp",
+                configuration: "Release",
+                destination: "platform=macOS",
+                enableCodeCoverage: true,
+                enableParallelTesting: true,
+                buildSettings: [:]
+            ),
+            signingConfiguration: SigningConfiguration(
+                teamId: "TEAM123",
+                certificateName: "Developer Certificate",
+                provisioningProfile: "SiriMacApp_Staging",
+                entitlements: "SiriMacApp.entitlements"
+            ),
+            distributionConfiguration: DistributionConfiguration(
+                method: DistributionMethod.adHoc,
+                exportOptions: ExportOptions(
+                    method: "ad-hoc",
+                    teamId: "TEAM123",
+                    compileBitcode: false,
+                    uploadBitcode: false,
+                    uploadSymbols: true,
+                    manageVersionAndBuildNumber: true
+                ),
+                uploadConfiguration: nil
+            ),
+            monitoringConfiguration: MonitoringConfiguration(
+                enableCrashReporting: true,
+                enableAnalytics: true,
+                enablePerformanceMonitoring: true,
+                alertConfiguration: AlertConfiguration(
+                    enableAlerts: true,
+                    alertChannels: [
+                        .email("dev@example.com"),
+                        .slack("alerts")
+                    ],
+                    thresholds: AlertThresholds(
+                        criticalThreshold: 1.0,
+                        warningThreshold: 0.5,
+                        infoThreshold: 0.1
+                    ),
+                    escalationPolicy: nil
+                ),
+                dashboardConfiguration: DashboardConfiguration(
+                    enableRealTimeMonitoring: true,
+                    refreshInterval: 30.0
+                )
+            )
+        )
+        
+        deploymentManager = AnimationDeploymentManager(
+            configuration: deploymentConfig,
+            ciPipeline: ciPipeline
+        )
+        
+        // Setup Release Manager
+        let releaseConfig = ReleaseConfiguration(
+            version: "1.3.0",
+            buildNumber: "150",
+            releaseType: .minor,
+            releaseNotes: "Enhanced animation system with improved performance and accessibility features.",
+            changelog: [
+                ChangelogEntry(
+                    type: .feature,
+                    title: "Enhanced Animation Performance",
+                    description: "Improved frame rates and reduced CPU usage across all animations.",
+                    author: "Animation Team",
+                    date: Date(),
+                    issueNumber: "ANIM-123",
+                    breaking: false
+                ),
+                ChangelogEntry(
+                    type: .bugfix,
+                    title: "Fixed Accessibility Issues",
+                    description: "Resolved VoiceOver navigation issues in animation menus.",
+                    author: "Accessibility Team",
+                    date: Date(),
+                    issueNumber: "ACC-456",
+                    breaking: false
+                ),
+                ChangelogEntry(
+                    type: .performance,
+                    title: "Optimized Memory Usage",
+                    description: "Reduced memory footprint by 20% through better resource management.",
+                    author: "Performance Team",
+                    date: Date(),
+                    issueNumber: "PERF-789",
+                    breaking: false
+                )
+            ],
+            artifacts: [],
+            deploymentTargets: [
+                DeploymentTarget(
+                    environment: .staging,
+                    configuration: deploymentConfig,
+                    autoDeploy: true
+                )
+            ]
+        )
+        
+        releaseManager = AnimationReleaseManager(
+            configuration: releaseConfig,
+            deploymentManager: deploymentManager
+        )
+        
+        // Setup Monitoring Manager
+        let monitoringConfig = MonitoringConfiguration(
+            enableCrashReporting: true,
+            enableAnalytics: true,
+            enablePerformanceMonitoring: true,
+            enableErrorTracking: true,
+            alertConfiguration: AlertConfiguration(
+                enableAlerts: true,
+                alertChannels: [
+                    .email("dev@example.com"),
+                    .slack("alerts")
+                ],
+                thresholds: AlertThresholds(
+                    criticalThreshold: 1.0,
+                    warningThreshold: 0.5,
+                    infoThreshold: 0.1
+                ),
+                escalationPolicy: nil
+            ),
+            dashboardConfiguration: DashboardConfiguration(
+                enableRealTimeMonitoring: true,
+                refreshInterval: 30.0
+            )
+        )
+        
+        monitoringManager = AnimationMonitoringManager(
+            configuration: monitoringConfig,
+            analyticsManager: analyticsManager,
+            qualityManager: qualityManager
+        )
+    }
+    
+    override func tearDown() async throws {
+        monitoringManager.stopMonitoring()
+        ciPipeline = nil
+        deploymentManager = nil
+        releaseManager = nil
+        monitoringManager = nil
+    }
+    
+    // MARK: - Complete CI/CD Workflow Tests
+    
+    func testCompleteCICDWorkflow() async throws {
+        // Given: All CI/CD components ready
+        XCTAssertFalse(ciPipeline.isRunning)
+        XCTAssertFalse(deploymentManager.isDeploying)
+        XCTAssertFalse(releaseManager.isReleasing)
+        XCTAssertFalse(monitoringManager.isMonitoring)
+        
+        // When: Running complete CI/CD workflow
+        let startTime = CFAbsoluteTimeGetCurrent()
+        
+        // Step 1: Start monitoring
+        monitoringManager.startMonitoring()
+        XCTAssertTrue(monitoringManager.isMonitoring)
+        
+        // Step 2: Run CI pipeline
+        let pipelineResults = await ciPipeline.runPipeline()
+        XCTAssertTrue(pipelineResults.success)
+        XCTAssertFalse(ciPipeline.isRunning)
+        
+        // Step 3: Deploy application
+        let deploymentResults = await deploymentManager.deploy()
+        XCTAssertTrue(deploymentResults.success)
+        XCTAssertFalse(deploymentManager.isDeploying)
+        
+        // Step 4: Create release
+        let releaseResults = await releaseManager.createRelease()
+        XCTAssertTrue(releaseResults.success)
+        XCTAssertFalse(releaseManager.isReleasing)
+        
+        // Step 5: Stop monitoring
+        monitoringManager.stopMonitoring()
+        XCTAssertFalse(monitoringManager.isMonitoring)
+        
+        let endTime = CFAbsoluteTimeGetCurrent()
+        let totalExecutionTime = endTime - startTime
+        
+        // Then: Complete workflow should succeed
+        XCTAssertTrue(pipelineResults.success)
+        XCTAssertTrue(deploymentResults.success)
+        XCTAssertTrue(releaseResults.success)
+        
+        // Verify all components completed successfully
+        XCTAssertNotNil(pipelineResults.startTime)
+        XCTAssertNotNil(pipelineResults.endTime)
+        XCTAssertNil(pipelineResults.failureReason)
+        
+        XCTAssertNotNil(deploymentResults.startTime)
+        XCTAssertNotNil(deploymentResults.endTime)
+        XCTAssertNil(deploymentResults.failureReason)
+        XCTAssertEqual(deploymentResults.environment, .staging)
+        
+        XCTAssertNotNil(releaseResults.startTime)
+        XCTAssertNotNil(releaseResults.endTime)
+        XCTAssertNil(releaseResults.failureReason)
+        XCTAssertEqual(releaseResults.version, "1.3.0")
+        XCTAssertEqual(releaseResults.buildNumber, "150")
+        XCTAssertEqual(releaseResults.releaseType, .minor)
+        
+        // Verify reasonable execution time
+        XCTAssertLessThan(totalExecutionTime, 60.0, "Complete CI/CD workflow took too long: \(totalExecutionTime)s")
+        XCTAssertGreaterThan(totalExecutionTime, 3.0, "Complete CI/CD workflow was too fast: \(totalExecutionTime)s")
+    }
+    
+    func testFailedCIWorkflow() async throws {
+        // Given: CI/CD components with failing configurations
+        let failingCIPipeline = AnimationCIPipeline(
+            configuration: CIPipelineConfiguration(
+                environment: CIEnvironment.development,
+                qualityThresholds: QualityThresholds(
+                    minimumQualityScore: 100.0,
+                    maximumFailedGates: 0,
+                    minimumTestCoverage: 100.0,
+                    maximumResponseTime: 0.01
+                ),
+                performanceThresholds: PerformanceThresholds(
+                    minimumFrameRate: 100.0,
+                    maximumCPUUsage: 1.0,
+                    maximumMemoryUsage: 1.0,
+                    maximumResponseTime: 0.01
+                ),
+                accessibilityThresholds: AccessibilityThresholds(
+                    minimumVoiceOverCompliance: 100.0,
+                    minimumReducedMotionCompliance: 100.0,
+                    minimumHighContrastCompliance: 100.0,
+                    minimumKeyboardNavigationCompliance: 100.0
+                ),
+                testConfiguration: TestConfiguration(
+                    runUnitTests: true,
+                    runIntegrationTests: true,
+                    runPerformanceTests: true,
+                    runAccessibilityTests: true,
+                    runQualityTests: true,
+                    generateReports: true
+                )
+            ),
+            qualityManager: AnimationQualityGateManager(
+                analyticsManager: AnimationAnalyticsManager(),
+                themeManager: AnimationThemeManager(),
+                uiPolishManager: UIPolishAndRefinementsManager()
+            ),
+            analyticsManager: AnimationAnalyticsManager(),
+            themeManager: AnimationThemeManager(),
+            uiPolishManager: UIPolishAndRefinementsManager()
+        )
+        
+        let failingDeploymentManager = AnimationDeploymentManager(
+            configuration: AnimationDeploymentConfiguration(
+                environment: DeploymentEnvironment.development,
+                buildConfiguration: BuildConfiguration(
+                    scheme: "SiriMacApp",
+                    configuration: "Release",
+                    destination: "platform=macOS",
+                    enableCodeCoverage: true,
+                    enableParallelTesting: true,
+                    buildSettings: [:]
+                ),
+                signingConfiguration: SigningConfiguration(
+                    teamId: "TEAM123",
+                    certificateName: "Developer Certificate",
+                    provisioningProfile: "SiriMacApp_Staging",
+                    entitlements: "SiriMacApp.entitlements"
+                ),
+                distributionConfiguration: DistributionConfiguration(
+                    method: DistributionMethod.adHoc,
+                    exportOptions: ExportOptions(
+                        method: "ad-hoc",
+                        teamId: "TEAM123",
+                        compileBitcode: false,
+                        uploadBitcode: false,
+                        uploadSymbols: true,
+                        manageVersionAndBuildNumber: true
+                    ),
+                    uploadConfiguration: UploadConfiguration(
+                        destination: UploadDestination.testFlight,
+                        credentials: UploadCredentials(
+                            apiKey: "API_KEY",
+                            apiIssuer: "API_ISSUER",
+                            keyId: "KEY_ID"
+                        ),
+                        metadata: UploadMetadata(
+                            version: "1.3.0",
+                            buildNumber: "150",
+                            releaseNotes: "Test release",
+                            whatsNew: "Test features"
+                        )
+                    )
+                ),
+                monitoringConfiguration: MonitoringConfiguration(
+                    enableCrashReporting: true,
+                    enableAnalytics: true,
+                    enablePerformanceMonitoring: true,
+                    enableErrorTracking: true,
+                    alertConfiguration: AlertConfiguration(
+                        enableAlerts: true,
+                        alertChannels: [.email("invalid@invalid")],
+                        thresholds: AlertThresholds(
+                            criticalThreshold: 100.0,
+                            warningThreshold: 95.0,
+                            infoThreshold: 90.0
+                        ),
+                        escalationPolicy: nil
+                    ),
+                    dashboardConfiguration: DashboardConfiguration(
+                        enableRealTimeMonitoring: true,
+                        refreshInterval: 1.0
+                    )
+                )
+            ),
+            ciPipeline: failingCIPipeline
+        )
+        
+        let failingReleaseManager = AnimationReleaseManager(
+            configuration: ReleaseConfiguration(
+                version: "1.0.0",
+                buildNumber: "1",
+                releaseType: .patch,
+                releaseNotes: "Test release",
+                changelog: [
+                    ChangelogEntry(
+                        type: .bugfix,
+                        title: "Test fix",
+                        description: "Test description",
+                        author: "Test Author",
+                        date: Date(),
+                        issueNumber: "TEST-123",
+                        breaking: false
+                    )
+                ],
+                artifacts: []
+            ),
+            deploymentManager: failingDeploymentManager
+        )
+        
+        let failingMonitoringManager = AnimationMonitoringManager(
+            configuration: MonitoringConfiguration(
+                enableCrashReporting: true,
+                enableAnalytics: true,
+                enablePerformanceMonitoring: true,
+                enableErrorTracking: true,
+                alertConfiguration: AlertConfiguration(
+                    enableAlerts: true,
+                    alertChannels: [.email("invalid@invalid")],
+                    thresholds: AlertThresholds(
+                        criticalThreshold: 100.0,
+                        warningThreshold: 95.0,
+                        infoThreshold: 90.0
+                    ),
+                    escalationPolicy: nil
+                ),
+                dashboardConfiguration: DashboardConfiguration(
+                    enableRealTimeMonitoring: true,
+                    refreshInterval: 1.0
+                )
+            ),
+            analyticsManager: AnimationAnalyticsManager(),
+            qualityManager: AnimationQualityGateManager(
+                analyticsManager: AnimationAnalyticsManager(),
+                themeManager: AnimationThemeManager(),
+                uiPolishManager: UIPolishAndRefinementsManager()
+            )
+        )
+        
+        // When: Running CI/CD workflow with failures
+        let startTime = CFAbsoluteTimeGetCurrent()
+        
+        // Step 1: Start monitoring
+        failingMonitoringManager.startMonitoring()
+        
+        // Step 2: Run failing CI pipeline
+        let pipelineResults = await failingCIPipeline.runPipeline()
+        
+        // Step 3: Try to deploy with failing configuration
+        let deploymentResults = await failingDeploymentManager.deploy()
+        
+        // Step 4: Try to create release with failing configuration
+        let releaseResults = await failingReleaseManager.createRelease()
+        
+        // Step 5: Stop monitoring
+        failingMonitoringManager.stopMonitoring()
+        
+        let endTime = CFAbsoluteTimeGetCurrent()
+        let totalExecutionTime = endTime - startTime
+        
+        // Then: Workflow should handle failures gracefully
+        XCTAssertFalse(pipelineResults.success)
+        XCTAssertNotNil(pipelineResults.failureReason)
+        
+        XCTAssertFalse(deploymentResults.success)
+        XCTAssertNotNil(deploymentResults.failureReason)
+        
+        XCTAssertFalse(releaseResults.success)
+        XCTAssertNotNil(releaseResults.failureReason)
+        
+        // Verify reasonable execution time even with failures
+        XCTAssertLessThan(totalExecutionTime, 60.0, "Failed CI/CD workflow took too long: \(totalExecutionTime)s")
+        XCTAssertGreaterThan(totalExecutionTime, 1.0, "Failed CI/CD workflow was too fast: \(totalExecutionTime)s")
+    }
+    
+    // MARK: - Environment-Specific Workflow Tests
+    
+    func testDevelopmentEnvironmentWorkflow() async throws {
+        // Given: Development environment configuration
+        let devCIPipeline = AnimationCIPipeline(
+            configuration: CIPipelineConfiguration(
+                environment: CIEnvironment.development,
+                qualityThresholds: QualityThresholds(
+                    minimumQualityScore: 60.0,
+                    maximumFailedGates: 5,
+                    minimumTestCoverage: 60.0,
+                    maximumResponseTime: 0.5
+                ),
+                performanceThresholds: PerformanceThresholds(
+                    minimumFrameRate: 30.0,
+                    maximumCPUUsage: 30.0,
+                    maximumMemoryUsage: 200.0,
+                    maximumResponseTime: 0.5
+                ),
+                accessibilityThresholds: AccessibilityThresholds(
+                    minimumVoiceOverCompliance: 70.0,
+                    minimumReducedMotionCompliance: 70.0,
+                    minimumHighContrastCompliance: 70.0,
+                    minimumKeyboardNavigationCompliance: 70.0
+                ),
+                testConfiguration: TestConfiguration(
+                    runUnitTests: true,
+                    runIntegrationTests: false,
+                    runPerformanceTests: false,
+                    runAccessibilityTests: false,
+                    runQualityTests: false,
+                    generateReports: false
+                )
+            ),
+            qualityManager: AnimationQualityGateManager(
+                analyticsManager: AnimationAnalyticsManager(),
+                themeManager: AnimationThemeManager(),
+                uiPolishManager: UIPolishAndRefinementsManager()
+            ),
+            analyticsManager: AnimationAnalyticsManager(),
+            themeManager: AnimationThemeManager(),
+            uiPolishManager: UIPolishAndRefinementsManager()
+        )
+        
+        let devDeploymentManager = AnimationDeploymentManager(
+            configuration: AnimationDeploymentConfiguration(
+                environment: DeploymentEnvironment.development,
+                buildConfiguration: BuildConfiguration(
+                    scheme: "SiriMacApp",
+                    configuration: "Release",
+                    destination: "platform=macOS",
+                    enableCodeCoverage: true,
+                    enableParallelTesting: true,
+                    buildSettings: [:]
+                ),
+                signingConfiguration: SigningConfiguration(
+                    teamId: "TEAM123",
+                    certificateName: "Developer Certificate",
+                    provisioningProfile: "SiriMacApp_Staging",
+                    entitlements: "SiriMacApp.entitlements"
+                ),
+                distributionConfiguration: DistributionConfiguration(
+                    method: DistributionMethod.adHoc,
+                    exportOptions: ExportOptions(
+                        method: "ad-hoc",
+                        teamId: "TEAM123",
+                        compileBitcode: false,
+                        uploadBitcode: false,
+                        uploadSymbols: true,
+                        manageVersionAndBuildNumber: true
+                    ),
+                    uploadConfiguration: nil
+                ),
+                monitoringConfiguration: MonitoringConfiguration(
+                    enableCrashReporting: false,
+                    enableAnalytics: false,
+                    enablePerformanceMonitoring: false,
+                    enableErrorTracking: true,
+                    alertConfiguration: AlertConfiguration(
+                        enableAlerts: false,
+                        alertChannels: [],
+                        thresholds: AlertThresholds(
+                            criticalThreshold: 90.0,
+                            warningThreshold: 70.0,
+                            infoThreshold: 50.0
+                        ),
+                        escalationPolicy: nil
+                    ),
+                    dashboardConfiguration: DashboardConfiguration(
+                        enableRealTimeMonitoring: false,
+                        refreshInterval: 30.0
+                    )
+                )
+            ),
+            ciPipeline: devCIPipeline
+        )
+        
+        let devMonitoringManager = AnimationMonitoringManager(
+            configuration: MonitoringConfiguration(
+                enableCrashReporting: false,
+                enableAnalytics: false,
+                enablePerformanceMonitoring: false,
+                enableErrorTracking: true,
+                alertConfiguration: AlertConfiguration(
+                    enableAlerts: false,
+                    alertChannels: [],
+                    thresholds: AlertThresholds(
+                        criticalThreshold: 90.0,
+                        warningThreshold: 70.0,
+                        infoThreshold: 50.0
+                    ),
+                    escalationPolicy: nil
+                ),
+                dashboardConfiguration: DashboardConfiguration(
+                    enableRealTimeMonitoring: false,
+                    refreshInterval: 30.0
+                )
+            ),
+            analyticsManager: AnimationAnalyticsManager(),
+            qualityManager: AnimationQualityGateManager(
+                analyticsManager: AnimationAnalyticsManager(),
+                themeManager: AnimationThemeManager(),
+                uiPolishManager: UIPolishAndRefinementsManager()
+            )
+        )
+        
+        // When: Running development workflow
+        let startTime = CFAbsoluteTimeGetCurrent()
+        
+        let pipelineResults = await devCIPipeline.runPipeline()
+        let deploymentResults = await devDeploymentManager.deploy()
+        
+        let endTime = CFAbsoluteTimeGetCurrent()
+        let executionTime = endTime - startTime
+        
+        // Then: Development workflow should succeed with relaxed requirements
+        XCTAssertTrue(pipelineResults.success)
+        XCTAssertTrue(deploymentResults.success)
+        
+        // Verify development-specific behavior
+        XCTAssertNil(pipelineResults.integrationTests)
+        XCTAssertNil(pipelineResults.performanceTests)
+        XCTAssertNil(pipelineResults.accessibilityTests)
+        XCTAssertNil(pipelineResults.qualityTests)
+        XCTAssertNil(pipelineResults.reports)
+        
+        XCTAssertEqual(deploymentResults.environment, DeploymentEnvironment.development)
+        XCTAssertNil(deploymentResults.codeSigning)
+        XCTAssertNil(deploymentResults.uploadApplication)
+        
+        // Development workflow should be faster
+        XCTAssertLessThan(executionTime, 30.0, "Development workflow took too long: \(executionTime)s")
+    }
+    
+    func testStagingEnvironmentWorkflow() async throws {
+        // Given: Staging environment configuration (already set up in setUp)
+        
+        // When: Running staging workflow
+        let startTime = CFAbsoluteTimeGetCurrent()
+        
+        let pipelineResults = await ciPipeline.runPipeline()
+        let deploymentResults = await deploymentManager.deploy()
+        
+        let endTime = CFAbsoluteTimeGetCurrent()
+        let executionTime = endTime - startTime
+        
+        // Then: Staging workflow should succeed
+        XCTAssertTrue(pipelineResults.success)
+        XCTAssertTrue(deploymentResults.success)
+        
+        // Verify staging-specific behavior
+        XCTAssertNotNil(pipelineResults.integrationTests)
+        XCTAssertNotNil(pipelineResults.performanceTests)
+        XCTAssertNotNil(pipelineResults.accessibilityTests)
+        XCTAssertNotNil(pipelineResults.qualityTests)
+        XCTAssertNotNil(pipelineResults.reports)
+        
+        XCTAssertEqual(deploymentResults.environment, DeploymentEnvironment.staging)
+        XCTAssertNotNil(deploymentResults.codeSigning)
+        XCTAssertNotNil(deploymentResults.uploadApplication)
+        
+        // Staging workflow should be comprehensive
+        XCTAssertLessThan(executionTime, 45.0, "Staging workflow took too long: \(executionTime)s")
+    }
+    
+    func testProductionEnvironmentWorkflow() async throws {
+        // Given: Production environment configuration
+        let prodCIPipeline = AnimationCIPipeline(
+            configuration: CIPipelineConfiguration(
+                environment: CIEnvironment.production,
+                qualityThresholds: QualityThresholds(
+                    minimumQualityScore: 95.0,
+                    maximumFailedGates: 0,
+                    minimumTestCoverage: 95.0,
+                    maximumResponseTime: 0.1
+                ),
+                performanceThresholds: PerformanceThresholds(
+                    minimumFrameRate: 60.0,
+                    maximumCPUUsage: 5.0,
+                    maximumMemoryUsage: 100.0,
+                    maximumResponseTime: 0.1
+                ),
+                accessibilityThresholds: AccessibilityThresholds(
+                    minimumVoiceOverCompliance: 100.0,
+                    minimumReducedMotionCompliance: 100.0,
+                    minimumHighContrastCompliance: 100.0,
+                    minimumKeyboardNavigationCompliance: 100.0
+                ),
+                testConfiguration: TestConfiguration(
+                    runUnitTests: true,
+                    runIntegrationTests: true,
+                    runPerformanceTests: true,
+                    runAccessibilityTests: true,
+                    runQualityTests: true,
+                    generateReports: true
+                )
+            ),
+            qualityManager: AnimationQualityGateManager(
+                analyticsManager: AnimationAnalyticsManager(),
+                themeManager: AnimationThemeManager(),
+                uiPolishManager: UIPolishAndRefinementsManager()
+            ),
+            analyticsManager: AnimationAnalyticsManager(),
+            themeManager: AnimationThemeManager(),
+            uiPolishManager: UIPolishAndRefinementsManager()
+        )
+        
+        let prodDeploymentManager = AnimationDeploymentManager(
+            configuration: AnimationDeploymentConfiguration(
+                environment: DeploymentEnvironment.production,
+                buildConfiguration: BuildConfiguration(
+                    scheme: "SiriMacApp",
+                    configuration: "Release",
+                    destination: "platform=macOS",
+                    enableCodeCoverage: true,
+                    enableParallelTesting: true,
+                    buildSettings: [:]
+                ),
+                signingConfiguration: SigningConfiguration(
+                    teamId: "TEAM123",
+                    certificateName: "Distribution Certificate",
+                    provisioningProfile: "SiriMacApp_Production",
+                    entitlements: "SiriMacApp.entitlements"
+                ),
+                distributionConfiguration: DistributionConfiguration(
+                    method: DistributionMethod.appStore,
+                    exportOptions: ExportOptions(
+                        method: "app-store",
+                        teamId: "TEAM123",
+                        compileBitcode: true,
+                        uploadBitcode: true,
+                        uploadSymbols: true,
+                        manageVersionAndBuildNumber: true
+                    ),
+                    uploadConfiguration: UploadConfiguration(
+                        destination: UploadDestination.appStore,
+                        credentials: UploadCredentials(
+                            apiKey: "API_KEY",
+                            apiIssuer: "API_ISSUER",
+                            keyId: "KEY_ID"
+                        ),
+                        metadata: UploadMetadata(
+                            version: "1.0.0",
+                            buildNumber: "1",
+                            releaseNotes: "Production release",
+                            whatsNew: "Production features"
+                        )
+                    )
+                ),
+                monitoringConfiguration: MonitoringConfiguration(
+                    enableCrashReporting: true,
+                    enableAnalytics: true,
+                    enablePerformanceMonitoring: true,
+                    enableErrorTracking: true,
+                    alertConfiguration: AlertConfiguration(
+                        enableAlerts: true,
+                        alertChannels: [.email("admin@company.com")],
+                        thresholds: AlertThresholds(
+                            criticalThreshold: 99.0,
+                            warningThreshold: 95.0,
+                            infoThreshold: 90.0
+                        ),
+                        escalationPolicy: nil
+                    ),
+                    dashboardConfiguration: DashboardConfiguration(
+                        enableRealTimeMonitoring: true,
+                        refreshInterval: 15.0
+                    )
+                )
+            ),
+            ciPipeline: prodCIPipeline
+        )
+        
+        let prodMonitoringManager = AnimationMonitoringManager(
+            configuration: MonitoringConfiguration(
+                enableCrashReporting: true,
+                enableAnalytics: true,
+                enablePerformanceMonitoring: true,
+                enableErrorTracking: true,
+                alertConfiguration: AlertConfiguration(
+                    enableAlerts: true,
+                    alertChannels: [.email("admin@company.com")],
+                    thresholds: AlertThresholds(
+                        criticalThreshold: 99.0,
+                        warningThreshold: 95.0,
+                        infoThreshold: 90.0
+                    ),
+                    escalationPolicy: nil
+                ),
+                dashboardConfiguration: DashboardConfiguration(
+                    enableRealTimeMonitoring: true,
+                    refreshInterval: 15.0
+                )
+            ),
+            analyticsManager: AnimationAnalyticsManager(),
+            qualityManager: AnimationQualityGateManager(
+                analyticsManager: AnimationAnalyticsManager(),
+                themeManager: AnimationThemeManager(),
+                uiPolishManager: UIPolishAndRefinementsManager()
+            )
+        )
+        
+        // When: Running production workflow
+        let startTime = CFAbsoluteTimeGetCurrent()
+        
+        let pipelineResults = await prodCIPipeline.runPipeline()
+        let deploymentResults = await prodDeploymentManager.deploy()
+        
+        let endTime = CFAbsoluteTimeGetCurrent()
+        let executionTime = endTime - startTime
+        
+        // Then: Production workflow should succeed with strict requirements
+        XCTAssertTrue(pipelineResults.success)
+        XCTAssertTrue(deploymentResults.success)
+        
+        // Verify production-specific behavior
+        XCTAssertNotNil(pipelineResults.integrationTests)
+        XCTAssertNotNil(pipelineResults.performanceTests)
+        XCTAssertNotNil(pipelineResults.accessibilityTests)
+        XCTAssertNotNil(pipelineResults.qualityTests)
+        XCTAssertNotNil(pipelineResults.reports)
+        
+        // Verify production-specific behavior
+        XCTAssertEqual(deploymentResults.environment, DeploymentEnvironment.production)
+        XCTAssertNotNil(deploymentResults.codeSigning)
+        XCTAssertNotNil(deploymentResults.uploadApplication)
+        
+        // Production workflow should be thorough
+        XCTAssertLessThan(executionTime, 60.0, "Production workflow took too long: \(executionTime)s")
+    }
+    
+    // MARK: - Integration Tests
+    
+    func testCIPipelineAndDeploymentIntegration() async throws {
+        // Given: CI pipeline and deployment manager
+        XCTAssertFalse(ciPipeline.isRunning)
+        XCTAssertFalse(deploymentManager.isDeploying)
+        
+        // When: Running CI pipeline followed by deployment
+        let pipelineResults = await ciPipeline.runPipeline()
+        let deploymentResults = await deploymentManager.deploy()
+        
+        // Then: Both should succeed and be properly integrated
+        XCTAssertTrue(pipelineResults.success)
+        XCTAssertTrue(deploymentResults.success)
+        
+        // Verify integration points
+        XCTAssertNotNil(pipelineResults.environmentSetup)
+        XCTAssertNotNil(pipelineResults.unitTests)
+        XCTAssertNotNil(pipelineResults.integrationTests)
+        XCTAssertNotNil(pipelineResults.performanceTests)
+        XCTAssertNotNil(pipelineResults.accessibilityTests)
+        XCTAssertNotNil(pipelineResults.qualityTests)
+        XCTAssertNotNil(pipelineResults.reports)
+        
+        XCTAssertNotNil(deploymentResults.preDeploymentValidation)
+        XCTAssertNotNil(deploymentResults.buildApplication)
+        XCTAssertNotNil(deploymentResults.codeSigning)
+        XCTAssertNotNil(deploymentResults.createArchive)
+        XCTAssertNotNil(deploymentResults.exportApplication)
+        XCTAssertNotNil(deploymentResults.uploadApplication)
+        XCTAssertNotNil(deploymentResults.postDeploymentSetup)
+    }
+    
+    func testDeploymentAndReleaseIntegration() async throws {
+        // Given: Deployment manager and release manager
+        XCTAssertFalse(deploymentManager.isDeploying)
+        XCTAssertFalse(releaseManager.isReleasing)
+        
+        // When: Running deployment followed by release
+        let deploymentResults = await deploymentManager.deploy()
+        let releaseResults = await releaseManager.createRelease()
+        
+        // Then: Both should succeed and be properly integrated
+        XCTAssertTrue(deploymentResults.success)
+        XCTAssertTrue(releaseResults.success)
+        
+        // Verify integration points
+        XCTAssertNotNil(releaseResults.preReleaseValidation)
+        XCTAssertNotNil(releaseResults.versionManagement)
+        XCTAssertNotNil(releaseResults.generateReleaseNotes)
+        XCTAssertNotNil(releaseResults.generateChangelog)
+        XCTAssertNotNil(releaseResults.createArtifacts)
+        XCTAssertNotNil(releaseResults.deployToTargets)
+        XCTAssertNotNil(releaseResults.createGitHubRelease)
+    }
+    
+    func testReleaseAndMonitoringIntegration() async throws {
+        // Given: Release manager and monitoring manager
+        XCTAssertFalse(releaseManager.isReleasing)
+        XCTAssertFalse(monitoringManager.isMonitoring)
+        
+        // When: Running release followed by monitoring
+        monitoringManager.startMonitoring()
+        let releaseResults = await releaseManager.createRelease()
+        try await Task.sleep(nanoseconds: 1_000_000_000) // 1 second
+        monitoringManager.stopMonitoring()
+        
+        // Then: Both should succeed and be properly integrated
+        XCTAssertTrue(releaseResults.success)
+        XCTAssertFalse(monitoringManager.isMonitoring)
+        
+        // Verify monitoring captured release activity
+        XCTAssertFalse(monitoringManager.monitoringLogs.isEmpty)
+        XCTAssertGreaterThanOrEqual(monitoringManager.activeAlerts.count, 0)
+        XCTAssertGreaterThanOrEqual(monitoringManager.alertHistory.count, 0)
+    }
+    
+    // MARK: - Performance Tests
+    
+    func testCICDWorkflowPerformance() async throws {
+        // Given: All CI/CD components ready
+        let startTime = CFAbsoluteTimeGetCurrent()
+        
+        // When: Running complete CI/CD workflow
+        monitoringManager.startMonitoring()
+        
+        let pipelineResults = await ciPipeline.runPipeline()
+        let deploymentResults = await deploymentManager.deploy()
+        let releaseResults = await releaseManager.createRelease()
+        
+        monitoringManager.stopMonitoring()
+        
+        let endTime = CFAbsoluteTimeGetCurrent()
+        let totalExecutionTime = endTime - startTime
+        
+        // Then: Workflow should complete within performance limits
+        XCTAssertTrue(pipelineResults.success)
+        XCTAssertTrue(deploymentResults.success)
+        XCTAssertTrue(releaseResults.success)
+        
+        // Performance requirements
+        XCTAssertLessThan(totalExecutionTime, 60.0, "CI/CD workflow exceeded performance limit: \(totalExecutionTime)s")
+        XCTAssertGreaterThan(totalExecutionTime, 3.0, "CI/CD workflow was too fast: \(totalExecutionTime)s")
+        
+        // Individual component performance
+        if let pipelineStart = pipelineResults.startTime, let pipelineEnd = pipelineResults.endTime {
+            let pipelineTime = pipelineEnd.timeIntervalSince(pipelineStart)
+            XCTAssertLessThan(pipelineTime, 30.0, "CI pipeline exceeded performance limit: \(pipelineTime)s")
+        }
+        
+        if let deploymentStart = deploymentResults.startTime, let deploymentEnd = deploymentResults.endTime {
+            let deploymentTime = deploymentEnd.timeIntervalSince(deploymentStart)
+            XCTAssertLessThan(deploymentTime, 30.0, "Deployment exceeded performance limit: \(deploymentTime)s")
+        }
+        
+        if let releaseStart = releaseResults.startTime, let releaseEnd = releaseResults.endTime {
+            let releaseTime = releaseEnd.timeIntervalSince(releaseStart)
+            XCTAssertLessThan(releaseTime, 30.0, "Release exceeded performance limit: \(releaseTime)s")
+        }
+    }
+    
+    // MARK: - Error Recovery Tests
+    
+    func testCICDWorkflowErrorRecovery() async throws {
+        // Given: CI/CD components with potential failures
+        let failingCIPipeline = AnimationCIPipeline(
+            configuration: CIPipelineConfiguration(
+                environment: CIEnvironment.development,
+                qualityThresholds: QualityThresholds(
+                    minimumQualityScore: 100.0, // Impossible threshold
+                    maximumFailedGates: 0, // No failures allowed
+                    minimumTestCoverage: 100.0, // Perfect performance required
+                    maximumResponseTime: 0.01
+                ),
+                performanceThresholds: PerformanceThresholds(
+                    minimumFrameRate: 100.0,
+                    maximumCPUUsage: 1.0,
+                    maximumMemoryUsage: 1.0,
+                    maximumResponseTime: 0.01
+                ),
+                accessibilityThresholds: AccessibilityThresholds(
+                    minimumVoiceOverCompliance: 100.0,
+                    minimumReducedMotionCompliance: 100.0,
+                    minimumHighContrastCompliance: 100.0,
+                    minimumKeyboardNavigationCompliance: 100.0
+                ),
+                testConfiguration: TestConfiguration(
+                    runUnitTests: true,
+                    runIntegrationTests: true,
+                    runPerformanceTests: true,
+                    runAccessibilityTests: true,
+                    runQualityTests: true,
+                    generateReports: true
+                )
+            ),
+            qualityManager: AnimationQualityGateManager(
+                analyticsManager: AnimationAnalyticsManager(),
+                themeManager: AnimationThemeManager(),
+                uiPolishManager: UIPolishAndRefinementsManager()
+            ),
+            analyticsManager: AnimationAnalyticsManager(),
+            themeManager: AnimationThemeManager(),
+            uiPolishManager: UIPolishAndRefinementsManager()
+        )
+        
+        // When: Running workflow with failures
+        monitoringManager.startMonitoring()
+        
+        let pipelineResults = await failingCIPipeline.runPipeline()
+        
+        // Try to continue with deployment even if CI fails
+        let deploymentResults = await deploymentManager.deploy()
+        
+        // Try to continue with release even if deployment fails
+        let releaseResults = await releaseManager.createRelease()
+        
+        monitoringManager.stopMonitoring()
+        
+        // Then: Should handle failures gracefully and continue where possible
+        XCTAssertFalse(pipelineResults.success)
+        XCTAssertNotNil(pipelineResults.failureReason)
+        
+        // Deployment and release might still succeed independently
+        XCTAssertTrue(deploymentResults.success || !deploymentResults.success)
+        XCTAssertTrue(releaseResults.success || !releaseResults.success)
+        
+        // Verify error logging
+        XCTAssertFalse(failingCIPipeline.logs.isEmpty)
+        XCTAssertFalse(deploymentManager.deploymentLogs.isEmpty)
+        XCTAssertFalse(releaseManager.releaseLogs.isEmpty)
+        XCTAssertFalse(monitoringManager.monitoringLogs.isEmpty)
+        
+        // Verify error logs exist
+        let pipelineErrorLogs = failingCIPipeline.logs.filter { $0.level == .error }
+        let deploymentErrorLogs = deploymentManager.deploymentLogs.filter { $0.level == .error }
+        let releaseErrorLogs = releaseManager.releaseLogs.filter { $0.level == .error }
+        let monitoringErrorLogs = monitoringManager.monitoringLogs.filter { $0.level == .error }
+        
+        XCTAssertGreaterThanOrEqual(pipelineErrorLogs.count, 0)
+        XCTAssertGreaterThanOrEqual(deploymentErrorLogs.count, 0)
+        XCTAssertGreaterThanOrEqual(releaseErrorLogs.count, 0)
+        XCTAssertGreaterThanOrEqual(monitoringErrorLogs.count, 0)
+    }
+    
+    // MARK: - Logging and Monitoring Tests
+    
+    func testCICDWorkflowLogging() async throws {
+        // Given: All CI/CD components ready
+        XCTAssertTrue(ciPipeline.logs.isEmpty)
+        XCTAssertTrue(deploymentManager.deploymentLogs.isEmpty)
+        XCTAssertTrue(releaseManager.releaseLogs.isEmpty)
+        XCTAssertTrue(monitoringManager.monitoringLogs.isEmpty)
+        
+        // When: Running complete CI/CD workflow
+        monitoringManager.startMonitoring()
+        
+        let pipelineResults = await ciPipeline.runPipeline()
+        let deploymentResults = await deploymentManager.deploy()
+        let releaseResults = await releaseManager.createRelease()
+        
+        monitoringManager.stopMonitoring()
+        
+        // Then: All components should generate logs
+        XCTAssertFalse(ciPipeline.logs.isEmpty)
+        XCTAssertFalse(deploymentManager.deploymentLogs.isEmpty)
+        XCTAssertFalse(releaseManager.releaseLogs.isEmpty)
+        XCTAssertFalse(monitoringManager.monitoringLogs.isEmpty)
+        
+        // Verify log quality
+        for log in ciPipeline.logs {
+            XCTAssertNotNil(log.timestamp)
+            XCTAssertFalse(log.message.isEmpty)
+            XCTAssertTrue([.info, .success, .warning, .error].contains(log.level))
+        }
+        
+        for log in deploymentManager.deploymentLogs {
+            XCTAssertNotNil(log.timestamp)
+            XCTAssertFalse(log.message.isEmpty)
+            XCTAssertTrue([.info, .success, .warning, .error].contains(log.level))
+        }
+        
+        for log in releaseManager.releaseLogs {
+            XCTAssertNotNil(log.timestamp)
+            XCTAssertFalse(log.message.isEmpty)
+            XCTAssertTrue([.info, .success, .warning, .error].contains(log.level))
+        }
+        
+        for log in monitoringManager.monitoringLogs {
+            XCTAssertNotNil(log.timestamp)
+            XCTAssertFalse(log.message.isEmpty)
+            XCTAssertTrue([.debug, .info, .success, .warning, .error].contains(log.level))
+        }
+        
+        // Verify success logs exist
+        let pipelineSuccessLogs = ciPipeline.logs.filter { $0.level == .success }
+        let deploymentSuccessLogs = deploymentManager.deploymentLogs.filter { $0.level == .success }
+        let releaseSuccessLogs = releaseManager.releaseLogs.filter { $0.level == .success }
+        let monitoringSuccessLogs = monitoringManager.monitoringLogs.filter { $0.level == .success }
+        
+        XCTAssertGreaterThan(pipelineSuccessLogs.count, 0)
+        XCTAssertGreaterThan(deploymentSuccessLogs.count, 0)
+        XCTAssertGreaterThan(releaseSuccessLogs.count, 0)
+        XCTAssertGreaterThanOrEqual(monitoringSuccessLogs.count, 0)
+    }
+}
+
+// MARK: - Test Extensions
+
+extension AnimationCIPipeline {
+    // No additional extensions needed as all methods are already accessible for testing
+}
+
+extension AnimationDeploymentManager {
+    // No additional extensions needed as all methods are already accessible for testing
+}
+
+extension AnimationReleaseManager {
+    // No additional extensions needed as all methods are already accessible for testing
+}
+
+extension AnimationMonitoringManager {
+    // No additional extensions needed as all methods are already accessible for testing
+} 

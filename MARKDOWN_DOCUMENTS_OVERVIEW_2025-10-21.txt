@@ -1,0 +1,946 @@
+Markdown Documents Overview
+Generated: martes, 21 de octubre de 2025, 14:33:43 CEST
+
+- Path: .build/checkouts/SwiftKeychainWrapper/README.md
+  Title: SwiftKeychainWrapper
+
+- Path: .build/checkouts/ViewInspector/guide_gestures.md
+  Title: Gestures
+
+- Path: .build/checkouts/ViewInspector/guide_popups.md
+  Title: System popup views
+
+- Path: .build/checkouts/ViewInspector/guide_styles.md
+  Title: Styles
+
+- Path: .build/checkouts/ViewInspector/guide_watchOS.md
+  Title: View Hosting on watchOS
+
+- Path: .build/checkouts/ViewInspector/guide.md
+  Title: Inspection guide
+
+- Path: .build/checkouts/ViewInspector/readiness.md
+  Title: ViewInspector readiness list
+
+- Path: .build/checkouts/ViewInspector/README.md
+  Title: <h1 align="center">ViewInspector 🕵️‍♂️ for SwiftUI</h1>
+ Why?
+
+- Path: .snapshots/readme.md
+  Title: Snapshots Directory
+
+- Path: .snapshots/sponsors.md
+  Title: Thank you for using Snapshots for AI
+
+- Path: BUILD_ERRORS_2025-08-22_14-31-00.md
+  Title:  Build Errors (2025-08-22_14-31-00)
+
+- Path: build_errors_2025-08-22_15-51-11.md
+  Title: (no title found)
+
+- Path: build_errors_2025-08-22_16-02-05.md
+  Title: (no title found)
+
+- Path: build_errors_2025-08-22_16-04-51.md
+  Title: (no title found)
+
+- Path: build_errors_2025-08-22_16-08-51.md
+  Title: (no title found)
+
+- Path: build_errors_2025-08-22_16-20-11.md
+  Title: (no title found)
+
+- Path: build_errors_2025-08-22_17-40-43.md
+  Title: (no title found)
+
+- Path: build_errors_2025-08-22_17-45-53.md
+  Title: (no title found)
+
+- Path: build_errors_2025-08-22_17-52-18.md
+  Title: (no title found)
+
+- Path: build_errors_2025-08-22_17-53-39.md
+  Title: (no title found)
+
+- Path: build_errors_2025-08-22_17-57-11.md
+  Title: (no title found)
+
+- Path: build_errors_2025-08-22_18-04-23.md
+  Title: (no title found)
+
+- Path: build_errors_2025-10-21_12-37-38.md
+  Title: (no title found)
+
+- Path: build_errors_2025-10-21_12-53-11.md
+  Title: (no title found)
+
+- Path: build_errors_2025-10-21_13-27-18.md
+  Title: (no title found)
+
+- Path: build_errors_20250821_153600.md
+  Title: Build errors (20250821_153600)
+
+- Path: build_errors_20250821_153850.md
+  Title: Build errors (20250821_153850)
+
+- Path: build_errors_20250821_155249.md
+  Title: Build errors (20250821_155249)
+
+- Path: build_errors_product_2025-08-22_18-09-05.md
+  Title: (no title found)
+
+- Path: BUILD_ERRORS_REPORT.md
+  Title: Build Errors Report
+
+- Path: build_output_2025-08-22_15-44-53_errors.md
+  Title: (no title found)
+
+- Path: build_output_2025-08-22_15-47-26_errors.md
+  Title: (no title found)
+
+- Path: build_output_2025-08-29_15-48-07_errors.md
+  Title: Build Errors (2025-08-29_15-48-07)
+
+- Path: build_output_2025-08-29_15-52-10_warnings.md
+  Title: Build Warnings (2025-08-29_15-52-10)
+
+- Path: build_output_2025-08-29_16-14-16_errors.md
+  Title: (no title found)
+
+- Path: build_output_2025-08-29_16-17-02_errors.md
+  Title: (no title found)
+
+- Path: build_output_2025-08-29_16-18-42_errors.md
+  Title:  - 452:/Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/Sources/SiriMacApp/Models/AnimationSystemIntegrationTypes.swift:148:13: warning: variable 'suite' was never mutated; consider changing to 'let' constant
+
+- Path: build_output_2025-08-29_16-20-21_warnings.md
+  Title: (no title found)
+
+- Path: build_output_2025-08-29_16-20-32_warnings.md
+  Title:  - 27:note: Building targets in dependency order
+
+- Path: build_output_2025-08-29_16-30-37_errors.md
+  Title:  - 748:/Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/Sources/SiriMacApp/Models/AnimationSystemIntegrationTypes.swift:148:13: warning: variable 'suite' was never mutated; consider changing to 'let' constant
+
+- Path: build_output_2025-08-29_16-32-12_warnings.md
+  Title: (no title found)
+
+- Path: build_output_2025-08-29_16-32-56_warnings.md
+  Title:  - 27:note: Building targets in dependency order
+
+- Path: build_output_2025-08-29_16-45-18_errors.md
+  Title:  - 528:/Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/Sources/SiriMacApp/ProductionDeploymentManager.swift:536:31: warning: no 'async' operations occur within 'await' expression
+
+- Path: build_output_2025-08-29_16-48-46_warnings.md
+  Title:  - 27:note: Building targets in dependency order
+
+- Path: build_output_2025-08-29_17-00-55_errors.md
+  Title:  - 813:/Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/Sources/SiriMacApp/Models/AnimationSystemIntegrationTypes.swift:148:13: warning: variable 'suite' was never mutated; consider changing to 'let' constant
+
+- Path: build_output_2025-08-29_17-02-32_warnings.md
+  Title:  - 27:note: Building targets in dependency order
+
+- Path: build_output_2025-08-29_17-10-16_errors.md
+  Title:  - 456:/Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/Sources/SiriMacApp/Models/AnimationSystemIntegrationTypes.swift:148:13: warning: variable 'suite' was never mutated; consider changing to 'let' constant
+
+- Path: build_output_2025-08-29_17-12-02_warnings.md
+  Title:  - 27:note: Building targets in dependency order
+
+- Path: build_output_2025-08-29_17-23-06_errors.md
+  Title:  - 805:/Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/Sources/SiriMacApp/Models/AnimationSystemIntegrationTypes.swift:148:13: warning: variable 'suite' was never mutated; consider changing to 'let' constant
+
+- Path: build_output_2025-08-29_17-24-49_warnings.md
+  Title:  - 27:note: Building targets in dependency order
+
+- Path: build_output_2025-08-29_17-31-01_errors.md
+  Title:  - 702:/Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/Sources/SiriMacApp/ProductionDeploymentManager.swift:536:31: warning: no 'async' operations occur within 'await' expression
+
+- Path: build_output_2025-08-29_17-32-27_warnings.md
+  Title:  - 27:note: Building targets in dependency order
+
+- Path: build_output_2025-08-29_17-42-54_errors.md
+  Title:  - 807:/Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/Sources/SiriMacApp/Models/AnimationSystemIntegrationTypes.swift:148:13: warning: variable 'suite' was never mutated; consider changing to 'let' constant
+
+- Path: build_output_2025-08-29_17-45-07_warnings.md
+  Title:  - 27:note: Building targets in dependency order
+
+- Path: build_output_2025-08-29_17-48-38_errors.md
+  Title: (no title found)
+
+- Path: build_output_2025-10-21_13-21-37_errors.md
+  Title:  - 1:warning: 'ai_macos_app_sergio': found 3 file(s) which are unhandled; explicitly declare them as resources or exclude from the target
+
+- Path: build_output_2025-10-21_13-22-39_errors.md
+  Title: (no title found)
+
+- Path: BUILD_WARNING_FIXES_PROGRESS.md
+  Title: Build Warning Fixes Progress Report
+
+- Path: BUILD_WARNING_REPORT.md
+  Title: Build Warnings Report
+
+- Path: build_warnings_2025-08-22_15-51-30.md
+  Title: (no title found)
+
+- Path: build_warnings_2025-08-22_15-51-48.md
+  Title: (no title found)
+
+- Path: build_warnings_2025-08-22_16-05-45.md
+  Title: (no title found)
+
+- Path: build_warnings_2025-08-22_16-06-07.md
+  Title: (no title found)
+
+- Path: build_warnings_2025-08-22_17-31-25.md
+  Title: (no title found)
+
+- Path: build_warnings_2025-08-22_17-34-03.md
+  Title: (no title found)
+
+- Path: build_warnings_2025-08-22_17-55-56.md
+  Title: (no title found)
+
+- Path: build_warnings_2025-10-21_12-40-28.md
+  Title: (no title found)
+
+- Path: build_warnings_2025-10-21_12-41-03.md
+  Title:  - 56:/Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/Sources/SiriMacApp/Models/AnimationSystemIntegrationTypes.swift:148:13: warning: variable 'suite' was never mutated; consider changing to 'let' constant
+
+- Path: build_warnings_2025-10-21_12-53-40.md
+  Title:  - 13:/Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/Sources/SiriMacApp/Models/AnimationSystemIntegrationTypes.swift:148:13: warning: variable 'suite' was never mutated; consider changing to 'let' constant
+
+- Path: build_warnings_2025-10-21_12-55-52.md
+  Title:  - 40:/Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/Sources/SiriMacApp/ProductionDeploymentManager.swift:536:31: warning: no 'async' operations occur within 'await' expression
+
+- Path: build_warnings_2025-10-21_13-27-51.md
+  Title:  - 57:/Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/Sources/SiriMacApp/Models/AnimationSystemIntegrationTypes.swift:148:13: warning: variable 'suite' was never mutated; consider changing to 'let' constant
+
+- Path: build_warnings_2025-10-21_13-33-20.md
+  Title:  - 1:warning: 'ai_macos_app_sergio': found 3 file(s) which are unhandled; explicitly declare them as resources or exclude from the target
+
+- Path: build_warnings_2025-10-21_13-34-16.md
+  Title:  - 1:warning: 'ai_macos_app_sergio': Invalid Exclude '/Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/Sources/SiriMacApp/Tests/SiriMacAppTests/TaskListSecondColumnTests.disabled': File not found.
+
+- Path: build_warnings_2025-10-21_13-35-14.md
+  Title: (no title found)
+
+- Path: build_warnings_20250821_153600.md
+  Title: Build warnings (20250821_153600)
+
+- Path: build_warnings_20250821_153850.md
+  Title: Build warnings (20250821_153850)
+
+- Path: build_warnings_20250821_155249.md
+  Title: Build warnings (20250821_155249)
+
+- Path: build_warnings_product_2025-08-22_18-25-20.md
+  Title: (no title found)
+
+- Path: build_warnings_product_2025-08-22_18-25-32.md
+  Title: (no title found)
+
+- Path: docs/Future_Developments/Animation/Animation_System_archive/ComprehensiveProjectArchive.md
+  Title: Animation System Comprehensive Project Archive
+
+- Path: docs/Future_Developments/Animation/Animation_System_archive/FinalProjectClosureReport.md
+  Title: Animation System Final Project Closure Report
+
+- Path: docs/Future_Developments/Animation/Animation_System_archive/FutureDevelopmentRoadmap.md
+  Title: Animation System Future Development Roadmap
+
+- Path: docs/Future_Developments/Animation/Animation_System_archive/LegacyImpactStories.md
+  Title: Animation System Legacy Impact Stories
+
+- Path: docs/Future_Developments/Animation/Animation_System_archive/LessonsLearnedDocumentation.md
+  Title: Animation System Lessons Learned Documentation
+
+- Path: docs/Future_Developments/Animation/Animation_System_archive/PostProjectReflectionReport.md
+  Title: Animation System Post-Project Reflection Report
+
+- Path: docs/Future_Developments/Animation/Animation_System_archive/ProjectArchiveGuide.md
+  Title: Animation System Project Archive Guide
+
+- Path: docs/Future_Developments/Animation/Animation_System_archive/ProjectHistoricalTimeline.md
+  Title: Animation System Project Historical Timeline
+
+- Path: docs/Future_Developments/Animation/animation-system/AnimationSystem_Accessibility_Compliance_Guide.md
+  Title: Animation System Accessibility Compliance Guide
+
+- Path: docs/Future_Developments/Animation/animation-system/AnimationSystem_Accessibility_Guide.md
+  Title: Animation System Accessibility Guide
+
+- Path: docs/Future_Developments/Animation/animation-system/AnimationSystem_API_Documentation.md
+  Title: Animation System API Documentation
+
+- Path: docs/Future_Developments/Animation/animation-system/AnimationSystem_Best_Practices.md
+  Title: Animation System Best Practices
+
+- Path: docs/Future_Developments/Animation/animation-system/AnimationSystem_Integration_Guide.md
+  Title: Animation System Integration Guide
+
+- Path: docs/Future_Developments/Animation/animation-system/AnimationSystem_Performance_Guide.md
+  Title: Animation System Performance Guide
+
+- Path: docs/Future_Developments/Animation/animation-system/AnimationSystem_Performance_Optimization_Guide.md
+  Title: Animation System Performance Optimization Guide
+
+- Path: docs/Future_Developments/Animation/animation-system/AnimationSystem_Troubleshooting_Guide.md
+  Title: Animation System Troubleshooting Guide
+
+- Path: docs/Future_Developments/Animation/animation-system/AnimationSystem_Troubleshooting.md
+  Title: Animation System Troubleshooting Guide
+
+- Path: docs/Future_Developments/Animation/animation-system/AnimationSystemArchivalChecklist.md
+  Title: Subtask 3.23: Animation System Archival & Next Steps Checklist
+
+- Path: docs/Future_Developments/Animation/animation-system/AnimationSystemBestPractices.md
+  Title: Subtask 3.12: Animation System Best Practices & Usage Patterns
+
+- Path: docs/Future_Developments/Animation/animation-system/AnimationSystemCelebrationAndRecognition.md
+  Title: Subtask 3.16: Animation System Project Celebration & Contributor Recognition
+
+- Path: docs/Future_Developments/Animation/animation-system/AnimationSystemClosureReport.md
+  Title: Subtask 3.23: Animation System Project Closure Report
+
+- Path: docs/Future_Developments/Animation/animation-system/AnimationSystemCommunityFeedback.md
+  Title: Subtask 3.19: Animation System Community & Stakeholder Feedback
+
+- Path: docs/Future_Developments/Animation/animation-system/AnimationSystemCommunityGovernance.md
+  Title: Subtask 3.16: Animation System Community Governance & Contribution Guidelines
+
+- Path: docs/Future_Developments/Animation/animation-system/AnimationSystemCommunityHandoffAnnouncement.md
+  Title: Subtask 3.16: Animation System Community Handoff Announcement
+
+- Path: docs/Future_Developments/Animation/animation-system/AnimationSystemContinuousImprovement.md
+  Title: Subtask 3.13: Animation System Continuous Improvement Pipeline & Reporting
+
+- Path: docs/Future_Developments/Animation/animation-system/AnimationSystemEcosystemMetrics.md
+  Title: Subtask 3.18: Animation System Ecosystem Metrics & Reporting
+
+- Path: docs/Future_Developments/Animation/animation-system/AnimationSystemExtensionMarketplace.md
+  Title: Subtask 3.18: Animation System Extension Marketplace
+
+- Path: docs/Future_Developments/Animation/animation-system/AnimationSystemFundingOpportunities.md
+  Title: Subtask 3.21: Animation System Funding Opportunities
+
+- Path: docs/Future_Developments/Animation/animation-system/AnimationSystemFundingProposals.md
+  Title: Subtask 3.21: Animation System Funding Proposals & Application Materials
+
+- Path: docs/Future_Developments/Animation/animation-system/AnimationSystemFutureOpportunities.md
+  Title: Subtask 3.15: Animation System Future Opportunities & Planning
+
+- Path: docs/Future_Developments/Animation/animation-system/AnimationSystemGlobalEvents.md
+  Title: Subtask 3.22: Animation System Global Events & Conferences
+
+- Path: docs/Future_Developments/Animation/animation-system/AnimationSystemGlobalImpactReport.md
+  Title: Subtask 3.22: Animation System Global Impact Report
+
+- Path: docs/Future_Developments/Animation/animation-system/AnimationSystemGovernanceReview.md
+  Title: Subtask 3.19: Animation System Governance & Leadership Review
+
+- Path: docs/Future_Developments/Animation/animation-system/AnimationSystemHandoffAnnouncement.md
+  Title: Subtask 3.23: Animation System Handoff Announcement
+
+- Path: docs/Future_Developments/Animation/animation-system/AnimationSystemImpactAssessment.md
+  Title: Subtask 3.21: Animation System Impact Assessment
+
+- Path: docs/Future_Developments/Animation/animation-system/AnimationSystemInnovationLabOverview.md
+  Title: Subtask 3.20: Animation System Innovation Lab Overview
+
+- Path: docs/Future_Developments/Animation/animation-system/AnimationSystemIntegrationGuide.md
+  Title: Subtask 3.18: Animation System Integration Guide & Sample Integrations
+
+- Path: docs/Future_Developments/Animation/animation-system/AnimationSystemInternationalPartnerships.md
+  Title: Subtask 3.22: Animation System International Partnerships & Regional Hubs
+
+- Path: docs/Future_Developments/Animation/animation-system/AnimationSystemKnowledgeTransferChecklist.md
+  Title: Subtask 3.16: Animation System Knowledge Transfer & Training Checklist
+
+- Path: docs/Future_Developments/Animation/animation-system/AnimationSystemLocalizationPlan.md
+  Title: Subtask 3.22: Animation System Localization & Translation Plan
+
+- Path: docs/Future_Developments/Animation/animation-system/AnimationSystemMaintainerOnboarding.md
+  Title: Subtask 3.14: Animation System Maintainer Onboarding & Handover
+
+- Path: docs/Future_Developments/Animation/animation-system/AnimationSystemMaintenanceSchedule.md
+  Title: Subtask 3.14: Animation System Maintenance Procedures & Schedules
+
+- Path: docs/Future_Developments/Animation/animation-system/AnimationSystemMetricsAnalysis.md
+  Title: Subtask 3.15: Animation System Metrics & Outcomes Analysis
+
+- Path: docs/Future_Developments/Animation/animation-system/AnimationSystemNextPhaseRoadmap.md
+  Title: Subtask 3.15: Animation System Next Phase Roadmap
+
+- Path: docs/Future_Developments/Animation/animation-system/AnimationSystemPartnerships.md
+  Title: Subtask 3.18: Animation System Strategic Partnerships & Advocacy
+
+- Path: docs/Future_Developments/Animation/animation-system/AnimationSystemPostReleaseChecklist.md
+  Title: Subtask 3.13: Animation System Post-Release QA & Validation Checklist
+
+- Path: docs/Future_Developments/Animation/animation-system/AnimationSystemPrototypingShowcase.md
+  Title: Subtask 3.20: Animation System Prototyping Showcase
+
+- Path: docs/Future_Developments/Animation/animation-system/AnimationSystemReleaseNotes.md
+  Title: Subtask 3.12: Animation System Release Notes & Migration Guide
+
+- Path: docs/Future_Developments/Animation/animation-system/AnimationSystemResearchProjects.md
+  Title: Subtask 3.20: Animation System Research Projects
+
+- Path: docs/Future_Developments/Animation/animation-system/AnimationSystemResearchPublications.md
+  Title: Subtask 3.20: Animation System Research Publications
+
+- Path: docs/Future_Developments/Animation/animation-system/AnimationSystemRetrospectiveReport.md
+  Title: Subtask 3.15: Animation System Retrospective Report
+
+- Path: docs/Future_Developments/Animation/animation-system/AnimationSystemRoadmap.md
+  Title: Subtask 3.14: Animation System Long-Term Roadmap
+
+- Path: docs/Future_Developments/Animation/animation-system/AnimationSystemRoadmapReview.md
+  Title: Subtask 3.23: Animation System Roadmap Review & Final Audit
+
+- Path: docs/Future_Developments/Animation/animation-system/AnimationSystemSupportGuide.md
+  Title: Subtask 3.14: Animation System Support Guide
+
+- Path: docs/Future_Developments/Animation/animation-system/AnimationSystemSustainabilityPlan.md
+  Title: Subtask 3.21: Animation System Sustainability Plan
+
+- Path: docs/Future_Developments/Animation/animation-system/AnimationSystemSustainabilityReport.md
+  Title: Subtask 3.19: Animation System Sustainability & Vision Report
+
+- Path: docs/Future_Developments/Animation/animation-system/AnimationSystemUserAcceptanceChecklist.md
+  Title: Subtask 3.12: Animation System User Acceptance & QA Checklist
+
+- Path: docs/Future_Developments/Animation/animation-system/AnimationSystemVisionUpdate.md
+  Title: Subtask 3.19: Animation System Vision & Mission Update
+
+- Path: docs/Future_Developments/Animation/community/CommunityHandoffMaterials.md
+  Title: Animation System Community Handoff Materials
+
+- Path: docs/Future_Developments/Animation/community/CommunitySurveyResults.md
+  Title: Animation System Community Survey Results
+
+- Path: docs/Future_Developments/Animation/community/CommunitySustainabilityPlan.md
+  Title: Animation System Community Sustainability Plan
+
+- Path: docs/Future_Developments/development/DefensiveProgrammingGuide.md
+  Title: 🛡️ Defensive Programming Guide for Test Suite
+
+- Path: docs/Future_Developments/development/Errors.md
+  Title: 🚨 Test Suite Errors and Failures Documentation
+
+- Path: docs/Future_Developments/development/MoveProjectPickerToTaskDetailsFeature.md
+  Title: Move Project Picker to Task Details Feature
+
+- Path: docs/Future_Developments/development/NewDevelopmentPhase_Part2_Accessibility.md
+  Title: 🚀 New Development Phase - Part 2: Project 3 Task 3.0.2 - Accessibility Enhancements (TDD)
+
+- Path: docs/Future_Developments/development/NewDevelopmentPhase_Part2.md
+  Title: 📦 New Development Phase (Part 2)
+
+- Path: docs/Future_Developments/development/NewDevelopmentPhase_Part3.md
+  Title: ## Improvement: Animation System Sustainability Review & Long-Term Vision Complete (Subtask 3.19)
+
+- Path: docs/Future_Developments/development/NewDevelopmentPhase_Part4_backup_before_dedup.md
+  Title: Project 3 Task 3.3: Performance Optimization (TDD)
+
+- Path: docs/Future_Developments/development/NewDevelopmentPhase_Part4_NextSteps.md
+  Title: New Development Phase Part 4 - Next Steps Documentation
+
+- Path: docs/Future_Developments/development/NewDevelopmentPhase_Part4_Step1_NextPhase_Update.md
+  Title: NewDevelopmentPhase Part 4 - Next Phase Update (Step 1)
+
+- Path: docs/Future_Developments/development/NewDevelopmentPhase_Part4_Step1_Progress_Update.md
+  Title: NewDevelopmentPhase Part 4 - Progress Update (Step 1)
+
+- Path: docs/Future_Developments/development/NewDevelopmentPhase_Part4_Step1_Update.md
+  Title: NewDevelopmentPhase Part 4 - Step 1 Update
+
+- Path: docs/Future_Developments/development/NewDevelopmentPhase_Part4_Step10_NextPhase_Update.md
+  Title: NewDevelopmentPhase_Part4_Step10 - Subtask 4.1.3: Conflict Detection & Resolution Tests
+
+- Path: docs/Future_Developments/development/NewDevelopmentPhase_Part4_Step11_NextPhase_Update.md
+  Title: NewDevelopmentPhase_Part4_Step11 - Subtask 4.1.4: Hotkey Persistence Tests
+
+- Path: docs/Future_Developments/development/NewDevelopmentPhase_Part4_Step12_NextPhase_Update.md
+  Title: NewDevelopmentPhase_Part4_Step12 - Subtask 4.1.5: Hotkey Change Detection Tests
+
+- Path: docs/Future_Developments/development/NewDevelopmentPhase_Part4_Step13_NextPhase_Update.md
+  Title: NewDevelopmentPhase_Part4_Step13 - Subtask 4.1.6: Mock Hotkey System for Testing
+
+- Path: docs/Future_Developments/development/NewDevelopmentPhase_Part4_Step14_NextPhase_Update.md
+  Title: NewDevelopmentPhase_Part4_Step14 - Subtask 4.1.7: Create Hotkey Configuration UI
+
+- Path: docs/Future_Developments/development/NewDevelopmentPhase_Part4_Step15_NextPhase_Update.md
+  Title: NewDevelopmentPhase_Part4_Step15 - Subtask 4.1.8: Implement Hotkey Validation System
+
+- Path: docs/Future_Developments/development/NewDevelopmentPhase_Part4_Step16_NextPhase_Update.md
+  Title: NewDevelopmentPhase_Part4_Step16 - Subtask 4.1.9: Add Conflict Detection and Resolution
+
+- Path: docs/Future_Developments/development/NewDevelopmentPhase_Part4_Step17_Update.md
+  Title: NewDevelopmentPhase_Part4_Step17 - Subtask 4.1.10: Implement Hotkey Persistence
+
+- Path: docs/Future_Developments/development/NewDevelopmentPhase_Part4_Step18_Update.md
+  Title: NewDevelopmentPhase_Part4_Step18 - Subtask 4.1.11: Add Hotkey Change Detection
+
+- Path: docs/Future_Developments/development/NewDevelopmentPhase_Part4_Step2_NextPhase_Update.md
+  Title: NewDevelopmentPhase Part 4 - Next Phase Update (Step 2)
+
+- Path: docs/Future_Developments/development/NewDevelopmentPhase_Part4_Step3_NextPhase_Update.md
+  Title: NewDevelopmentPhase Part 4 - Next Phase Update (Step 3)
+
+- Path: docs/Future_Developments/development/NewDevelopmentPhase_Part4_Step4_NextPhase_Update.md
+  Title: NewDevelopmentPhase Part 4 - Next Phase Update (Step 4)
+
+- Path: docs/Future_Developments/development/NewDevelopmentPhase_Part4_Step5_NextPhase_Update.md
+  Title: NewDevelopmentPhase Part 4 - Next Phase Update (Step 5)
+
+- Path: docs/Future_Developments/development/NewDevelopmentPhase_Part4_Step5.6.5.md
+  Title: 📈 Subtask 5.6.4 Complete & Transition to Subtask 5.6.5 (TDD Knowledge Assessment System)
+
+- Path: docs/Future_Developments/development/NewDevelopmentPhase_Part4_Step5.6.6.md
+  Title: Subtask 5.6.6: Document TDD Best Practices
+
+- Path: docs/Future_Developments/development/NewDevelopmentPhase_Part4_Step6_NextPhase_Update.md
+  Title: NewDevelopmentPhase Part 4 - Next Phase Update (Step 6)
+
+- Path: docs/Future_Developments/development/NewDevelopmentPhase_Part4_Step7_NextPhase_Update.md
+  Title: NewDevelopmentPhase_Part4_Step7 - Task 4.1.1: Hotkey Configuration UI Tests
+
+- Path: docs/Future_Developments/development/NewDevelopmentPhase_Part4_Step8_NextPhase_Update.md
+  Title: NewDevelopmentPhase_Part4_Step8 - Subtask 4.1.2: Hotkey Validation System Tests
+
+- Path: docs/Future_Developments/development/NewDevelopmentPhase_Part4_Step9_NextPhase_Update.md
+  Title: NewDevelopmentPhase_Part4_Step9 - Subtask 4.1.2: Hotkey Validation System Tests
+
+- Path: docs/Future_Developments/development/NewDevelopmentPhase_Part4_Update_Jan15.md
+  Title: NewDevelopmentPhase Part 4 - Improvement Documentation & Next Steps
+
+- Path: docs/Future_Developments/development/NewDevelopmentPhase_Part4.md
+  Title: New Development Phase - Part 4: TDD Implementation & Progress Tracking
+
+- Path: docs/Future_Developments/development/NextDevelopmentPhase_Updated.md
+  Title: 🚀 Next Development Phase - Global Accessibility Feature
+
+- Path: docs/Future_Developments/development/NextDevelopmentPhase.md
+  Title: 🚀 Next Development Phase - Global Accessibility Feature
+
+- Path: docs/Future_Developments/development/Phase2Development.md
+  Title: 🚀 Phase 2 Development Plan
+
+- Path: docs/Future_Developments/development/progress_report.md
+  Title: 📊 Progress Report: Systematic Test Suite Cleanup
+
+- Path: docs/Future_Developments/development/README.md
+  Title: 🚀 Development Documentation
+
+- Path: docs/Future_Developments/development/RemoveAttachFileButtonFeature.md
+  Title: Remove Attach File Button Feature
+
+- Path: docs/Future_Developments/development/RemovePriorityProjectDateFeature.md
+  Title: Remove Priority Project Date Feature
+
+- Path: docs/Future_Developments/development/RemoveSubtasksTitleFeature.md
+  Title: Remove Subtasks Title Feature
+
+- Path: docs/Future_Developments/development/ReviewDevelopmentPhase.md
+  Title: 🚀 Review Development Phase - Comprehensive Project Assessment
+
+- Path: docs/Future_Developments/development/StepsReview_6_July_2025.md
+  Title: 🚀 Steps Review - 6 July 2025: Critical Build and Test Integrity Restoration
+
+- Path: docs/Future_Developments/development/StepsReview_7_July_2025.md
+  Title: 🚀 Steps Review - 7 July 2025: Systematic Test Suite Cleanup Continuation
+
+- Path: docs/Future_Developments/development/StepsReview_8_July_2025.md
+  Title: 🚀 Steps Review - 8 July 2025: Post-Test Suite Cleanup Development Phase
+
+- Path: docs/Future_Developments/development/Subtask_5_2_1_Completion_Report.md
+  Title: Subtask 5.2.1: User Acceptance Test Strategy Design - TDD Completion Report
+
+- Path: docs/Future_Developments/development/Task3_1_RefactoringPlan.md
+  Title: Task 3.1: Refactor Files with API Mismatches - Comprehensive Plan
+
+- Path: docs/Future_Developments/development/TaskCollapseProjectSectionFeature.md
+  Title: Task Collapse Project Section Feature
+
+- Path: docs/Future_Developments/development/TaskCollapseSpaceRemovalFeature.md
+  Title: Task Collapse Space Removal Feature
+
+- Path: docs/Future_Developments/development/TaskCollapseSubtaskSectionFeature.md
+  Title: Task Collapse Subtask Section Feature
+
+- Path: docs/Future_Developments/development/TaskDetailViewFeature.md
+  Title: Task Detail View Feature
+
+- Path: docs/Future_Developments/development/TaskDetailViewNestedTasksFeature.md
+  Title: Task Detail View Nested Tasks Feature
+
+- Path: docs/Future_Developments/development/TaskListSecondColumnFeature.md
+  Title: Task List Second Column Feature
+
+- Path: docs/Future_Developments/development/TaskProjectAssignmentDropdownFeature.md
+  Title: Task Project Assignment Dropdown Feature
+
+- Path: docs/Future_Developments/development/TaskTimeTrackingFeature.md
+  Title: Task Time Tracking Feature
+
+- Path: docs/Future_Developments/development/TDD_Best_Practices.md
+  Title: TDD Best Practices
+
+- Path: docs/Future_Developments/development/TDD_Subtask_5_6_10_Completion_Report.md
+  Title: TDD Subtask 5.6.10 Completion Report
+
+- Path: docs/Future_Developments/development/TDD_Subtask_5_6_11_Completion_Report.md
+  Title: TDD Subtask 5.6.11 Completion Report: TDD Success Metrics Tracking
+
+- Path: docs/Future_Developments/development/TDD_Subtask_5_6_12_Completion_Report.md
+  Title: TDD Subtask 5.6.12 Completion Report
+
+- Path: docs/Future_Developments/development/TDD_Subtask_5_6_7_Completion_Report.md
+  Title: Subtask 5.6.7: Create TDD Workflow Guides - COMPLETION REPORT
+
+- Path: docs/Future_Developments/development/TDD_Subtask_5_6_8_Completion_Report.md
+  Title: Subtask 5.6.8: Develop TDD Code Review Checklist - COMPLETION REPORT
+
+- Path: docs/Future_Developments/development/TDD_Subtask_5_6_9_Completion_Report.md
+  Title: TDD Subtask 5.6.9 Completion Report
+
+- Path: docs/Future_Developments/development/TDD_Workflow_Guide.md
+  Title: TDD Workflow Guide
+
+- Path: docs/Future_Developments/development/Work_Log_6_July_2025.md
+  Title: Work Log - July 6, 2025
+
+- Path: docs/Future_Developments/development/Work_Log_7_July_2025.md
+  Title: Work Log - July 7, 2025
+
+- Path: docs/Future_Developments/development/WORK_PLAN_Review_6_July_2025.md
+  Title: WORK_PLAN_Review_6_July_2025
+
+- Path: docs/Future_Developments/development/WORK_PLAN_Review_7_July_2025.md
+  Title: WORK_PLAN_Review_7_July_2025
+
+- Path: docs/Future_Developments/development/WorkPlan_2025-07-07_Part10.md
+  Title: Work Plan 2025-07-07 - Part 10: MenuAppearanceAnimationTests.swift.disabled Analysis
+
+- Path: docs/Future_Developments/development/WorkPlan_2025-07-07_Part11.md
+  Title: Work Plan 2025-07-07 - Part 11: QualityAssuranceFoundationTests.swift.disabled Analysis
+
+- Path: docs/Future_Developments/development/WorkPlan_2025-07-07_Part12.md
+  Title: Work Plan 2025-07-07 - Part 12: QualityDashboardIntegrationTests.swift.disabled Analysis
+
+- Path: docs/Future_Developments/development/WorkPlan_2025-07-07_Part13.md
+  Title: 🚀 Work Plan - 7 July 2025 (Part 13): QualityDashboardViewTests.swift.disabled Analysis & Fix
+
+- Path: docs/Future_Developments/development/WorkPlan_2025-07-07_Part14.md
+  Title: 🚀 Work Plan - 7 July 2025 (Part 14): HighContrastModeTests.swift.disabled Analysis & Re-enablement
+
+- Path: docs/Future_Developments/development/WorkPlan_2025-07-07_Part15.md
+  Title: 🚀 Work Plan - 7 July 2025 (Part 15): KeyboardNavigationTests.swift.disabled Analysis & Re-enablement
+
+- Path: docs/Future_Developments/development/WorkPlan_2025-07-07_Part2.md
+  Title: 🚀 Work Plan - 7 July 2025 (Part 2): Systematic Test Suite Cleanup Continuation
+
+- Path: docs/Future_Developments/development/WorkPlan_2025-07-07_Part3.md
+  Title: 🚀 Work Plan - 7 July 2025 (Part 3): Systematic Test Suite Cleanup Continuation
+
+- Path: docs/Future_Developments/development/WorkPlan_2025-07-07_Part4.md
+  Title: 🚀 Work Plan - 7 July 2025: Part 4 - AnimationAccessibilityComplianceTests.swift.disabled Analysis
+
+- Path: docs/Future_Developments/development/WorkPlan_2025-07-07_Part5.md
+  Title: 🚀 Work Plan - 7 July 2025: Part 5 - AnimationReleaseTests.swift.disabled Analysis
+
+- Path: docs/Future_Developments/development/WorkPlan_2025-07-07_Part6.md
+  Title: 🚀 Work Plan - 7 July 2025: Part 6 - HapticFeedbackIntegrationTests.swift.disabled Analysis
+
+- Path: docs/Future_Developments/development/WorkPlan_2025-07-07_Part7.md
+  Title: 🚀 Work Plan - 7 July 2025: Part 7 - HighContrastModeTests.swift.disabled Analysis
+
+- Path: docs/Future_Developments/development/WorkPlan_2025-07-07_Part8.md
+  Title: 🚀 Work Plan - 7 July 2025: Part 8 - HotkeyVisualFeedbackUITests.swift.disabled Analysis
+
+- Path: docs/Future_Developments/development/WorkPlan_2025-07-07_Part9.md
+  Title: 🚀 Work Plan - 7 July 2025: Part 9 - KeyboardNavigationTests.swift.disabled Analysis
+
+- Path: docs/Future_Developments/development/WorkPlan_2025-07-07.md
+  Title: Work Plan - 7 July 2025: Test Suite Cleanup and Error Resolution
+
+- Path: docs/Future_Developments/development/WorkPlan_2025-07-08.md
+  Title: 🗓️ Work Plan - 8 July 2025
+
+- Path: docs/Future_Developments/development/WorkPlan_6_July_2025.md
+  Title: Work Plan - July 6, 2025
+
+- Path: docs/MarkdownImportFeature.md
+  Title: Markdown Import/Export Feature
+
+- Path: docs/project/ACCESSIBILITY_ENHANCEMENT_TASKS.md
+  Title:  Accessibility Enhancement Tasks
+[ ] 1. VoiceOver Support Optimization
+
+- Path: docs/project/CODE_ARCHITECTURE_REFACTORING_PROGRESS.md
+  Title: Code Architecture Refactoring Progress
+
+- Path: docs/project/CODE_ARCHITECTURE_REFACTORING_TASKS.md
+  Title: Code Architecture Refactoring Tasks
+
+- Path: docs/project/ERROR_HANDLING_AND_QUALITY_TASKS.md
+  Title:  Error Handling and Quality Assurance Tasks
+[ ] 1. Error Handling Standardization
+
+- Path: docs/project/FILES_TO_REVIEW/AchievementCelebrationMaterials.md
+  Title: Animation System Achievement Celebration Materials
+
+- Path: docs/project/FILES_TO_REVIEW/CHANGELOG_NextDevelopmentPhase.md
+  Title: 📋 Changelog - NextDevelopmentPhase.md
+
+- Path: docs/project/FILES_TO_REVIEW/exploration_summary.md
+  Title: SiriMacApp Project Exploration Summary
+
+- Path: docs/project/FILES_TO_REVIEW/InspirationReferenceMaterials.md
+  Title: Animation System Inspiration and Reference Materials
+
+- Path: docs/project/FILES_TO_REVIEW/Phase_1G_Progress_Review_2025-08-09.md
+  Title:  Phase 1G Progress Review (2025-08-09)
+
+- Path: docs/project/FILES_TO_REVIEW/Plan_11_July_2025.md
+  Title: 📋 Development Plan - July 11, 2025
+
+- Path: docs/project/FILES_TO_REVIEW/Project6_ProgressReport.md
+  Title: 📊 Project 6: Test Failure Remediation - Progress Report
+
+- Path: docs/project/FILES_TO_REVIEW/quick_assessment_results.md
+  Title: 🚀 Quick Assessment Results - Remaining 20 Files
+
+- Path: docs/project/FILES_TO_REVIEW/README.md
+  Title: 🏗️ Project Documentation
+
+- Path: docs/project/FILES_TO_REVIEW/release-notes-v1.2.0.md
+  Title: Release v1.2.0: Create Task from Note, TDD, and Robust AI Features
+
+- Path: docs/project/FILES_TO_REVIEW/Task_3_2_Accessibility_Implementation_Summary.md
+  Title: Task 3.2: Accessibility Implementation (TDD) - COMPLETED ✅
+
+- Path: docs/project/FILES_TO_REVIEW/Task5_0_Completion_Summary.md
+  Title: Task 5.0: TDD Foundation for QA - Completion Summary
+
+- Path: docs/project/MASTER_PROJECT_TASK_LIST.md
+  Title: Master Project Task List
+
+- Path: docs/project/PERFORMANCE_OPTIMIZATION_TASKS.md
+  Title: Performance Optimization Tasks
+
+- Path: docs/project/TaskListViewComponent_Refactoring_Report.md
+  Title: TaskListViewComponent Refactoring Report
+
+- Path: docs/project/TEST_SUITE_REHABILITATION_TASKS.md
+  Title: Test Suite Rehabilitation Tasks
+
+- Path: docs/project/UI_UX_ENHANCEMENT_TASKS.md
+  Title: UI/UX Enhancement Tasks
+
+- Path: docs/README.md
+  Title: 📚 AI macOS App Documentation
+
+- Path: docs/technical/New_Application_Functionalities_To_Implement.md
+  Title: 🚀 New Application Functionalities To Implement
+
+- Path: docs/technical/TO_CHECK_LATER_ON/API_DOCUMENTATION.md
+  Title: SiriMacApp - Comprehensive API Documentation
+
+- Path: docs/technical/TO_CHECK_LATER_ON/compilation_fixes_summary.md
+  Title: 🔧 Compilation Errors Fixed - Summary Report
+
+- Path: docs/technical/TO_CHECK_LATER_ON/Mock_Configuration_Fixes_Report.md
+  Title: 🔧 Mock Configuration Fixes Report
+
+- Path: docs/technical/TO_CHECK_LATER_ON/Speak_Functionality_Review_2025-08-09.md
+  Title: # Speak functionality: code and tests review (2025-08-09)
+
+- Path: docs/testing/DisabledTests.md
+  Title: Disabled Tests Documentation
+
+- Path: docs/testing/Failing_Tests_List.md
+  Title: 🚨 Failing Tests Comprehensive List
+
+- Path: docs/testing/HotkeyInteractionUITests_Failure_Analysis.md
+  Title: HotkeyInteractionUITests Failure Analysis
+
+- Path: docs/testing/optimized_test_analysis_methodology.md
+  Title: 🔧 Optimized Test Analysis Methodology
+
+- Path: docs/testing/TESTS.md
+  Title: 🧪 Test Documentation - AI macOS App
+
+- Path: docs/testing/TestSuiteOrganizationPlan.md
+  Title: Test Suite Organization Plan
+
+- Path: docs/testing/TestSuiteRemediation_Completion.md
+  Title: 🚀 Test Suite Remediation - Completion Report
+
+- Path: docs/testing/TO_CHECK_LATER_ON/AnimationDeploymentTests_Milestone_Report.md
+  Title: 🎉 AnimationDeploymentTests 100% Success Rate - Milestone Report
+
+- Path: docs/testing/TO_CHECK_LATER_ON/Edge_Case_Testing_Summary.md
+  Title: Edge Case Testing System - Implementation Summary
+
+- Path: docs/testing/TO_CHECK_LATER_ON/Edge_Case_Testing_System.md
+  Title: Edge Case Testing System
+
+- Path: docs/testing/TO_CHECK_LATER_ON/Project6_TestFailureRemediation.md
+  Title: ✅ Test Framework Configuration Issue Resolved
+
+- Path: docs/testing/TO_CHECK_LATER_ON/run_ui_tests_errors.md
+  Title: 🐞 UI Test Failure Documentation: run_ui_tests.log
+
+- Path: docs/testing/TO_CHECK_LATER_ON/Test_Execution_Error_Report.md
+  Title: Test Execution Error Report - Comprehensive Analysis
+
+- Path: docs/testing/TO_CHECK_LATER_ON/Test_Fixes_Implementation_Report.md
+  Title: 🚀 Test Fixes Implementation Report
+
+- Path: docs/testing/UI_Regression_Testing_System.md
+  Title: Automated UI Regression Testing System
+
+- Path: docs/testing/UI_Test_Authorization_Fix.md
+  Title: UI Test Authorization Fix Guide
+
+- Path: docs/testing/UI_Test_Configuration_Fix_Report.md
+  Title: UI Test Configuration Fix - Results Documentation
+
+- Path: docs/TO_CHECK_LATER/MD_To_Review/Accessibility_Element_Enablement_Fixes.md
+  Title: Accessibility Element Enablement Fixes
+
+- Path: docs/TO_CHECK_LATER/MD_To_Review/Brand_New_Features.md
+  Title: 🚀 Brand New Features - Advanced Navigation Scenarios
+
+- Path: docs/TO_CHECK_LATER/MD_To_Review/BUILD_AGGRESSIVE_UNBLOCKING_FIXES.md
+  Title: Aggressive Build Unblocking Fixes
+
+- Path: docs/TO_CHECK_LATER/MD_To_Review/BUILD_ERRORS_12_JULY_2025.md
+  Title: <!--# Build Error Resolution Plan — 12_Julio_2025-->
+ 1. Concurrency/Sendable Errors
+
+- Path: docs/TO_CHECK_LATER/MD_To_Review/BUILD_ERRORS_13_JULY_2025.md
+  Title: Build Errors - 13 July 2025 - **FIXED**
+
+- Path: docs/TO_CHECK_LATER/MD_To_Review/BUILD_ERRORS_14_JULY_2025_FIXES_SUMMARY.md
+  Title: Build Errors Fixed - 14 July 2025
+
+- Path: docs/TO_CHECK_LATER/MD_To_Review/BUILD_ERRORS_14_JULY_2025.md
+  Title: Build Errors – 14 July 2025
+
+- Path: docs/TO_CHECK_LATER/MD_To_Review/build_errors_2025-08-22_151300.md
+  Title: (no title found)
+
+- Path: docs/TO_CHECK_LATER/MD_To_Review/build_errors_2025-08-22_151625.md
+  Title: (no title found)
+
+- Path: docs/TO_CHECK_LATER/MD_To_Review/build_errors_2025-08-22_152741.md
+  Title: (no title found)
+
+- Path: docs/TO_CHECK_LATER/MD_To_Review/build_warnings_2025-08-22_151625.md
+  Title: (no title found)
+
+- Path: docs/TO_CHECK_LATER/MD_To_Review/build_warnings_2025-08-22_152954.md
+  Title: (no title found)
+
+- Path: docs/TO_CHECK_LATER/MD_To_Review/CODE_REVIEW_2024.md
+  Title: 🔍 Comprehensive Code Review Report - SiriMacApp
+
+- Path: docs/TO_CHECK_LATER/MD_To_Review/Code_Review_Report.md
+  Title: 🔍 Comprehensive Code Review Report
+
+- Path: docs/TO_CHECK_LATER/MD_To_Review/Documentation_Organization_Report.md
+  Title: 📚 Documentation Organization Report
+
+- Path: docs/TO_CHECK_LATER/MD_To_Review/Duplicate_Analysis_Report.md
+  Title: 🔍 Content Analysis Report - CORRECTED
+
+- Path: docs/TO_CHECK_LATER/MD_To_Review/ERROR_FIXES_SUMMARY_13_JULY_2025.md
+  Title: Error Fixes Summary - 13 July 2025
+
+- Path: docs/TO_CHECK_LATER/MD_To_Review/ERRORS_FIXED_SUMMARY.md
+  Title: Errors Fixed Summary - 11 July 2025
+
+- Path: docs/TO_CHECK_LATER/MD_To_Review/Errors_To_Fix_11_July_2025.md
+  Title: Errors To Fix - 11 July 2025
+
+- Path: docs/TO_CHECK_LATER/MD_To_Review/markdown_review_report.md
+  Title: 📋 Markdown Documentation Review Report
+
+- Path: docs/TO_CHECK_LATER/MD_To_Review/MINIMAL_SPEECH_DEPENDENCY_STUBS.md
+  Title: Minimal Speech Dependency Stubs
+
+- Path: docs/TO_CHECK_LATER/MD_To_Review/Progress_11_July_2025.md
+  Title: Progress Report - July 11, 2025
+
+- Path: docs/TO_CHECK_LATER/MD_To_Review/TDD_Subtask_5_6_14_Completion_Report.md
+  Title: TDD Subtask 5.6.14 Completion Report
+
+- Path: docs/TO_CHECK_LATER/MD_To_Review/Testing_Guide.md
+  Title: 🧪 Testing Guide - Advanced Navigation Features
+
+- Path: docs/TO_CHECK_LATER/MD_To_Review/UI_Tests_Review_Report.md
+  Title: UI Tests Review Report
+
+- Path: docs/TO_CHECK_LATER/MD_To_Review/Work_Log_10_July_2025.md
+  Title: Work Log - July 10, 2025
+
+- Path: docs/TO_CHECK_LATER/MD_To_Review/Work_Log_15_January_2025.md
+  Title: Work Log - January 15, 2025
+
+- Path: docs/user-guides/AI_macOS_App_User_Guide.md
+  Title: 🤖 AI macOS App - User Guide
+
+- Path: docs/user-guides/Find_Signing_Capabilities_Tab.md
+  Title: How to Find "Signing & Capabilities" Tab in Xcode
+
+- Path: docs/user-guides/fix_siri_integration.md
+  Title: Fix Siri Integration - Tasks Going to Reminders Instead of SiriMacApp
+
+- Path: docs/user-guides/Siri_Commands_Reference.md
+  Title: SiriMacApp - Siri Commands Reference Guide
+
+- Path: docs/user-guides/Xcode_Capabilities_Guide.md
+  Title: Xcode Capabilities Setup Guide for SiriMacApp
+
+- Path: docs/user-guides/Xcode_Tab_Location.md
+  Title: Where is "Signing & Capabilities" Tab in Xcode?
+
+- Path: docs/Work_Log_10_July_2025.md
+  Title: Work Log - 10 July 2025
+
+- Path: docs/Work_Log_11_July_2025.md
+  Title: Work Log – 11 July 2025
+
+- Path: PROJECT_IMPROVEMENTS.md
+  Title: 🚀 AI macOS App - Project Improvements Roadmap
+
+- Path: test_nested_subtasks_sample.md
+  Title: [ ] Main Project Task
+
+- Path: test_organization_progress_20250815_123000.md
+  Title: Test Suite Organization Progress Report - August 15, 2025 12:30:00
+
+- Path: test_organization_progress_20250815_123500.md
+  Title: Test Suite Organization Progress Report - August 15, 2025 12:35:00
+
+- Path: test_organization_progress_20250815_124000.md
+  Title: Test Suite Organization Progress Report - August 15, 2025 12:40:00
+
+- Path: test_organization_progress_20250815_124500.md
+  Title: Test Suite Organization Progress Report - August 15, 2025 12:45:00
+
+- Path: test_organization_progress_20250815_125000.md
+  Title: Test Suite Organization Progress Report - August 15, 2025 12:50:00
+
+- Path: test_tasks_sample.md
+  Title: [ ] Project Planning Phase
+
+- Path: Tests/SiriMacAppTests/README.md
+  Title: SiriMacApp Test Suite Documentation
+
+- Path: UI_TEST_FIXES.md
+  Title: UI Test Compilation Errors - Fix Tasks
+

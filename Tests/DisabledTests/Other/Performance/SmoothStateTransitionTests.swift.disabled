@@ -1,0 +1,662 @@
+// Project 3 Task 3.1.3: Smooth State Transitions Tests
+// Comprehensive test cases for smooth state transitions following TDD principles
+
+import XCTest
+@testable import SiriMacApp
+
+@MainActor
+final class SmoothStateTransitionTests: XCTestCase {
+    var animationSystem: AnimationSystem!
+    var mockDelegate: MockAnimationDelegate!
+    
+    override func setUp() async throws {
+        let mockVoiceOverManager = MockVoiceOverManager()
+        animationSystem = AnimationSystem(voiceOverManager: mockVoiceOverManager)
+        mockDelegate = MockAnimationDelegate()
+        animationSystem.delegate = mockDelegate
+    }
+    
+    override func tearDown() async throws {
+        animationSystem = nil
+        mockDelegate = nil
+    }
+    
+    // MARK: - Basic State Transitions Tests
+    
+    func testBasicStateTransition_HiddenToVisible() async throws {
+        // Given: Menu in hidden state
+        XCTAssertEqual(animationSystem.currentMenuState, .hidden)
+        XCTAssertFalse(animationSystem.isAnimating)
+        XCTAssertNil(animationSystem.currentAnimation)
+        
+        // When: Transitioning from hidden to visible
+        let expectation = XCTestExpectation(description: "State transition completed")
+        mockDelegate.onAnimationCompleted = { animationType in
+            XCTAssertEqual(animationType, .menuAppearance)
+            expectation.fulfill()
+        }
+        
+        await animationSystem.transitionToState(.visible)
+        
+        // Then: State should transition smoothly
+        XCTAssertEqual(animationSystem.currentMenuState, .visible)
+        XCTAssertTrue(animationSystem.isAnimating)
+        XCTAssertEqual(animationSystem.currentAnimation, .menuAppearance)
+        
+        // Wait for animation completion
+        await fulfillment(of: [expectation], timeout: 1.0)
+        
+        // Verify final state
+        XCTAssertEqual(animationSystem.currentMenuState, .visible)
+        XCTAssertFalse(animationSystem.isAnimating)
+        XCTAssertNil(animationSystem.currentAnimation)
+    }
+    
+    func testBasicStateTransition_VisibleToHidden() async throws {
+        // Given: Menu in visible state
+        await animationSystem.transitionToState(.visible)
+        XCTAssertEqual(animationSystem.currentMenuState, .visible)
+        
+        // When: Transitioning from visible to hidden
+        let expectation = XCTestExpectation(description: "State transition completed")
+        mockDelegate.onAnimationCompleted = { animationType in
+            XCTAssertEqual(animationType, .menuDisappearance)
+            expectation.fulfill()
+        }
+        
+        await animationSystem.transitionToState(.hidden)
+        
+        // Then: State should transition smoothly
+        XCTAssertEqual(animationSystem.currentMenuState, .hidden)
+        XCTAssertTrue(animationSystem.isAnimating)
+        XCTAssertEqual(animationSystem.currentAnimation, .menuDisappearance)
+        
+        // Wait for animation completion
+        await fulfillment(of: [expectation], timeout: 1.0)
+        
+        // Verify final state
+        XCTAssertEqual(animationSystem.currentMenuState, .hidden)
+        XCTAssertFalse(animationSystem.isAnimating)
+        XCTAssertNil(animationSystem.currentAnimation)
+    }
+    
+    func testBasicStateTransition_HiddenToLoading() async throws {
+        // Given: Menu in hidden state
+        XCTAssertEqual(animationSystem.currentMenuState, .hidden)
+        
+        // When: Transitioning from hidden to loading
+        let expectation = XCTestExpectation(description: "State transition completed")
+        mockDelegate.onAnimationCompleted = { animationType in
+            XCTAssertEqual(animationType, .stateTransition)
+            expectation.fulfill()
+        }
+        
+        await animationSystem.transitionToState(.loading)
+        
+        // Then: State should transition smoothly
+        XCTAssertEqual(animationSystem.currentMenuState, .loading)
+        XCTAssertTrue(animationSystem.isAnimating)
+        XCTAssertEqual(animationSystem.currentAnimation, .stateTransition)
+        
+        // Wait for animation completion
+        await fulfillment(of: [expectation], timeout: 1.0)
+        
+        // Verify final state
+        XCTAssertEqual(animationSystem.currentMenuState, .loading)
+        XCTAssertFalse(animationSystem.isAnimating)
+        XCTAssertNil(animationSystem.currentAnimation)
+    }
+    
+    func testBasicStateTransition_LoadingToVisible() async throws {
+        // Given: Menu in loading state
+        await animationSystem.transitionToState(.loading)
+        XCTAssertEqual(animationSystem.currentMenuState, .loading)
+        
+        // When: Transitioning from loading to visible
+        let expectation = XCTestExpectation(description: "State transition completed")
+        mockDelegate.onAnimationCompleted = { animationType in
+            XCTAssertEqual(animationType, .stateTransition)
+            expectation.fulfill()
+        }
+        
+        await animationSystem.transitionToState(.visible)
+        
+        // Then: State should transition smoothly
+        XCTAssertEqual(animationSystem.currentMenuState, .visible)
+        XCTAssertTrue(animationSystem.isAnimating)
+        XCTAssertEqual(animationSystem.currentAnimation, .stateTransition)
+        
+        // Wait for animation completion
+        await fulfillment(of: [expectation], timeout: 1.0)
+        
+        // Verify final state
+        XCTAssertEqual(animationSystem.currentMenuState, .visible)
+        XCTAssertFalse(animationSystem.isAnimating)
+        XCTAssertNil(animationSystem.currentAnimation)
+    }
+    
+    // MARK: - Complex State Transitions Tests
+    
+    func testComplexStateTransition_HiddenToLoadingToVisible() async throws {
+        // Given: Menu in hidden state
+        XCTAssertEqual(animationSystem.currentMenuState, .hidden)
+        
+        // When: Transitioning through multiple states
+        let expectation1 = XCTestExpectation(description: "Loading transition completed")
+        let expectation2 = XCTestExpectation(description: "Visible transition completed")
+        
+        var completedAnimations: [AnimationSystem.AnimationType] = []
+        mockDelegate.onAnimationCompleted = { animationType in
+            completedAnimations.append(animationType)
+            if animationType == .stateTransition && completedAnimations.count == 1 {
+                expectation1.fulfill()
+            } else if animationType == .stateTransition && completedAnimations.count == 2 {
+                expectation2.fulfill()
+            }
+        }
+        
+        // Transition to loading
+        await animationSystem.transitionToState(.loading)
+        XCTAssertEqual(animationSystem.currentMenuState, .loading)
+        
+        // Wait for loading transition
+        await fulfillment(of: [expectation1], timeout: 1.0)
+        
+        // Transition to visible
+        await animationSystem.transitionToState(.visible)
+        XCTAssertEqual(animationSystem.currentMenuState, .visible)
+        
+        // Wait for visible transition
+        await fulfillment(of: [expectation2], timeout: 1.0)
+        
+        // Then: All transitions should complete successfully
+        XCTAssertEqual(completedAnimations.count, 2)
+        XCTAssertEqual(completedAnimations[0], .stateTransition)
+        XCTAssertEqual(completedAnimations[1], .stateTransition)
+        XCTAssertEqual(animationSystem.currentMenuState, .visible)
+        XCTAssertFalse(animationSystem.isAnimating)
+    }
+    
+    func testComplexStateTransition_VisibleToLoadingToHidden() async throws {
+        // Given: Menu in visible state
+        await animationSystem.transitionToState(.visible)
+        XCTAssertEqual(animationSystem.currentMenuState, .visible)
+        
+        // When: Transitioning through multiple states
+        let expectation1 = XCTestExpectation(description: "Loading transition completed")
+        let expectation2 = XCTestExpectation(description: "Hidden transition completed")
+        
+        var completedAnimations: [AnimationSystem.AnimationType] = []
+        mockDelegate.onAnimationCompleted = { animationType in
+            completedAnimations.append(animationType)
+            if animationType == .stateTransition && completedAnimations.count == 1 {
+                expectation1.fulfill()
+            } else if animationType == .menuDisappearance && completedAnimations.count == 2 {
+                expectation2.fulfill()
+            }
+        }
+        
+        // Transition to loading
+        await animationSystem.transitionToState(.loading)
+        XCTAssertEqual(animationSystem.currentMenuState, .loading)
+        
+        // Wait for loading transition
+        await fulfillment(of: [expectation1], timeout: 1.0)
+        
+        // Transition to hidden
+        await animationSystem.transitionToState(.hidden)
+        XCTAssertEqual(animationSystem.currentMenuState, .hidden)
+        
+        // Wait for hidden transition
+        await fulfillment(of: [expectation2], timeout: 1.0)
+        
+        // Then: All transitions should complete successfully
+        XCTAssertEqual(completedAnimations.count, 2)
+        XCTAssertEqual(completedAnimations[0], .stateTransition)
+        XCTAssertEqual(completedAnimations[1], .menuDisappearance)
+        XCTAssertEqual(animationSystem.currentMenuState, .hidden)
+        XCTAssertFalse(animationSystem.isAnimating)
+    }
+    
+    // MARK: - Transition Timing and Easing Tests
+    
+    func testStateTransitionTiming_DefaultDuration() async throws {
+        // Given: Menu in hidden state
+        XCTAssertEqual(animationSystem.currentMenuState, .hidden)
+        
+        // When: Transitioning with default timing
+        let startTime = CFAbsoluteTimeGetCurrent()
+        let expectation = XCTestExpectation(description: "State transition completed")
+        
+        mockDelegate.onAnimationCompleted = { _ in
+            expectation.fulfill()
+        }
+        
+        await animationSystem.transitionToState(.visible)
+        
+        // Wait for animation completion
+        await fulfillment(of: [expectation], timeout: 1.0)
+        let endTime = CFAbsoluteTimeGetCurrent()
+        let duration = endTime - startTime
+        
+        // Then: Animation should complete within expected time range
+        XCTAssertGreaterThan(duration, 0.15) // Should take at least 150ms
+        XCTAssertLessThan(duration, 0.5) // Should complete within 500ms
+    }
+    
+    func testStateTransitionTiming_CustomDuration() async throws {
+        // Given: Menu in hidden state
+        XCTAssertEqual(animationSystem.currentMenuState, .hidden)
+        
+        // When: Transitioning with custom duration
+        let customDuration: TimeInterval = 0.5
+        let startTime = CFAbsoluteTimeGetCurrent()
+        let expectation = XCTestExpectation(description: "State transition completed")
+        
+        mockDelegate.onAnimationCompleted = { _ in
+            expectation.fulfill()
+        }
+        
+        await animationSystem.transitionToState(.visible, duration: customDuration)
+        
+        // Wait for animation completion
+        await fulfillment(of: [expectation], timeout: 1.0)
+        let endTime = CFAbsoluteTimeGetCurrent()
+        let duration = endTime - startTime
+        
+        // Then: Animation should complete within custom time range
+        XCTAssertGreaterThan(duration, 0.4) // Should take at least 400ms
+        XCTAssertLessThan(duration, 0.8) // Should complete within 800ms
+    }
+    
+    func testStateTransitionEasing_DefaultEasing() async throws {
+        // Given: Menu in hidden state
+        XCTAssertEqual(animationSystem.currentMenuState, .hidden)
+        
+        // When: Transitioning with default easing
+        let expectation = XCTestExpectation(description: "State transition completed")
+        
+        mockDelegate.onAnimationCompleted = { _ in
+            expectation.fulfill()
+        }
+        
+        await animationSystem.transitionToState(.visible)
+        
+        // Then: Animation should use default easing
+        XCTAssertTrue(animationSystem.isAnimating)
+        XCTAssertEqual(animationSystem.currentAnimation, .menuAppearance)
+        
+        // Wait for animation completion
+        await fulfillment(of: [expectation], timeout: 1.0)
+    }
+    
+    func testStateTransitionEasing_CustomEasing() async throws {
+        // Given: Menu in hidden state
+        XCTAssertEqual(animationSystem.currentMenuState, .hidden)
+        
+        // When: Transitioning with custom easing
+        let expectation = XCTestExpectation(description: "State transition completed")
+        
+        mockDelegate.onAnimationCompleted = { _ in
+            expectation.fulfill()
+        }
+        
+        await animationSystem.transitionToState(.visible, easing: .easeInOut)
+        
+        // Then: Animation should use custom easing
+        XCTAssertTrue(animationSystem.isAnimating)
+        XCTAssertEqual(animationSystem.currentAnimation, .menuAppearance)
+        
+        // Wait for animation completion
+        await fulfillment(of: [expectation], timeout: 1.0)
+    }
+    
+    // MARK: - Transition Interruption and Cancellation Tests
+    
+    func testStateTransitionInterruption_StartNewTransition() async throws {
+        // Given: Menu in hidden state
+        XCTAssertEqual(animationSystem.currentMenuState, .hidden)
+        
+        // When: Starting a transition and immediately starting another
+        let expectation1 = XCTestExpectation(description: "First transition interrupted")
+        let expectation2 = XCTestExpectation(description: "Second transition completed")
+        
+        var completedAnimations: [AnimationSystem.AnimationType] = []
+        mockDelegate.onAnimationCompleted = { animationType in
+            completedAnimations.append(animationType)
+            if completedAnimations.count == 1 {
+                expectation1.fulfill()
+            } else if completedAnimations.count == 2 {
+                expectation2.fulfill()
+            }
+        }
+        
+        // Start first transition
+        Task {
+            await animationSystem.transitionToState(.visible)
+        }
+        
+        // Wait a moment for first transition to start
+        try await Task.sleep(nanoseconds: 50_000_000) // 0.05 seconds
+        
+        // Start second transition (should interrupt first)
+        await animationSystem.transitionToState(.loading)
+        
+        // Wait for both transitions to complete
+        await fulfillment(of: [expectation1, expectation2], timeout: 2.0)
+        
+        // Then: First transition should be interrupted, second should complete
+        XCTAssertEqual(completedAnimations.count, 2)
+        XCTAssertEqual(animationSystem.currentMenuState, .loading)
+        XCTAssertFalse(animationSystem.isAnimating)
+    }
+    
+    func testStateTransitionCancellation_CancelDuringTransition() async throws {
+        // Given: Menu in hidden state
+        XCTAssertEqual(animationSystem.currentMenuState, .hidden)
+        
+        // When: Starting a transition and then cancelling it
+        let expectation = XCTestExpectation(description: "Transition cancelled")
+        
+        mockDelegate.onAnimationCompleted = { _ in
+            expectation.fulfill()
+        }
+        
+        // Start transition
+        Task {
+            await animationSystem.transitionToState(.visible)
+        }
+        
+        // Wait a moment for transition to start
+        try await Task.sleep(nanoseconds: 50_000_000) // 0.05 seconds
+        
+        // Cancel transition
+        await animationSystem.cancelCurrentAnimation()
+        
+        // Wait for cancellation to complete
+        await fulfillment(of: [expectation], timeout: 1.0)
+        
+        // Then: Animation should be cancelled
+        XCTAssertFalse(animationSystem.isAnimating)
+        XCTAssertNil(animationSystem.currentAnimation)
+        // State should remain in original state or intermediate state
+    }
+    
+    func testStateTransitionCancellation_CancelWhenNotAnimating() async throws {
+        // Given: Menu not animating
+        XCTAssertFalse(animationSystem.isAnimating)
+        XCTAssertNil(animationSystem.currentAnimation)
+        
+        // When: Cancelling when not animating
+        await animationSystem.cancelCurrentAnimation()
+        
+        // Then: Should handle gracefully without errors
+        XCTAssertFalse(animationSystem.isAnimating)
+        XCTAssertNil(animationSystem.currentAnimation)
+    }
+    
+    // MARK: - Concurrent State Transitions Tests
+    
+    func testConcurrentStateTransitions_MultipleSimultaneous() async throws {
+        // Given: Menu in hidden state
+        XCTAssertEqual(animationSystem.currentMenuState, .hidden)
+        
+        // When: Starting multiple concurrent transitions
+        let expectation = XCTestExpectation(description: "All transitions completed")
+        expectation.expectedFulfillmentCount = 3
+        
+        var completedAnimations: [AnimationSystem.AnimationType] = []
+        mockDelegate.onAnimationCompleted = { animationType in
+            completedAnimations.append(animationType)
+            expectation.fulfill()
+        }
+        
+        // Start multiple concurrent transitions
+        async let transition1 = animationSystem.transitionToState(.visible)
+        async let transition2 = animationSystem.transitionToState(.loading)
+        async let transition3 = animationSystem.transitionToState(.hidden)
+        
+        // Wait for all transitions to complete
+        _ = await [transition1, transition2, transition3]
+        await fulfillment(of: [expectation], timeout: 3.0)
+        
+        // Then: Only the last transition should be effective
+        XCTAssertGreaterThanOrEqual(completedAnimations.count, 1)
+        XCTAssertFalse(animationSystem.isAnimating)
+        XCTAssertNil(animationSystem.currentAnimation)
+    }
+    
+    func testConcurrentStateTransitions_RapidSuccession() async throws {
+        // Given: Menu in hidden state
+        XCTAssertEqual(animationSystem.currentMenuState, .hidden)
+        
+        // When: Rapidly transitioning between states
+        let expectation = XCTestExpectation(description: "Rapid transitions completed")
+        expectation.expectedFulfillmentCount = 5
+        
+        var completedAnimations: [AnimationSystem.AnimationType] = []
+        mockDelegate.onAnimationCompleted = { animationType in
+            completedAnimations.append(animationType)
+            expectation.fulfill()
+        }
+        
+        // Rapid succession of transitions
+        await animationSystem.transitionToState(.visible)
+        await animationSystem.transitionToState(.loading)
+        await animationSystem.transitionToState(.visible)
+        await animationSystem.transitionToState(.hidden)
+        await animationSystem.transitionToState(.visible)
+        
+        // Wait for all transitions to complete
+        await fulfillment(of: [expectation], timeout: 5.0)
+        
+        // Then: Should handle rapid transitions gracefully
+        XCTAssertGreaterThanOrEqual(completedAnimations.count, 1)
+        XCTAssertEqual(animationSystem.currentMenuState, .visible)
+        XCTAssertFalse(animationSystem.isAnimating)
+    }
+    
+    // MARK: - Error Handling Tests
+    
+    func testStateTransitionError_InvalidState() async throws {
+        // Given: Menu in hidden state
+        XCTAssertEqual(animationSystem.currentMenuState, .hidden)
+        
+        // When: Attempting transition to invalid state
+        do {
+            await animationSystem.transitionToState(.invalid)
+            XCTFail("Should throw error for invalid state")
+        } catch {
+            // Then: Should throw appropriate error
+            XCTAssertTrue(error is AnimationSystemError)
+            XCTAssertEqual(animationSystem.currentMenuState, .hidden)
+            XCTAssertFalse(animationSystem.isAnimating)
+        }
+    }
+    
+    func testStateTransitionError_NegativeDuration() async throws {
+        // Given: Menu in hidden state
+        XCTAssertEqual(animationSystem.currentMenuState, .hidden)
+        
+        // When: Attempting transition with negative duration
+        do {
+            await animationSystem.transitionToState(.visible, duration: -1.0)
+            XCTFail("Should throw error for negative duration")
+        } catch {
+            // Then: Should throw appropriate error
+            XCTAssertTrue(error is AnimationSystemError)
+            XCTAssertEqual(animationSystem.currentMenuState, .hidden)
+            XCTAssertFalse(animationSystem.isAnimating)
+        }
+    }
+    
+    func testStateTransitionError_ZeroDuration() async throws {
+        // Given: Menu in hidden state
+        XCTAssertEqual(animationSystem.currentMenuState, .hidden)
+        
+        // When: Attempting transition with zero duration
+        do {
+            await animationSystem.transitionToState(.visible, duration: 0.0)
+            XCTFail("Should throw error for zero duration")
+        } catch {
+            // Then: Should throw appropriate error
+            XCTAssertTrue(error is AnimationSystemError)
+            XCTAssertEqual(animationSystem.currentMenuState, .hidden)
+            XCTAssertFalse(animationSystem.isAnimating)
+        }
+    }
+    
+    func testStateTransitionError_ExcessiveDuration() async throws {
+        // Given: Menu in hidden state
+        XCTAssertEqual(animationSystem.currentMenuState, .hidden)
+        
+        // When: Attempting transition with excessive duration
+        do {
+            await animationSystem.transitionToState(.visible, duration: 10.0)
+            XCTFail("Should throw error for excessive duration")
+        } catch {
+            // Then: Should throw appropriate error
+            XCTAssertTrue(error is AnimationSystemError)
+            XCTAssertEqual(animationSystem.currentMenuState, .hidden)
+            XCTAssertFalse(animationSystem.isAnimating)
+        }
+    }
+    
+    // MARK: - State Consistency Tests
+    
+    func testStateConsistency_TransitionToSameState() async throws {
+        // Given: Menu in visible state
+        await animationSystem.transitionToState(.visible)
+        XCTAssertEqual(animationSystem.currentMenuState, .visible)
+        
+        // When: Transitioning to the same state
+        await animationSystem.transitionToState(.visible)
+        
+        // Then: Should remain in the same state without animation
+        XCTAssertEqual(animationSystem.currentMenuState, .visible)
+        XCTAssertFalse(animationSystem.isAnimating)
+        XCTAssertNil(animationSystem.currentAnimation)
+    }
+    
+    func testStateConsistency_StateAfterCancellation() async throws {
+        // Given: Menu in hidden state
+        XCTAssertEqual(animationSystem.currentMenuState, .hidden)
+        
+        // When: Starting transition and cancelling
+        Task {
+            await animationSystem.transitionToState(.visible)
+        }
+        
+        // Wait a moment for transition to start
+        try await Task.sleep(nanoseconds: 50_000_000) // 0.05 seconds
+        
+        await animationSystem.cancelCurrentAnimation()
+        
+        // Then: Should maintain consistent state
+        XCTAssertFalse(animationSystem.isAnimating)
+        XCTAssertNil(animationSystem.currentAnimation)
+        // State should be either hidden or visible, but consistent
+        XCTAssertTrue([.hidden, .visible].contains(animationSystem.currentMenuState))
+    }
+    
+    // MARK: - Performance Tests
+    
+    func testStateTransitionPerformance_MultipleTransitions() async throws {
+        // Given: Menu in hidden state
+        XCTAssertEqual(animationSystem.currentMenuState, .hidden)
+        
+        // When: Performing multiple transitions
+        let startTime = CFAbsoluteTimeGetCurrent()
+        
+        for _ in 0..<10 {
+            await animationSystem.transitionToState(.visible)
+            await animationSystem.transitionToState(.hidden)
+        }
+        
+        let endTime = CFAbsoluteTimeGetCurrent()
+        let totalTime = endTime - startTime
+        
+        // Then: Should complete within reasonable time
+        XCTAssertLessThan(totalTime, 10.0, "Multiple transitions took too long: \(totalTime)s")
+        XCTAssertGreaterThan(totalTime, 1.0, "Multiple transitions were too fast: \(totalTime)s")
+    }
+    
+    func testStateTransitionPerformance_ConcurrentTransitions() async throws {
+        // Given: Menu in hidden state
+        XCTAssertEqual(animationSystem.currentMenuState, .hidden)
+        
+        // When: Performing concurrent transitions
+        let startTime = CFAbsoluteTimeGetCurrent()
+        
+        let transitions = (0..<5).map { _ in
+            animationSystem.transitionToState(.visible)
+        }
+        
+        await withTaskGroup(of: Void.self) { group in
+            for transition in transitions {
+                group.addTask {
+                    await transition
+                }
+            }
+        }
+        
+        let endTime = CFAbsoluteTimeGetCurrent()
+        let totalTime = endTime - startTime
+        
+        // Then: Should complete within reasonable time
+        XCTAssertLessThan(totalTime, 5.0, "Concurrent transitions took too long: \(totalTime)s")
+        XCTAssertGreaterThan(totalTime, 0.5, "Concurrent transitions were too fast: \(totalTime)s")
+    }
+    
+    // MARK: - Integration Tests
+    
+    func testStateTransitionIntegration_WithMenuSystem() async throws {
+        // Given: Menu system with animation integration
+        let menuSystem = MenuSystem()
+        menuSystem.animationSystem = animationSystem
+        
+        // When: Using menu system to trigger state transitions
+        let expectation = XCTestExpectation(description: "Menu system transition completed")
+        
+        mockDelegate.onAnimationCompleted = { _ in
+            expectation.fulfill()
+        }
+        
+        await menuSystem.showMenu()
+        
+        // Then: Should integrate properly with menu system
+        XCTAssertEqual(animationSystem.currentMenuState, .visible)
+        XCTAssertTrue(animationSystem.isAnimating)
+        
+        // Wait for animation completion
+        await fulfillment(of: [expectation], timeout: 1.0)
+        
+        XCTAssertEqual(animationSystem.currentMenuState, .visible)
+        XCTAssertFalse(animationSystem.isAnimating)
+    }
+    
+    func testStateTransitionIntegration_WithHotkeySystem() async throws {
+        // Given: Hotkey system with animation integration
+        let hotkeySystem = HotkeySystem()
+        hotkeySystem.animationSystem = animationSystem
+        
+        // When: Using hotkey system to trigger state transitions
+        let expectation = XCTestExpectation(description: "Hotkey system transition completed")
+        
+        mockDelegate.onAnimationCompleted = { _ in
+            expectation.fulfill()
+        }
+        
+        await hotkeySystem.triggerMenuToggle()
+        
+        // Then: Should integrate properly with hotkey system
+        XCTAssertEqual(animationSystem.currentMenuState, .visible)
+        XCTAssertTrue(animationSystem.isAnimating)
+        
+        // Wait for animation completion
+        await fulfillment(of: [expectation], timeout: 1.0)
+        
+        XCTAssertEqual(animationSystem.currentMenuState, .visible)
+        XCTAssertFalse(animationSystem.isAnimating)
+    }
+} 

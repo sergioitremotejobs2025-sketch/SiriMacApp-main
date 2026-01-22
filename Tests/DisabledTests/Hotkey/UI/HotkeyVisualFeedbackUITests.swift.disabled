@@ -1,0 +1,406 @@
+// Project 3 Task 3.1.4: Hotkey Visual Feedback UI Tests
+// UI test cases for hotkey visual feedback integration
+
+import XCTest
+
+final class HotkeyVisualFeedbackUITests: XCTestCase {
+    var app: XCUIApplication!
+    
+    override func setUpWithError() throws {
+        continueAfterFailure = false
+        app = XCUIApplication()
+        app.launch()
+    }
+    
+    override func tearDownWithError() throws {
+        app = nil
+    }
+    
+    // MARK: - Basic Hotkey Visual Feedback UI Tests
+    
+    func testHotkeyVisualFeedbackUI_DefaultFeedback() throws {
+        // Given: App is launched and ready
+        XCTAssertTrue(app.isRunning)
+        
+        // When: Triggering hotkey visual feedback
+        // Note: In UI tests, we simulate hotkey press through UI elements
+        let hotkeyButton = app.buttons["Trigger Hotkey Feedback"]
+        XCTAssertTrue(hotkeyButton.exists)
+        
+        // Then: Should trigger visual feedback
+        hotkeyButton.tap()
+        
+        // Verify feedback animation is visible
+        let feedbackIndicator = app.otherElements["Hotkey Feedback Indicator"]
+        XCTAssertTrue(feedbackIndicator.exists)
+        
+        // Wait for feedback to complete
+        let feedbackCompleted = feedbackIndicator.waitForExistence(timeout: 2.0)
+        XCTAssertTrue(feedbackCompleted)
+    }
+    
+    func testHotkeyVisualFeedbackUI_CustomIntensityFeedback() throws {
+        // Given: App is launched and ready
+        XCTAssertTrue(app.isRunning)
+        
+        // When: Setting custom intensity and triggering feedback
+        let intensitySlider = app.sliders["Feedback Intensity Slider"]
+        XCTAssertTrue(intensitySlider.exists)
+        
+        // Set custom intensity (0.7)
+        intensitySlider.adjust(toNormalizedSliderPosition: 0.7)
+        
+        let hotkeyButton = app.buttons["Trigger Hotkey Feedback"]
+        XCTAssertTrue(hotkeyButton.exists)
+        
+        // Then: Should trigger visual feedback with custom intensity
+        hotkeyButton.tap()
+        
+        // Verify feedback animation is visible
+        let feedbackIndicator = app.otherElements["Hotkey Feedback Indicator"]
+        XCTAssertTrue(feedbackIndicator.exists)
+        
+        // Wait for feedback to complete
+        let feedbackCompleted = feedbackIndicator.waitForExistence(timeout: 2.0)
+        XCTAssertTrue(feedbackCompleted)
+    }
+    
+    func testHotkeyVisualFeedbackUI_CustomDurationFeedback() throws {
+        // Given: App is launched and ready
+        XCTAssertTrue(app.isRunning)
+        
+        // When: Setting custom duration and triggering feedback
+        let durationSlider = app.sliders["Feedback Duration Slider"]
+        XCTAssertTrue(durationSlider.exists)
+        
+        // Set custom duration (0.3 seconds)
+        durationSlider.adjust(toNormalizedSliderPosition: 0.3)
+        
+        let hotkeyButton = app.buttons["Trigger Hotkey Feedback"]
+        XCTAssertTrue(hotkeyButton.exists)
+        
+        // Then: Should trigger visual feedback with custom duration
+        hotkeyButton.tap()
+        
+        // Verify feedback animation is visible
+        let feedbackIndicator = app.otherElements["Hotkey Feedback Indicator"]
+        XCTAssertTrue(feedbackIndicator.exists)
+        
+        // Wait for feedback to complete
+        let feedbackCompleted = feedbackIndicator.waitForExistence(timeout: 2.0)
+        XCTAssertTrue(feedbackCompleted)
+    }
+    
+    // MARK: - Multiple Hotkey Feedback UI Tests
+    
+    func testHotkeyVisualFeedbackUI_MultipleFeedbacks() throws {
+        // Given: App is launched and ready
+        XCTAssertTrue(app.isRunning)
+        
+        // When: Triggering multiple hotkey feedbacks
+        let hotkeyButton = app.buttons["Trigger Hotkey Feedback"]
+        XCTAssertTrue(hotkeyButton.exists)
+        
+        // Trigger multiple feedbacks
+        hotkeyButton.tap()
+        hotkeyButton.tap()
+        hotkeyButton.tap()
+        
+        // Then: Should handle multiple feedbacks gracefully
+        let feedbackIndicator = app.otherElements["Hotkey Feedback Indicator"]
+        XCTAssertTrue(feedbackIndicator.exists)
+        
+        // Wait for all feedbacks to complete
+        let feedbackCompleted = feedbackIndicator.waitForExistence(timeout: 3.0)
+        XCTAssertTrue(feedbackCompleted)
+    }
+    
+    func testHotkeyVisualFeedbackUI_RapidSuccessionFeedbacks() throws {
+        // Given: App is launched and ready
+        XCTAssertTrue(app.isRunning)
+        
+        // When: Triggering rapid succession of hotkey feedbacks
+        let hotkeyButton = app.buttons["Trigger Hotkey Feedback"]
+        XCTAssertTrue(hotkeyButton.exists)
+        
+        // Rapid succession of feedbacks
+        for _ in 0..<5 {
+            hotkeyButton.tap()
+        }
+        
+        // Then: Should handle rapid succession gracefully
+        let feedbackIndicator = app.otherElements["Hotkey Feedback Indicator"]
+        XCTAssertTrue(feedbackIndicator.exists)
+        
+        // Wait for all feedbacks to complete
+        let feedbackCompleted = feedbackIndicator.waitForExistence(timeout: 3.0)
+        XCTAssertTrue(feedbackCompleted)
+    }
+    
+    // MARK: - Hotkey Feedback Settings UI Tests
+    
+    func testHotkeyVisualFeedbackUI_SettingsConfiguration() throws {
+        // Given: App is launched and ready
+        XCTAssertTrue(app.isRunning)
+        
+        // When: Navigating to hotkey feedback settings
+        let settingsButton = app.buttons["Settings"]
+        XCTAssertTrue(settingsButton.exists)
+        settingsButton.tap()
+        
+        let hotkeySettingsTab = app.tabBars.buttons["Hotkey Feedback"]
+        XCTAssertTrue(hotkeySettingsTab.exists)
+        hotkeySettingsTab.tap()
+        
+        // Then: Should display hotkey feedback settings
+        let intensitySlider = app.sliders["Feedback Intensity Slider"]
+        let durationSlider = app.sliders["Feedback Duration Slider"]
+        let enableSwitch = app.switches["Enable Hotkey Feedback"]
+        
+        XCTAssertTrue(intensitySlider.exists)
+        XCTAssertTrue(durationSlider.exists)
+        XCTAssertTrue(enableSwitch.exists)
+    }
+    
+    func testHotkeyVisualFeedbackUI_EnableDisableFeedback() throws {
+        // Given: App is launched and settings are open
+        XCTAssertTrue(app.isRunning)
+        
+        let settingsButton = app.buttons["Settings"]
+        XCTAssertTrue(settingsButton.exists)
+        settingsButton.tap()
+        
+        let hotkeySettingsTab = app.tabBars.buttons["Hotkey Feedback"]
+        XCTAssertTrue(hotkeySettingsTab.exists)
+        hotkeySettingsTab.tap()
+        
+        // When: Disabling hotkey feedback
+        let enableSwitch = app.switches["Enable Hotkey Feedback"]
+        XCTAssertTrue(enableSwitch.exists)
+        
+        if enableSwitch.value as? String == "1" {
+            enableSwitch.tap() // Disable
+        }
+        
+        // Then: Hotkey feedback should be disabled
+        XCTAssertEqual(enableSwitch.value as? String, "0")
+        
+        // When: Re-enabling hotkey feedback
+        enableSwitch.tap() // Enable
+        
+        // Then: Hotkey feedback should be enabled
+        XCTAssertEqual(enableSwitch.value as? String, "1")
+    }
+    
+    func testHotkeyVisualFeedbackUI_IntensitySliderConfiguration() throws {
+        // Given: App is launched and hotkey settings are open
+        XCTAssertTrue(app.isRunning)
+        
+        let settingsButton = app.buttons["Settings"]
+        XCTAssertTrue(settingsButton.exists)
+        settingsButton.tap()
+        
+        let hotkeySettingsTab = app.tabBars.buttons["Hotkey Feedback"]
+        XCTAssertTrue(hotkeySettingsTab.exists)
+        hotkeySettingsTab.tap()
+        
+        // When: Adjusting intensity slider
+        let intensitySlider = app.sliders["Feedback Intensity Slider"]
+        XCTAssertTrue(intensitySlider.exists)
+        
+        // Test different intensity values
+        intensitySlider.adjust(toNormalizedSliderPosition: 0.2) // Low intensity
+        intensitySlider.adjust(toNormalizedSliderPosition: 0.5) // Medium intensity
+        intensitySlider.adjust(toNormalizedSliderPosition: 0.8) // High intensity
+        
+        // Then: Slider should respond to adjustments
+        XCTAssertTrue(intensitySlider.exists)
+    }
+    
+    func testHotkeyVisualFeedbackUI_DurationSliderConfiguration() throws {
+        // Given: App is launched and hotkey settings are open
+        XCTAssertTrue(app.isRunning)
+        
+        let settingsButton = app.buttons["Settings"]
+        XCTAssertTrue(settingsButton.exists)
+        settingsButton.tap()
+        
+        let hotkeySettingsTab = app.tabBars.buttons["Hotkey Feedback"]
+        XCTAssertTrue(hotkeySettingsTab.exists)
+        hotkeySettingsTab.tap()
+        
+        // When: Adjusting duration slider
+        let durationSlider = app.sliders["Feedback Duration Slider"]
+        XCTAssertTrue(durationSlider.exists)
+        
+        // Test different duration values
+        durationSlider.adjust(toNormalizedSliderPosition: 0.1) // Short duration
+        durationSlider.adjust(toNormalizedSliderPosition: 0.5) // Medium duration
+        durationSlider.adjust(toNormalizedSliderPosition: 0.9) // Long duration
+        
+        // Then: Slider should respond to adjustments
+        XCTAssertTrue(durationSlider.exists)
+    }
+    
+    // MARK: - Hotkey Feedback Integration UI Tests
+    
+    func testHotkeyVisualFeedbackUI_IntegrationWithMenuSystem() throws {
+        // Given: App is launched and ready
+        XCTAssertTrue(app.isRunning)
+        
+        // When: Opening menu and triggering hotkey feedback
+        let menuButton = app.buttons["Open Menu"]
+        XCTAssertTrue(menuButton.exists)
+        menuButton.tap()
+        
+        let hotkeyButton = app.buttons["Trigger Hotkey Feedback"]
+        XCTAssertTrue(hotkeyButton.exists)
+        
+        // Then: Should trigger visual feedback while menu is open
+        hotkeyButton.tap()
+        
+        let feedbackIndicator = app.otherElements["Hotkey Feedback Indicator"]
+        XCTAssertTrue(feedbackIndicator.exists)
+        
+        // Wait for feedback to complete
+        let feedbackCompleted = feedbackIndicator.waitForExistence(timeout: 2.0)
+        XCTAssertTrue(feedbackCompleted)
+    }
+    
+    func testHotkeyVisualFeedbackUI_IntegrationWithKeyboardNavigation() throws {
+        // Given: App is launched and ready
+        XCTAssertTrue(app.isRunning)
+        
+        // When: Using keyboard navigation and triggering hotkey feedback
+        // Simulate keyboard navigation
+        app.typeKey(.tab, modifierFlags: [])
+        
+        let hotkeyButton = app.buttons["Trigger Hotkey Feedback"]
+        XCTAssertTrue(hotkeyButton.exists)
+        
+        // Then: Should trigger visual feedback during keyboard navigation
+        hotkeyButton.tap()
+        
+        let feedbackIndicator = app.otherElements["Hotkey Feedback Indicator"]
+        XCTAssertTrue(feedbackIndicator.exists)
+        
+        // Wait for feedback to complete
+        let feedbackCompleted = feedbackIndicator.waitForExistence(timeout: 2.0)
+        XCTAssertTrue(feedbackCompleted)
+    }
+    
+    // MARK: - Accessibility UI Tests
+    
+    func testHotkeyVisualFeedbackUI_AccessibilitySupport() throws {
+        // Given: App is launched and ready
+        XCTAssertTrue(app.isRunning)
+        
+        // When: Checking accessibility elements for hotkey feedback
+        let hotkeyButton = app.buttons["Trigger Hotkey Feedback"]
+        XCTAssertTrue(hotkeyButton.exists)
+        
+        // Then: Should have proper accessibility labels
+        XCTAssertTrue(hotkeyButton.hasValidAccessibilityLabel)
+        
+        // Check feedback indicator accessibility
+        hotkeyButton.tap()
+        
+        let feedbackIndicator = app.otherElements["Hotkey Feedback Indicator"]
+        XCTAssertTrue(feedbackIndicator.exists)
+        XCTAssertTrue(feedbackIndicator.hasValidAccessibilityLabel)
+    }
+    
+    func testHotkeyVisualFeedbackUI_VoiceOverSupport() throws {
+        // Given: App is launched and VoiceOver is enabled
+        XCTAssertTrue(app.isRunning)
+        
+        // When: Using VoiceOver with hotkey feedback
+        let hotkeyButton = app.buttons["Trigger Hotkey Feedback"]
+        XCTAssertTrue(hotkeyButton.exists)
+        
+        // Then: Should announce feedback to VoiceOver
+        hotkeyButton.tap()
+        
+        let feedbackIndicator = app.otherElements["Hotkey Feedback Indicator"]
+        XCTAssertTrue(feedbackIndicator.exists)
+        
+        // Verify VoiceOver announcement
+        let voiceOverAnnouncement = app.staticTexts["Hotkey feedback triggered"]
+        XCTAssertTrue(voiceOverAnnouncement.exists)
+    }
+    
+    // MARK: - Error Handling UI Tests
+    
+    func testHotkeyVisualFeedbackUI_ErrorHandling() throws {
+        // Given: App is launched and ready
+        XCTAssertTrue(app.isRunning)
+        
+        // When: Triggering feedback with invalid settings
+        let settingsButton = app.buttons["Settings"]
+        XCTAssertTrue(settingsButton.exists)
+        settingsButton.tap()
+        
+        let hotkeySettingsTab = app.tabBars.buttons["Hotkey Feedback"]
+        XCTAssertTrue(hotkeySettingsTab.exists)
+        hotkeySettingsTab.tap()
+        
+        // Set invalid intensity (if possible through UI)
+        let intensitySlider = app.sliders["Feedback Intensity Slider"]
+        XCTAssertTrue(intensitySlider.exists)
+        
+        // Try to trigger feedback
+        let backButton = app.buttons["Back"]
+        XCTAssertTrue(backButton.exists)
+        backButton.tap()
+        
+        let hotkeyButton = app.buttons["Trigger Hotkey Feedback"]
+        XCTAssertTrue(hotkeyButton.exists)
+        
+        // Then: Should handle errors gracefully
+        hotkeyButton.tap()
+        
+        // Check for error message
+        let errorMessage = app.staticTexts["Invalid feedback settings"]
+        if errorMessage.exists {
+            XCTAssertTrue(errorMessage.exists)
+        } else {
+            // If no error, feedback should work normally
+            let feedbackIndicator = app.otherElements["Hotkey Feedback Indicator"]
+            XCTAssertTrue(feedbackIndicator.exists)
+        }
+    }
+    
+    // MARK: - Performance UI Tests
+    
+    func testHotkeyVisualFeedbackUI_Performance() throws {
+        // Given: App is launched and ready
+        XCTAssertTrue(app.isRunning)
+        
+        // When: Triggering multiple feedbacks for performance testing
+        let hotkeyButton = app.buttons["Trigger Hotkey Feedback"]
+        XCTAssertTrue(hotkeyButton.exists)
+        
+        let startTime = CFAbsoluteTimeGetCurrent()
+        
+        // Trigger multiple feedbacks
+        for _ in 0..<5 {
+            hotkeyButton.tap()
+        }
+        
+        let endTime = CFAbsoluteTimeGetCurrent()
+        let totalTime = endTime - startTime
+        
+        // Then: Should complete within reasonable time
+        XCTAssertLessThan(totalTime, 5.0, "Multiple feedbacks took too long: \(totalTime)s")
+        XCTAssertGreaterThan(totalTime, 0.5, "Multiple feedbacks were too fast: \(totalTime)s")
+    }
+}
+
+// MARK: - UI Test Extensions
+
+extension XCUIElement {
+    var hasValidAccessibilityLabel: Bool {
+        guard let label = self.label else { return false }
+        return !label.isEmpty
+    }
+} 

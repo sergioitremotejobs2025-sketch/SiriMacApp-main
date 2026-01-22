@@ -1,0 +1,325 @@
+import XCTest
+@testable import SiriMacApp
+
+@MainActor
+final class TDDCodeReviewChecklistTests: XCTestCase {
+    
+    var checklistManager: TDDCodeReviewChecklistManager!
+    
+    override func setUp() {
+        super.setUp()
+        checklistManager = TDDCodeReviewChecklistManager()
+    }
+    
+    override func tearDown() {
+        checklistManager = nil
+        super.tearDown()
+    }
+    
+    // MARK: - Checklist Generation Tests
+    
+    func testChecklistGeneration() throws {
+        // Test basic checklist generation for different code types
+        let testCodeSample = """
+        class TestSample {
+            func testExample() {
+                XCTAssertTrue(true)
+            }
+        }
+        """
+        
+        let checklist = try checklistManager.generateChecklist(for: testCodeSample, type: .unitTest)
+        
+        XCTAssertNotNil(checklist, "Checklist should be generated for valid code")
+        XCTAssertFalse(checklist.items.isEmpty, "Checklist should contain items")
+        XCTAssertGreaterThan(checklist.items.count, 5, "Checklist should have multiple validation items")
+        XCTAssertNotNil(checklist.metadata, "Checklist should have metadata")
+    }
+    
+    func testCustomChecklistCreation() throws {
+        // Test team-specific and project-specific checklist variations
+        let customRules = TDDChecklistConfiguration(
+            teamName: "iOS Team",
+            projectType: .mobileApp,
+            strictMode: true
+        )
+        
+        let checklist = try checklistManager.generateCustomChecklist(configuration: customRules)
+        
+        XCTAssertEqual(checklist.teamConfiguration.teamName, "iOS Team", "Checklist should reflect team configuration")
+        XCTAssertTrue(checklist.items.contains { $0.category == .teamSpecific }, "Should include team-specific items")
+        XCTAssertGreaterThan(checklist.strictModeItems.count, 0, "Strict mode should add additional items")
+    }
+    
+    func testChecklistVersionManagement() throws {
+        // Test checklist versioning and update tracking
+        let initialChecklist = try checklistManager.generateChecklist(for: "test code", type: .unitTest)
+        let currentVersion = checklistManager.getCurrentChecklistVersion()
+        
+        XCTAssertNotNil(currentVersion, "Should have current checklist version")
+        XCTAssertEqual(initialChecklist.version, currentVersion, "Generated checklist should use current version")
+        
+        // Test version compatibility
+        let isCompatible = checklistManager.isVersionCompatible(initialChecklist.version, with: currentVersion)
+        XCTAssertTrue(isCompatible, "Current version should be compatible with itself")
+    }
+    
+    // MARK: - TDD Compliance Validation Tests
+    
+    func testRedGreenRefactorDetection() throws {
+        // Test automated detection of TDD cycle adherence in code
+        let tddCompliantCode = """
+        // RED: Write failing test
+        func testCalculateSum() {
+            XCTAssertEqual(calculator.sum(2, 3), 5)
+        }
+        
+        // GREEN: Minimal implementation
+        func sum(_ a: Int, _ b: Int) -> Int {
+            return a + b
+        }
+        
+        // REFACTOR: Improved implementation
+        func sum(_ a: Int, _ b: Int) -> Int {
+            return a + b // Could be optimized
+        }
+        """
+        
+        let complianceResult = try checklistManager.analyzeRedGreenRefactorCompliance(code: tddCompliantCode)
+        
+        XCTAssertTrue(complianceResult.hasRedPhase, "Should detect RED phase in TDD compliant code")
+        XCTAssertTrue(complianceResult.hasGreenPhase, "Should detect GREEN phase in TDD compliant code")
+        XCTAssertTrue(complianceResult.hasRefactorPhase, "Should detect REFACTOR phase markers")
+        XCTAssertGreaterThan(complianceResult.complianceScore, 0.8, "TDD compliant code should have high score")
+    }
+    
+    func testTestCoverageAssessment() throws {
+        // Test comprehensive test coverage analysis and gap identification
+        let codeWithTests = CodeAnalysisInput(
+            productionCode: "func calculate() -> Int { return 42 }",
+            testCode: "func testCalculate() { XCTAssertEqual(calculate(), 42) }"
+        )
+        
+        let coverageAnalysis = try checklistManager.assessTestCoverage(input: codeWithTests)
+        
+        XCTAssertNotNil(coverageAnalysis, "Coverage analysis should be generated")
+        XCTAssertGreaterThan(coverageAnalysis.coveragePercentage, 0, "Should detect test coverage")
+        XCTAssertFalse(coverageAnalysis.uncoveredMethods.isEmpty, "Should identify uncovered methods when present")
+        XCTAssertTrue(coverageAnalysis.hasEdgeCaseTests, "Should check for edge case testing")
+    }
+    
+    func testTDDPatternRecognition() throws {
+        // Test recognition of TDD patterns and anti-patterns in codebase
+        let codeWithPatterns = """
+        class TDDExample {
+            // Anti-pattern: Implementation before test
+            func multiply(a: Int, b: Int) -> Int {
+                return a * b
+            }
+            
+            // Good pattern: Test-driven approach
+            func testAddition() {
+                XCTAssertEqual(add(2, 3), 5)
+            }
+        }
+        """
+        
+        let patternAnalysis = try checklistManager.recognizeTDDPatterns(in: codeWithPatterns)
+        
+        XCTAssertFalse(patternAnalysis.detectedPatterns.isEmpty, "Should detect TDD patterns")
+        XCTAssertTrue(patternAnalysis.hasAntiPatterns, "Should detect anti-patterns when present")
+        XCTAssertGreaterThan(patternAnalysis.goodPatterns.count, 0, "Should identify good TDD practices")
+        XCTAssertTrue(patternAnalysis.recommendations.count > 0, "Should provide improvement recommendations")
+    }
+    
+    // MARK: - Code Quality Assessment Tests
+    
+    func testTestNamingValidation() throws {
+        // Test validation of test naming conventions and clarity standards
+        let testMethods = [
+            "testCalculatorSum",  // Good
+            "test1",             // Bad - not descriptive
+            "testCalculateSum_WithPositiveNumbers_ShouldReturnCorrectResult",  // Excellent
+            "calculate"          // Bad - not a test method
+        ]
+        
+        let namingAnalysis = try checklistManager.validateTestNaming(methods: testMethods)
+        
+        XCTAssertNotNil(namingAnalysis, "Naming analysis should be generated")
+        XCTAssertGreaterThan(namingAnalysis.goodNames.count, 0, "Should identify well-named tests")
+        XCTAssertGreaterThan(namingAnalysis.badNames.count, 0, "Should identify poorly-named tests")
+        XCTAssertTrue(namingAnalysis.suggestions.count >= namingAnalysis.badNames.count, "Should provide suggestions for bad names")
+    }
+    
+    func testTestStructureAnalysis() throws {
+        // Test verification of proper test organization and structure compliance
+        let testStructure = TestStructureInput(
+            testClasses: ["CalculatorTests", "StringUtilsTests"],
+            testMethods: ["testSum", "testSubtract", "testTrimWhitespace"],
+            setupMethods: ["setUp", "tearDown"],
+            helperMethods: ["createTestData", "validateResult"]
+        )
+        
+        let structureAnalysis = try checklistManager.analyzeTestStructure(input: testStructure)
+        
+        XCTAssertTrue(structureAnalysis.hasProperOrganization, "Should validate test organization")
+        XCTAssertTrue(structureAnalysis.hasSetupTeardown, "Should detect setup/teardown methods")
+        XCTAssertGreaterThan(structureAnalysis.organizationScore, 0.7, "Well-structured tests should score highly")
+        XCTAssertFalse(structureAnalysis.improvements.isEmpty, "Should suggest structural improvements")
+    }
+    
+    func testCodeOrganizationAssessment() throws {
+        // Test assessment of code organization and maintainability
+        let codeStructure = CodeOrganizationInput(
+            fileCount: 10,
+            averageFileSize: 250,
+            testToCodeRatio: 1.2,
+            duplicatedCodePercentage: 5.0
+        )
+        
+        let organizationAssessment = try checklistManager.assessCodeOrganization(input: codeStructure)
+        
+        XCTAssertNotNil(organizationAssessment, "Organization assessment should be generated")
+        XCTAssertGreaterThan(organizationAssessment.maintainabilityScore, 0, "Should calculate maintainability score")
+        XCTAssertTrue(organizationAssessment.recommendations.count > 0, "Should provide organization recommendations")
+        XCTAssertNotNil(organizationAssessment.testRatioEvaluation, "Should evaluate test-to-code ratio")
+    }
+    
+    // MARK: - Automated Scoring Tests
+    
+    func testComplianceScoring() throws {
+        // Test automated TDD compliance scoring with weighted criteria
+        let codeAnalysis = ComplianceAnalysisInput(
+            redPhaseCompliance: 0.9,
+            greenPhaseCompliance: 0.8,
+            refactorPhaseCompliance: 0.7,
+            testCoverage: 0.85,
+            namingConventions: 0.9
+        )
+        
+        let complianceScore = try checklistManager.calculateComplianceScore(analysis: codeAnalysis)
+        
+        XCTAssertGreaterThan(complianceScore.overallScore, 0, "Should calculate overall compliance score")
+        XCTAssertGreaterThan(complianceScore.weightedComponents.count, 0, "Should include weighted component scores")
+        XCTAssertNotNil(complianceScore.grade, "Should assign letter grade")
+        XCTAssertTrue(complianceScore.overallScore <= 1.0, "Score should not exceed maximum")
+    }
+    
+    func testFeedbackGeneration() throws {
+        // Test generation of actionable feedback and improvement suggestions
+        let lowComplianceInput = ComplianceAnalysisInput(
+            redPhaseCompliance: 0.3,
+            greenPhaseCompliance: 0.4,
+            refactorPhaseCompliance: 0.2,
+            testCoverage: 0.6,
+            namingConventions: 0.5
+        )
+        
+        let feedback = try checklistManager.generateFeedback(for: lowComplianceInput)
+        
+        XCTAssertFalse(feedback.suggestions.isEmpty, "Should provide improvement suggestions")
+        XCTAssertTrue(feedback.criticalIssues.count > 0, "Should identify critical issues")
+        XCTAssertNotNil(feedback.nextSteps, "Should provide actionable next steps")
+        XCTAssertTrue(feedback.estimatedImprovementTime > 0, "Should estimate improvement time")
+    }
+    
+    func testTrendAnalysisReporting() throws {
+        // Test analysis of code quality trends and improvement tracking
+        let historicalData = [
+            TrendDataPoint(date: Date().addingTimeInterval(-86400 * 7), score: 0.6),  // 1 week ago
+            TrendDataPoint(date: Date().addingTimeInterval(-86400 * 3), score: 0.7),  // 3 days ago
+            TrendDataPoint(date: Date(), score: 0.8)  // Today
+        ]
+        
+        let trendAnalysis = try checklistManager.analyzeTrends(data: historicalData)
+        
+        XCTAssertNotNil(trendAnalysis, "Trend analysis should be generated")
+        XCTAssertTrue(trendAnalysis.isImproving, "Should detect improvement trend")
+        XCTAssertGreaterThan(trendAnalysis.improvementRate, 0, "Should calculate positive improvement rate")
+        XCTAssertFalse(trendAnalysis.projections.isEmpty, "Should include future projections")
+    }
+    
+    // MARK: - Integration & Export Tests
+    
+    func testWorkflowGuideIntegration() throws {
+        // Test seamless integration with existing TDD workflow guides
+        let checklist = try checklistManager.generateChecklist(for: "test code", type: .unitTest)
+        
+        let workflowIntegration = checklistManager.integrateWithWorkflowGuides(checklist: checklist)
+        
+        XCTAssertTrue(workflowIntegration.hasWorkflowReferences, "Should reference workflow guides")
+        XCTAssertFalse(workflowIntegration.linkedGuides.isEmpty, "Should link to relevant guides")
+        XCTAssertNotNil(workflowIntegration.contextualHelp, "Should provide contextual help")
+        XCTAssertTrue(workflowIntegration.crossReferences.count > 0, "Should include cross-references")
+    }
+    
+    func testMultiFormatExport() throws {
+        // Test export capabilities (PDF, HTML, JSON) for team collaboration
+        let checklist = try checklistManager.generateChecklist(for: "test code", type: .unitTest)
+        
+        let jsonExport = try checklistManager.exportChecklist(checklist, format: .json)
+        let htmlExport = try checklistManager.exportChecklist(checklist, format: .html)
+        let pdfExport = try checklistManager.exportChecklist(checklist, format: .pdf)
+        
+        XCTAssertFalse(jsonExport.content.isEmpty, "JSON export should have content")
+        XCTAssertFalse(htmlExport.content.isEmpty, "HTML export should have content")
+        XCTAssertFalse(pdfExport.content.isEmpty, "PDF export should have content")
+        
+        XCTAssertEqual(jsonExport.format, .json, "Export should maintain format type")
+        XCTAssertTrue(htmlExport.isWebCompatible, "HTML export should be web compatible")
+        XCTAssertTrue(pdfExport.isPrintable, "PDF export should be printable")
+    }
+    
+    // MARK: - Performance & Scalability Tests
+    
+    func testLargeCodebaseAnalysis() throws {
+        // Test performance with large codebases (>10k lines)
+        let largeCodebase = String(repeating: "func test() { XCTAssertTrue(true) }\n", count: 500)  // Simulate large codebase
+        
+        let startTime = Date()
+        let checklist = try checklistManager.generateChecklist(for: largeCodebase, type: .integrationTest)
+        let analysisTime = Date().timeIntervalSince(startTime)
+        
+        XCTAssertNotNil(checklist, "Should handle large codebase analysis")
+        XCTAssertLessThan(analysisTime, 5.0, "Large codebase analysis should complete within 5 seconds")
+        XCTAssertGreaterThan(checklist.items.count, 0, "Should generate checklist items for large codebase")
+    }
+    
+    func testRealTimeValidation() throws {
+        // Test real-time checklist validation during development
+        let codeInput = "func testExample() { XCTAssertTrue(true) }"
+        
+        let validationResult = try checklistManager.validateRealTime(code: codeInput)
+        
+        XCTAssertNotNil(validationResult, "Real-time validation should provide results")
+        XCTAssertLessThan(validationResult.responseTime, 0.2, "Real-time validation should be under 200ms")
+        XCTAssertFalse(validationResult.issues.isEmpty, "Should identify validation issues quickly")
+        XCTAssertTrue(validationResult.isComplete, "Validation should complete successfully")
+    }
+    
+    // MARK: - Error Handling Tests
+    
+    func testInvalidCodeHandling() throws {
+        // Test handling of invalid or malformed code
+        let invalidCode = "this is not valid swift code {"
+        
+        XCTAssertThrowsError(try checklistManager.generateChecklist(for: invalidCode, type: .unitTest)) { error in
+            XCTAssertTrue(error is TDDChecklistError, "Should throw TDDChecklistError")
+            XCTAssertEqual(error as? TDDChecklistError, .invalidCodeInput, "Should be invalid code input error")
+        }
+    }
+    
+    func testMissingConfigurationHandling() throws {
+        // Test handling of missing or incomplete configuration
+        let incompleteConfig = TDDChecklistConfiguration(
+            teamName: "",  // Invalid empty team name
+            projectType: .unknown,  // Invalid project type
+            strictMode: false
+        )
+        
+        XCTAssertThrowsError(try checklistManager.generateCustomChecklist(configuration: incompleteConfig)) { error in
+            XCTAssertTrue(error is TDDChecklistError, "Should throw TDDChecklistError")
+            XCTAssertEqual(error as? TDDChecklistError, .invalidConfiguration, "Should be invalid configuration error")
+        }
+    }
+}

@@ -1,0 +1,668 @@
+import XCTest
+@testable import SiriMacApp
+
+/// Comprehensive test suite for Error Handling & User Feedback System
+/// Task: 3.4 - RED PHASE
+/// All tests are designed to fail initially (Red phase requirement)
+class ErrorHandlingUserFeedbackTests: XCTestCase {
+    
+    var errorHandler: ErrorHandler!
+    var userFeedbackManager: UserFeedbackManager!
+    var errorAnalytics: ErrorAnalytics!
+    var mockErrorDetector: MockErrorDetector!
+    var mockUserInterface: MockUserInterface!
+    var mockVoiceOverManager: MockVoiceOverManager!
+    
+    override func setUp() {
+        super.setUp()
+        mockErrorDetector = MockErrorDetector()
+        mockUserInterface = MockUserInterface()
+        mockVoiceOverManager = MockVoiceOverManager()
+        
+        errorHandler = ErrorHandler(
+            errorDetector: mockErrorDetector,
+            userInterface: mockUserInterface
+        )
+        
+        userFeedbackManager = UserFeedbackManager(
+            userInterface: mockUserInterface,
+            voiceOverManager: mockVoiceOverManager
+        )
+        
+        errorAnalytics = ErrorAnalytics(
+            errorHandler: errorHandler
+        )
+    }
+    
+    override func tearDown() {
+        errorHandler = nil
+        userFeedbackManager = nil
+        errorAnalytics = nil
+        mockErrorDetector = nil
+        mockUserInterface = nil
+        mockVoiceOverManager = nil
+        super.tearDown()
+    }
+    
+    // MARK: - Error Detection Tests
+    
+    func testAnimationErrorDetection() {
+        // Test comprehensive animation system error detection
+        let animationError = AnimationErrorRequest(
+            animationType: .menuAppearance,
+            errorType: .timeout,
+            severityLevel: .critical,
+            contextData: ["duration": 5000, "expectedDuration": 300],
+            detectionThreshold: 50.0 // milliseconds
+        )
+        
+        let detectionResult = errorHandler.detectAnimationError(request: animationError)
+        
+        XCTAssertNotNil(detectionResult, "Animation error detection should be performed")
+        XCTAssertLessThan(detectionResult.detectionTime, 50.0, "Error detection should be under 50ms")
+        XCTAssertEqual(detectionResult.errorType, .timeout, "Should correctly identify timeout error")
+        XCTAssertEqual(detectionResult.severityLevel, .critical, "Should correctly assess severity level")
+        XCTAssertTrue(detectionResult.isActionRequired, "Critical errors should require action")
+        XCTAssertNotNil(detectionResult.contextData, "Should capture relevant context data")
+        XCTAssertGreaterThan(detectionResult.confidence, 0.90, "Detection confidence should be high")
+        XCTAssertTrue(detectionResult.isReproducible, "Error should be reproducible for debugging")
+    }
+    
+    func testPerformanceErrorDetection() {
+        // Test performance degradation and threshold violation detection
+        let performanceError = PerformanceErrorRequest(
+            metricType: .responseTime,
+            currentValue: 250.0, // milliseconds
+            thresholdValue: 100.0, // milliseconds
+            monitoringDuration: 10.0, // seconds
+            samplingRate: 0.1 // 100ms intervals
+        )
+        
+        let detectionResult = errorHandler.detectPerformanceError(request: performanceError)
+        
+        XCTAssertNotNil(detectionResult, "Performance error detection should be performed")
+        XCTAssertTrue(detectionResult.thresholdViolated, "Should detect threshold violation")
+        XCTAssertEqual(detectionResult.severityLevel, .warning, "Performance degradation should be warning level")
+        XCTAssertGreaterThan(detectionResult.deviationPercentage, 150.0, "Should calculate deviation percentage")
+        XCTAssertNotNil(detectionResult.trendAnalysis, "Should provide trend analysis")
+        XCTAssertTrue(detectionResult.requiresOptimization, "Should recommend optimization")
+        XCTAssertNotNil(detectionResult.suggestedActions, "Should provide actionable recommendations")
+    }
+    
+    func testSystemErrorDetection() {
+        // Test critical system failure detection
+        let systemError = SystemErrorRequest(
+            errorCategory: .memoryLeak,
+            resourceType: .memory,
+            currentUsage: 512.0, // MB
+            maximumAllowed: 200.0, // MB
+            monitoringEnabled: true,
+            alertingEnabled: true
+        )
+        
+        let detectionResult = errorHandler.detectSystemError(request: systemError)
+        
+        XCTAssertNotNil(detectionResult, "System error detection should be performed")
+        XCTAssertEqual(detectionResult.errorCategory, .memoryLeak, "Should correctly identify error category")
+        XCTAssertEqual(detectionResult.severityLevel, .critical, "Memory leaks should be critical")
+        XCTAssertTrue(detectionResult.requiresImmediateAction, "Critical errors need immediate action")
+        XCTAssertNotNil(detectionResult.resourceUsageReport, "Should provide resource usage details")
+        XCTAssertTrue(detectionResult.escalationRequired, "Critical errors should escalate")
+        XCTAssertNotNil(detectionResult.recoveryPlan, "Should provide recovery recommendations")
+    }
+    
+    // MARK: - Error Recovery Tests
+    
+    func testAutomaticErrorRecovery() {
+        // Test automatic retry mechanisms and recovery strategies
+        let recoveryRequest = AutomaticRecoveryRequest(
+            errorType: .networkTimeout,
+            retryStrategy: .exponentialBackoff,
+            maxRetryAttempts: 3,
+            circuitBreakerEnabled: true,
+            fallbackMechanismEnabled: true
+        )
+        
+        let recoveryResult = errorHandler.attemptAutomaticRecovery(request: recoveryRequest)
+        
+        XCTAssertNotNil(recoveryResult, "Automatic error recovery should be attempted")
+        XCTAssertTrue(recoveryResult.recoverySuccessful, "Should successfully recover from transient errors")
+        XCTAssertLessThanOrEqual(recoveryResult.attemptsUsed, 3, "Should not exceed max retry attempts")
+        XCTAssertGreaterThan(recoveryResult.recoveryTime, 0.0, "Should track recovery time")
+        XCTAssertNotNil(recoveryResult.strategyUsed, "Should document recovery strategy used")
+        XCTAssertTrue(recoveryResult.circuitBreakerTriggered, "Circuit breaker should activate for repeated failures")
+        XCTAssertTrue(recoveryResult.fallbackActivated, "Fallback should activate when primary recovery fails")
+    }
+    
+    func testGracefulDegradation() {
+        // Test service degradation and fallback mechanisms
+        let degradationRequest = GracefulDegradationRequest(
+            serviceType: .animationSystem,
+            errorSeverity: .warning,
+            fallbackMode: .reducedFunctionality,
+            userNotificationRequired: true,
+            performanceThresholds: PerformanceThresholds(
+                maxCPUUsage: 0.30,
+                maxMemoryUsage: 150.0,
+                maxResponseTime: 200.0
+            )
+        )
+        
+        let degradationResult = errorHandler.implementGracefulDegradation(request: degradationRequest)
+        
+        XCTAssertNotNil(degradationResult, "Graceful degradation should be implemented")
+        XCTAssertTrue(degradationResult.degradationSuccessful, "Should successfully degrade service")
+        XCTAssertEqual(degradationResult.currentMode, .reducedFunctionality, "Should operate in reduced functionality mode")
+        XCTAssertTrue(degradationResult.userNotified, "User should be notified of service degradation")
+        XCTAssertNotNil(degradationResult.availableFeatures, "Should document available features")
+        XCTAssertNotNil(degradationResult.disabledFeatures, "Should document disabled features")
+        XCTAssertTrue(degradationResult.performanceImproved, "Degradation should improve performance")
+    }
+    
+    func testErrorStateRestoration() {
+        // Test state restoration after error recovery
+        let restorationRequest = StateRestorationRequest(
+            errorType: .dataCorruption,
+            backupAvailable: true,
+            transactionRollbackRequired: true,
+            dataConsistencyCheck: true,
+            userDataPreservation: true
+        )
+        
+        let restorationResult = errorHandler.restoreErrorState(request: restorationRequest)
+        
+        XCTAssertNotNil(restorationResult, "State restoration should be performed")
+        XCTAssertTrue(restorationResult.restorationSuccessful, "Should successfully restore state")
+        XCTAssertTrue(restorationResult.dataConsistencyVerified, "Should verify data consistency")
+        XCTAssertTrue(restorationResult.userDataPreserved, "Should preserve user data")
+        XCTAssertTrue(restorationResult.transactionRolledBack, "Should rollback failed transactions")
+        XCTAssertNotNil(restorationResult.backupUsed, "Should document backup usage")
+        XCTAssertEqual(restorationResult.restoredDataIntegrity, 100.0, "Should achieve 100% data integrity")
+    }
+    
+    // MARK: - User Feedback Tests
+    
+    func testUserErrorNotification() {
+        // Test user-friendly error notifications with actionable guidance
+        let notificationRequest = UserErrorNotificationRequest(
+            errorType: .animationFailure,
+            severityLevel: .warning,
+            userFriendlyMessage: true,
+            actionableGuidance: true,
+            multiModalFeedback: true,
+            contextualHelp: true
+        )
+        
+        let notificationResult = userFeedbackManager.displayErrorNotification(request: notificationRequest)
+        
+        XCTAssertNotNil(notificationResult, "User error notification should be displayed")
+        XCTAssertTrue(notificationResult.notificationDisplayed, "Notification should be displayed to user")
+        XCTAssertLessThan(notificationResult.displayTime, 2.0, "Notification should appear within 2 seconds")
+        XCTAssertNotNil(notificationResult.userFriendlyMessage, "Should provide user-friendly message")
+        XCTAssertNotNil(notificationResult.actionableSteps, "Should provide actionable steps")
+        XCTAssertTrue(notificationResult.contextualHelpAvailable, "Should provide contextual help")
+        XCTAssertTrue(notificationResult.userCanDismiss, "User should be able to dismiss notification")
+    }
+    
+    func testAccessibilityErrorFeedback() {
+        // Test VoiceOver error announcements and accessibility compliance
+        let accessibilityRequest = AccessibilityErrorFeedbackRequest(
+            errorType: .performanceDegradation,
+            voiceOverEnabled: true,
+            screenReaderCompatibility: true,
+            keyboardNavigationSupport: true,
+            highContrastMode: true,
+            reducedMotionMode: true
+        )
+        
+        let accessibilityResult = userFeedbackManager.provideAccessibilityFeedback(request: accessibilityRequest)
+        
+        XCTAssertNotNil(accessibilityResult, "Accessibility feedback should be provided")
+        XCTAssertTrue(accessibilityResult.voiceOverAnnounced, "Error should be announced via VoiceOver")
+        XCTAssertTrue(accessibilityResult.screenReaderCompatible, "Should be compatible with screen readers")
+        XCTAssertTrue(accessibilityResult.keyboardNavigable, "Should support keyboard navigation")
+        XCTAssertTrue(accessibilityResult.highContrastCompliant, "Should support high contrast mode")
+        XCTAssertTrue(accessibilityResult.reducedMotionCompliant, "Should respect reduced motion preferences")
+        XCTAssertEqual(accessibilityResult.accessibilityRating, 100.0, "Should achieve 100% accessibility compliance")
+    }
+    
+    func testProgressFeedback() {
+        // Test progress indicators and operation status communication
+        let progressRequest = ProgressFeedbackRequest(
+            operationType: .errorRecovery,
+            totalSteps: 5,
+            currentStep: 2,
+            estimatedTimeRemaining: 3.0, // seconds
+            showPercentage: true,
+            showTimeRemaining: true,
+            cancelable: true
+        )
+        
+        let progressResult = userFeedbackManager.displayProgressFeedback(request: progressRequest)
+        
+        XCTAssertNotNil(progressResult, "Progress feedback should be displayed")
+        XCTAssertTrue(progressResult.progressDisplayed, "Progress indicator should be displayed")
+        XCTAssertEqual(progressResult.completionPercentage, 40.0, "Should show correct completion percentage")
+        XCTAssertNotNil(progressResult.timeRemainingEstimate, "Should provide time remaining estimate")
+        XCTAssertTrue(progressResult.userCanCancel, "User should be able to cancel operation")
+        XCTAssertTrue(progressResult.statusMessageClear, "Status message should be clear and informative")
+        XCTAssertTrue(progressResult.visuallyAppropriate, "Progress indicator should be visually appropriate")
+    }
+    
+    // MARK: - Error Logging & Analytics Tests
+    
+    func testErrorLogging() {
+        // Test comprehensive error logging with structured data
+        let loggingRequest = ErrorLoggingRequest(
+            errorType: .systemCritical,
+            severity: .critical,
+            contextData: [
+                "component": "AnimationSystem",
+                "operation": "menuAppearance",
+                "duration": "5000ms",
+                "expectedDuration": "300ms"
+            ],
+            stackTrace: true,
+            userContext: true,
+            systemContext: true
+        )
+        
+        let loggingResult = errorAnalytics.logError(request: loggingRequest)
+        
+        XCTAssertNotNil(loggingResult, "Error logging should be performed")
+        XCTAssertTrue(loggingResult.errorLogged, "Error should be successfully logged")
+        XCTAssertNotNil(loggingResult.logId, "Should generate unique log ID")
+        XCTAssertNotNil(loggingResult.structuredData, "Should capture structured error data")
+        XCTAssertNotNil(loggingResult.stackTrace, "Should capture stack trace")
+        XCTAssertNotNil(loggingResult.userContext, "Should capture user context")
+        XCTAssertNotNil(loggingResult.systemContext, "Should capture system context")
+        XCTAssertNotNil(loggingResult.timestamp, "Should timestamp the error")
+    }
+    
+    func testErrorAnalytics() {
+        // Test error pattern analysis and trend detection
+        let analyticsRequest = ErrorAnalyticsRequest(
+            timeRange: .last24Hours,
+            errorTypes: [.animationFailure, .performanceDegradation, .systemCritical],
+            groupBy: .errorType,
+            includeTrends: true,
+            includePatterns: true,
+            generateReport: true
+        )
+        
+        let analyticsResult = errorAnalytics.analyzeErrorPatterns(request: analyticsRequest)
+        
+        XCTAssertNotNil(analyticsResult, "Error analytics should be performed")
+        XCTAssertGreaterThan(analyticsResult.totalErrors, 0, "Should have errors to analyze")
+        XCTAssertNotNil(analyticsResult.errorFrequency, "Should provide error frequency data")
+        XCTAssertNotNil(analyticsResult.trendAnalysis, "Should provide trend analysis")
+        XCTAssertNotNil(analyticsResult.patternRecognition, "Should identify error patterns")
+        XCTAssertNotNil(analyticsResult.impactAssessment, "Should assess error impact")
+        XCTAssertNotNil(analyticsResult.recommendations, "Should provide recommendations")
+    }
+    
+    func testErrorEscalation() {
+        // Test error escalation and alerting mechanisms
+        let escalationRequest = ErrorEscalationRequest(
+            errorType: .systemCritical,
+            severity: .critical,
+            escalationRules: [
+                EscalationRule(threshold: 1, timeWindow: 60, action: .immediateAlert),
+                EscalationRule(threshold: 3, timeWindow: 300, action: .managerAlert),
+                EscalationRule(threshold: 5, timeWindow: 600, action: .emergencyResponse)
+            ],
+            alertingChannels: [.email, .sms, .pushNotification],
+            onCallRotation: true
+        )
+        
+        let escalationResult = errorAnalytics.escalateError(request: escalationRequest)
+        
+        XCTAssertNotNil(escalationResult, "Error escalation should be performed")
+        XCTAssertTrue(escalationResult.escalationTriggered, "Escalation should be triggered for critical errors")
+        XCTAssertNotNil(escalationResult.escalationLevel, "Should determine appropriate escalation level")
+        XCTAssertTrue(escalationResult.alertsSent, "Should send alerts via configured channels")
+        XCTAssertNotNil(escalationResult.notifiedPersonnel, "Should identify notified personnel")
+        XCTAssertNotNil(escalationResult.escalationTimeline, "Should provide escalation timeline")
+        XCTAssertTrue(escalationResult.followUpScheduled, "Should schedule follow-up actions")
+    }
+    
+    // MARK: - Helper Methods
+    
+    private func createMockError(type: ErrorType, severity: ErrorSeverity) -> MockError {
+        return MockError(
+            type: type,
+            severity: severity,
+            timestamp: Date(),
+            context: ["component": "TestComponent"]
+        )
+    }
+}
+
+// MARK: - Supporting Test Types
+
+enum ErrorType {
+    case timeout, networkFailure, memoryLeak, dataCorruption
+    case animationFailure, performanceDegradation, systemCritical
+}
+
+enum ErrorSeverity {
+    case info, warning, error, critical
+}
+
+enum AnimationErrorType {
+    case timeout, resourceUnavailable, renderingFailure
+}
+
+enum RecoveryStrategy {
+    case exponentialBackoff, circuitBreaker, fallback
+}
+
+enum FallbackMode {
+    case reducedFunctionality, essentialOnly, maintenance
+}
+
+enum ServiceType {
+    case animationSystem, performanceMonitor, userInterface
+}
+
+// MARK: - Request Types
+
+struct AnimationErrorRequest {
+    let animationType: AnimationType
+    let errorType: AnimationErrorType
+    let severityLevel: ErrorSeverity
+    let contextData: [String: Any]
+    let detectionThreshold: Double
+}
+
+struct PerformanceErrorRequest {
+    let metricType: PerformanceMetricType
+    let currentValue: Double
+    let thresholdValue: Double
+    let monitoringDuration: Double
+    let samplingRate: Double
+}
+
+struct SystemErrorRequest {
+    let errorCategory: SystemErrorCategory
+    let resourceType: ResourceType
+    let currentUsage: Double
+    let maximumAllowed: Double
+    let monitoringEnabled: Bool
+    let alertingEnabled: Bool
+}
+
+struct AutomaticRecoveryRequest {
+    let errorType: ErrorType
+    let retryStrategy: RecoveryStrategy
+    let maxRetryAttempts: Int
+    let circuitBreakerEnabled: Bool
+    let fallbackMechanismEnabled: Bool
+}
+
+struct GracefulDegradationRequest {
+    let serviceType: ServiceType
+    let errorSeverity: ErrorSeverity
+    let fallbackMode: FallbackMode
+    let userNotificationRequired: Bool
+    let performanceThresholds: PerformanceThresholds
+}
+
+struct StateRestorationRequest {
+    let errorType: ErrorType
+    let backupAvailable: Bool
+    let transactionRollbackRequired: Bool
+    let dataConsistencyCheck: Bool
+    let userDataPreservation: Bool
+}
+
+struct UserErrorNotificationRequest {
+    let errorType: ErrorType
+    let severityLevel: ErrorSeverity
+    let userFriendlyMessage: Bool
+    let actionableGuidance: Bool
+    let multiModalFeedback: Bool
+    let contextualHelp: Bool
+}
+
+struct AccessibilityErrorFeedbackRequest {
+    let errorType: ErrorType
+    let voiceOverEnabled: Bool
+    let screenReaderCompatibility: Bool
+    let keyboardNavigationSupport: Bool
+    let highContrastMode: Bool
+    let reducedMotionMode: Bool
+}
+
+struct ProgressFeedbackRequest {
+    let operationType: OperationType
+    let totalSteps: Int
+    let currentStep: Int
+    let estimatedTimeRemaining: Double
+    let showPercentage: Bool
+    let showTimeRemaining: Bool
+    let cancelable: Bool
+}
+
+struct ErrorLoggingRequest {
+    let errorType: ErrorType
+    let severity: ErrorSeverity
+    let contextData: [String: String]
+    let stackTrace: Bool
+    let userContext: Bool
+    let systemContext: Bool
+}
+
+struct ErrorAnalyticsRequest {
+    let timeRange: TimeRange
+    let errorTypes: [ErrorType]
+    let groupBy: GroupingCriteria
+    let includeTrends: Bool
+    let includePatterns: Bool
+    let generateReport: Bool
+}
+
+struct ErrorEscalationRequest {
+    let errorType: ErrorType
+    let severity: ErrorSeverity
+    let escalationRules: [EscalationRule]
+    let alertingChannels: [AlertChannel]
+    let onCallRotation: Bool
+}
+
+// MARK: - Result Types
+
+struct AnimationErrorDetectionResult {
+    let detectionTime: Double
+    let errorType: AnimationErrorType
+    let severityLevel: ErrorSeverity
+    let isActionRequired: Bool
+    let contextData: [String: Any]?
+    let confidence: Double
+    let isReproducible: Bool
+}
+
+struct PerformanceErrorDetectionResult {
+    let thresholdViolated: Bool
+    let severityLevel: ErrorSeverity
+    let deviationPercentage: Double
+    let trendAnalysis: TrendAnalysis?
+    let requiresOptimization: Bool
+    let suggestedActions: [String]?
+}
+
+struct SystemErrorDetectionResult {
+    let errorCategory: SystemErrorCategory
+    let severityLevel: ErrorSeverity
+    let requiresImmediateAction: Bool
+    let resourceUsageReport: ResourceUsageReport?
+    let escalationRequired: Bool
+    let recoveryPlan: RecoveryPlan?
+}
+
+struct AutomaticRecoveryResult {
+    let recoverySuccessful: Bool
+    let attemptsUsed: Int
+    let recoveryTime: Double
+    let strategyUsed: RecoveryStrategy?
+    let circuitBreakerTriggered: Bool
+    let fallbackActivated: Bool
+}
+
+struct GracefulDegradationResult {
+    let degradationSuccessful: Bool
+    let currentMode: FallbackMode
+    let userNotified: Bool
+    let availableFeatures: [String]?
+    let disabledFeatures: [String]?
+    let performanceImproved: Bool
+}
+
+struct StateRestorationResult {
+    let restorationSuccessful: Bool
+    let dataConsistencyVerified: Bool
+    let userDataPreserved: Bool
+    let transactionRolledBack: Bool
+    let backupUsed: BackupInfo?
+    let restoredDataIntegrity: Double
+}
+
+struct UserErrorNotificationResult {
+    let notificationDisplayed: Bool
+    let displayTime: Double
+    let userFriendlyMessage: String?
+    let actionableSteps: [String]?
+    let contextualHelpAvailable: Bool
+    let userCanDismiss: Bool
+}
+
+struct AccessibilityErrorFeedbackResult {
+    let voiceOverAnnounced: Bool
+    let screenReaderCompatible: Bool
+    let keyboardNavigable: Bool
+    let highContrastCompliant: Bool
+    let reducedMotionCompliant: Bool
+    let accessibilityRating: Double
+}
+
+struct ProgressFeedbackResult {
+    let progressDisplayed: Bool
+    let completionPercentage: Double
+    let timeRemainingEstimate: Double?
+    let userCanCancel: Bool
+    let statusMessageClear: Bool
+    let visuallyAppropriate: Bool
+}
+
+struct ErrorLoggingResult {
+    let errorLogged: Bool
+    let logId: String?
+    let structuredData: [String: Any]?
+    let stackTrace: String?
+    let userContext: [String: Any]?
+    let systemContext: [String: Any]?
+    let timestamp: Date?
+}
+
+struct ErrorAnalyticsResult {
+    let totalErrors: Int
+    let errorFrequency: [String: Int]?
+    let trendAnalysis: TrendAnalysis?
+    let patternRecognition: PatternAnalysis?
+    let impactAssessment: ImpactAssessment?
+    let recommendations: [String]?
+}
+
+struct ErrorEscalationResult {
+    let escalationTriggered: Bool
+    let escalationLevel: EscalationLevel?
+    let alertsSent: Bool
+    let notifiedPersonnel: [String]?
+    let escalationTimeline: [String]?
+    let followUpScheduled: Bool
+}
+
+// MARK: - Supporting Types
+
+enum PerformanceMetricType {
+    case responseTime, throughput, errorRate, cpuUsage, memoryUsage
+}
+
+enum SystemErrorCategory {
+    case memoryLeak, resourceExhaustion, deadlock, corruption
+}
+
+enum ResourceType {
+    case memory, cpu, disk, network
+}
+
+enum OperationType {
+    case errorRecovery, dataBackup, systemRestart, performanceOptimization
+}
+
+enum TimeRange {
+    case lastHour, last24Hours, lastWeek, lastMonth
+}
+
+enum GroupingCriteria {
+    case errorType, severity, component, timeOfDay
+}
+
+enum AlertChannel {
+    case email, sms, pushNotification, slack
+}
+
+enum EscalationLevel {
+    case team, manager, director, emergency
+}
+
+struct EscalationRule {
+    let threshold: Int
+    let timeWindow: Int // seconds
+    let action: EscalationAction
+}
+
+enum EscalationAction {
+    case immediateAlert, managerAlert, emergencyResponse
+}
+
+struct TrendAnalysis {
+    let trend: String
+    let confidence: Double
+}
+
+struct PatternAnalysis {
+    let patterns: [String]
+    let frequency: [String: Int]
+}
+
+struct ImpactAssessment {
+    let severity: String
+    let affectedUsers: Int
+    let businessImpact: String
+}
+
+struct ResourceUsageReport {
+    let currentUsage: Double
+    let maximumUsage: Double
+    let efficiency: Double
+}
+
+struct RecoveryPlan {
+    let steps: [String]
+    let estimatedTime: Double
+    let successProbability: Double
+}
+
+struct BackupInfo {
+    let backupId: String
+    let timestamp: Date
+    let integrity: Double
+}
+
+struct MockError {
+    let type: ErrorType
+    let severity: ErrorSeverity
+    let timestamp: Date
+    let context: [String: Any]
+}

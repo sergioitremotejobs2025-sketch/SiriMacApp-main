@@ -1,0 +1,274 @@
+import XCTest
+import SwiftUI
+@testable import SiriMacApp
+
+@MainActor
+final class AnimationSystemStateManagementTests: XCTestCase {
+    
+    var animationSystem: AnimationSystem!
+    var mockVoiceOverManager: MockVoiceOverManager!
+    
+    override func setUp() {
+        super.setUp()
+        mockVoiceOverManager = MockVoiceOverManager()
+        animationSystem = AnimationSystem(voiceOverManager: mockVoiceOverManager)
+    }
+    
+    override func tearDown() {
+        animationSystem = nil
+        mockVoiceOverManager = nil
+        super.tearDown()
+    }
+    
+    // MARK: - Animation State Management Tests
+    
+    func testAnimationStateInitialization() {
+        // Test initial state
+        XCTAssertFalse(animationSystem.isAnimating)
+        XCTAssertNil(animationSystem.currentAnimation)
+        XCTAssertEqual(animationSystem.animationProgress, 0.0)
+        XCTAssertEqual(animationSystem.currentMenuState, .hidden)
+        XCTAssertEqual(animationSystem.animationSpeed, 1.0)
+        XCTAssertTrue(animationSystem.enableAnimations)
+        XCTAssertFalse(animationSystem.reducedMotionEnabled)
+    }
+    
+    func testAnimationStateTransitions() async {
+        // Test state transitions maintain consistency
+        await animationSystem.startMenuAppearanceAnimation()
+        
+        // Verify state during animation
+        XCTAssertTrue(animationSystem.isAnimating)
+        XCTAssertEqual(animationSystem.currentAnimation, .menuAppearance)
+        XCTAssertEqual(animationSystem.currentMenuState, .hidden) // Should not change until transition
+        
+        // Wait for animation to complete
+        try? await Task.sleep(nanoseconds: 300_000_000) // 0.3 seconds
+        
+        // Verify final state
+        XCTAssertFalse(animationSystem.isAnimating)
+        XCTAssertNil(animationSystem.currentAnimation)
+    }
+    
+    func testConcurrentAnimationPrevention() async {
+        // Test that only one animation can run at a time
+        let task1 = Task {
+            await animationSystem.startMenuAppearanceAnimation(duration: 0.5)
+        }
+        
+        let task2 = Task {
+            await animationSystem.startMenuDisappearanceAnimation(duration: 0.3)
+        }
+        
+        // Wait for both tasks to complete
+        await task1.value
+        await task2.value
+        
+        // Verify only one animation completed successfully
+        XCTAssertFalse(animationSystem.isAnimating)
+        XCTAssertNil(animationSystem.currentAnimation)
+    }
+    
+    func testAnimationStateConsistency() async {
+        // Test that animation state remains consistent throughout lifecycle
+        let initialState = animationSystem.currentMenuState
+        
+        await animationSystem.startMenuAppearanceAnimation()
+        XCTAssertTrue(animationSystem.isAnimating)
+        
+        await animationSystem.transitionToState(.visible)
+        XCTAssertEqual(animationSystem.currentMenuState, .visible)
+        
+        await animationSystem.startMenuDisappearanceAnimation()
+        await animationSystem.transitionToState(.hidden)
+        XCTAssertEqual(animationSystem.currentMenuState, .hidden)
+    }
+    
+    func testAnimationCancellationStateCleanup() async {
+        // Test that cancellation properly cleans up state
+        let animationTask = Task {
+            await animationSystem.startMenuAppearanceAnimation(duration: 1.0)
+        }
+        
+        // Cancel animation after a short delay
+        try? await Task.sleep(nanoseconds: 100_000_000) // 0.1 seconds
+        animationSystem.cancelAllAnimations()
+        
+        // Verify state is properly cleaned up
+        XCTAssertFalse(animationSystem.isAnimating)
+        XCTAssertNil(animationSystem.currentAnimation)
+        
+        // Wait for task to complete
+        await animationTask.value
+    }
+    
+    func testAnimationProgressTracking() async {
+        // Test animation progress tracking
+        let expectation = XCTestExpectation(description: "Animation progress tracked")
+        
+        // Start animation with progress tracking
+        await animationSystem.startMenuAppearanceAnimation(duration: 0.3)
+        
+        // Verify progress is tracked
+        XCTAssertGreaterThanOrEqual(animationSystem.animationProgress, 0.0)
+        XCTAssertLessThanOrEqual(animationSystem.animationProgress, 1.0)
+        
+        expectation.fulfill()
+        await fulfillment(of: [expectation], timeout: 1.0)
+    }
+    
+    func testAnimationSpeedModification() async {
+        // Test animation speed modification
+        animationSystem.animationSpeed = 2.0
+        
+        let startTime = Date()
+        await animationSystem.startMenuAppearanceAnimation(duration: 0.2)
+        let endTime = Date()
+        
+        let actualDuration = endTime.timeIntervalSince(startTime)
+        
+        // With 2x speed, animation should complete faster
+        XCTAssertLessThan(actualDuration, 0.2)
+    }
+    
+    func testAnimationEnableDisable() async {
+        // Test animation enable/disable functionality
+        animationSystem.enableAnimations = false
+        
+        let startTime = Date()
+        await animationSystem.startMenuAppearanceAnimation(duration: 0.2)
+        let endTime = Date()
+        
+        let actualDuration = endTime.timeIntervalSince(startTime)
+        
+        // With animations disabled, should complete immediately
+        XCTAssertLessThan(actualDuration, 0.1)
+        XCTAssertFalse(animationSystem.isAnimating)
+    }
+    
+    func testReducedMotionStateHandling() async {
+        // Test reduced motion state handling
+        animationSystem.setReducedMotionEnabled(true)
+        
+        await animationSystem.startMenuAppearanceAnimation(duration: 0.2)
+        
+        // With reduced motion, animation should complete immediately
+        XCTAssertFalse(animationSystem.isAnimating)
+        XCTAssertNil(animationSystem.currentAnimation)
+    }
+    
+    func testAnimationStateRecovery() async {
+        // Test animation state recovery after errors
+        // Simulate an error condition
+        await animationSystem.handleAnimationError("Test error")
+        
+        // Verify state is recovered
+        XCTAssertFalse(animationSystem.isAnimating)
+        XCTAssertNil(animationSystem.currentAnimation)
+    }
+    
+    func testAnimationStateValidation() async {
+        // Test animation state validation
+        let isValid = animationSystem.validateAnimationParameters(duration: 0.1)
+        XCTAssertTrue(isValid)
+        
+        let isInvalid = animationSystem.validateAnimationParameters(duration: -0.1)
+        XCTAssertFalse(isInvalid)
+        
+        let isInvalidHigh = animationSystem.validateAnimationParameters(duration: 10.0)
+        XCTAssertFalse(isInvalidHigh)
+    }
+    
+    func testAnimationStatePersistence() async {
+        // Test that animation state persists correctly during transitions
+        await animationSystem.startMenuAppearanceAnimation()
+        XCTAssertTrue(animationSystem.isAnimating)
+        
+        // Simulate a state transition
+        await animationSystem.transitionToState(.visible)
+        XCTAssertEqual(animationSystem.currentMenuState, .visible)
+        
+        // Verify animation state is maintained
+        XCTAssertFalse(animationSystem.isAnimating)
+        XCTAssertNil(animationSystem.currentAnimation)
+    }
+    
+    func testAnimationStateCleanupOnDeinit() {
+        // Test that animation state is properly cleaned up
+        var localAnimationSystem: AnimationSystem? = AnimationSystem(voiceOverManager: mockVoiceOverManager)
+        
+        // Set some state
+        localAnimationSystem?.isAnimating = true
+        localAnimationSystem?.currentAnimation = .menuAppearance
+        
+        // Verify state is set
+        XCTAssertTrue(localAnimationSystem?.isAnimating ?? false)
+        XCTAssertEqual(localAnimationSystem?.currentAnimation, .menuAppearance)
+        
+        // Deallocate
+        localAnimationSystem = nil
+        
+        // Verify no memory leaks (this is more of a compile-time check)
+        XCTAssertTrue(true)
+    }
+    
+    func testAnimationStateThreadSafety() async {
+        // Test that animation state is thread-safe
+        let expectation = XCTestExpectation(description: "Thread-safe state updates")
+        
+        // Create multiple concurrent tasks that update state
+        let tasks = (0..<5).map { _ in
+            Task {
+                await animationSystem.startMenuAppearanceAnimation(duration: 0.1)
+                await animationSystem.startMenuDisappearanceAnimation(duration: 0.1)
+            }
+        }
+        
+        // Wait for all tasks to complete
+        await withTaskGroup(of: Void.self) { group in
+            for task in tasks {
+                group.addTask { await task.value }
+            }
+        }
+        
+        // Verify final state is consistent
+        XCTAssertFalse(animationSystem.isAnimating)
+        XCTAssertNil(animationSystem.currentAnimation)
+        
+        expectation.fulfill()
+        await fulfillment(of: [expectation], timeout: 2.0)
+    }
+    
+    func testAnimationStateMetrics() async {
+        // Test animation state metrics collection
+        let initialMetrics = animationSystem.getCurrentPerformanceMetrics()
+        
+        await animationSystem.startMenuAppearanceAnimation(duration: 0.2)
+        
+        let finalMetrics = animationSystem.getCurrentPerformanceMetrics()
+        
+        // Verify metrics were collected
+        XCTAssertNotNil(finalMetrics)
+        if let initial = initialMetrics, let final = finalMetrics {
+            // Should have at least one more animation recorded
+            XCTAssertGreaterThanOrEqual(final.animationDuration, initial.animationDuration)
+        }
+    }
+    
+    func testAnimationStateErrorHandling() async {
+        // Test animation state error handling
+        let initialErrorCount = animationSystem.getErrorCount()
+        
+        // Trigger an error condition
+        await animationSystem.handleAnimationError("Test error for state management")
+        
+        let finalErrorCount = animationSystem.getErrorCount()
+        
+        // Verify error was recorded
+        XCTAssertGreaterThan(finalErrorCount, initialErrorCount)
+        
+        // Verify state is clean after error
+        XCTAssertFalse(animationSystem.isAnimating)
+        XCTAssertNil(animationSystem.currentAnimation)
+    }
+}

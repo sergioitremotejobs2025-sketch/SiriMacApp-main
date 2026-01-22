@@ -1,0 +1,166 @@
+import Foundation
+import XCTest
+@testable import SiriMacApp
+
+@MainActor
+final class MockNotificationCenter: NotificationCenterProtocol {
+    
+    // MARK: - Properties
+    
+    var postingCount = 0
+    var shouldFail = false
+    var postedNotifications: [Notification] = []
+    
+    // Test tracking properties
+    var didPostNotification = false
+    var didAttemptPosting = false
+    var shouldFailPosting = false
+    var postedNotificationName: Notification.Name?
+    var postedObject: Any?
+    var postedUserInfo: [AnyHashable: Any]?
+    
+    var didAddObserver = false
+    var addedNotificationName: Notification.Name?
+    var addedObserver: Any?
+    var notificationBlock: ((Notification) -> Void)?
+    
+    var didRemoveObserver = false
+    var removedObserver: Any?
+    
+    // MARK: - NotificationPostingProtocol
+    
+    func post(name: Notification.Name, object: Any?, userInfo: [AnyHashable: Any]?) {
+        didAttemptPosting = true
+        
+        if shouldFailPosting {
+            return
+        }
+        
+        didPostNotification = true
+        postingCount += 1
+        postedNotificationName = name
+        postedObject = object
+        postedUserInfo = userInfo
+        
+        let notification = Notification(name: name, object: object, userInfo: userInfo)
+        postedNotifications.append(notification)
+        
+        // Simulate notification being received by observers
+        if let block = notificationBlock {
+            block(notification)
+        }
+    }
+    
+    // MARK: - NotificationObservingProtocol
+    
+    func addObserver(forName name: Notification.Name?, object obj: Any?, queue: OperationQueue?, using block: @escaping (Notification) -> Void) -> Any {
+        didAddObserver = true
+        addedNotificationName = name
+        notificationBlock = block
+        let observer = NSObject()
+        addedObserver = observer
+        return observer
+    }
+    
+    func removeObserver(_ observer: Any) {
+        didRemoveObserver = true
+        removedObserver = observer
+    }
+    
+    func removeObserver(_ observer: Any, name: Notification.Name?, object: Any?) {
+        didRemoveObserver = true
+        removedObserver = observer
+    }
+    
+    // MARK: - Test Helpers
+    
+    func simulateNotificationReceived(name: Notification.Name, userInfo: [AnyHashable: Any]?) async {
+        let notification = Notification(name: name, object: nil, userInfo: userInfo)
+        if let block = notificationBlock {
+            // Execute the notification block and wait for any async operations to complete
+            block(notification)
+            // Give time for async operations to complete
+            try? await Task.sleep(nanoseconds: 10_000_000) // 10ms
+        }
+    }
+    
+    // Synchronous version for backward compatibility
+    func simulateNotificationReceived(name: Notification.Name, userInfo: [AnyHashable: Any]?) {
+        let notification = Notification(name: name, object: nil, userInfo: userInfo)
+        if let block = notificationBlock {
+            block(notification)
+        }
+    }
+    
+    func reset() {
+        postingCount = 0
+        shouldFail = false
+        postedNotifications.removeAll()
+        didPostNotification = false
+        didAttemptPosting = false
+        shouldFailPosting = false
+        postedNotificationName = nil
+        postedObject = nil
+        postedUserInfo = nil
+        didAddObserver = false
+        addedNotificationName = nil
+        addedObserver = nil
+        notificationBlock = nil
+        didRemoveObserver = false
+        removedObserver = nil
+    }
+}
+
+// MARK: - Mock Background Notification Center
+
+final class MockBackgroundNotificationCenter: NotificationPostingProtocol {
+    
+    // MARK: - Properties
+    
+    var postingCount = 0
+    var shouldFail = false
+    var postedNotifications: [Notification] = []
+    
+    // Test tracking properties
+    var didPostNotification = false
+    var didAttemptPosting = false
+    var shouldFailPosting = false
+    var postedNotificationName: Notification.Name?
+    var postedObject: Any?
+    var postedUserInfo: [AnyHashable: Any]?
+    
+    // MARK: - NotificationPostingProtocol
+    
+    func post(name: Notification.Name, object: Any?, userInfo: [AnyHashable: Any]?) {
+        didAttemptPosting = true
+        
+        if shouldFailPosting {
+            return
+        }
+        
+        didPostNotification = true
+        postingCount += 1
+        postedNotificationName = name
+        postedObject = object
+        postedUserInfo = userInfo
+        
+        let notification = Notification(name: name, object: object, userInfo: userInfo)
+        postedNotifications.append(notification)
+    }
+    
+    // MARK: - Test Helpers
+    
+    func reset() {
+        postingCount = 0
+        shouldFail = false
+        postedNotifications.removeAll()
+        didPostNotification = false
+        didAttemptPosting = false
+        shouldFailPosting = false
+        postedNotificationName = nil
+        postedObject = nil
+        postedUserInfo = nil
+    }
+}
+
+ 

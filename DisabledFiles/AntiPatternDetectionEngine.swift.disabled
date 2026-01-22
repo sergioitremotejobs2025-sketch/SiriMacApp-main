@@ -1,0 +1,317 @@
+import Foundation
+
+// MARK: - Anti-Pattern Detection Engine
+
+@MainActor
+public class AntiPatternDetectionEngine {
+    
+    private let thresholds: DetectionThresholds
+    private let rules: [DetectionRule]
+    
+    public init(thresholds: DetectionThresholds = .default) {
+        self.thresholds = thresholds
+        self.rules = DetectionRules.createDefaultRules()
+    }
+    
+    // MARK: - Code Analysis Methods
+    
+    public func analyzeCode(_ input: MockCodeAnalysisInput) throws -> CodeAnalysisResult {
+        var detectedAntiPatterns: [AntiPatternType] = []
+        var confidence: Double = 0.0
+        var severity: AntiPatternSeverity = .low
+        
+        // Detect test-after-implementation anti-pattern
+        if input.implementationTimestamp < input.testTimestamp {
+            detectedAntiPatterns.append(.testAfterImplementation)
+            confidence = max(confidence, 0.95)
+            severity = .critical
+        }
+        
+        // Detect incomplete red phase based on test coverage
+        let coverageRatio = Double(input.testLinesCount) / Double(input.implementationLinesCount)
+        if !input.hasFailingTestsFirst || coverageRatio < thresholds.minimumTestCoverage {
+            detectedAntiPatterns.append(.incompleteRedPhase)
+            confidence = max(confidence, 0.85)
+            severity = max(severity, .high)
+        }
+        
+        return CodeAnalysisResult(
+            detectedAntiPatterns: detectedAntiPatterns,
+            confidence: confidence,
+            severity: severity,
+            remediation: generateRemediation(for: detectedAntiPatterns)
+        )
+    }
+    
+    public func analyzeTestMethod(_ analysis: MockTestMethodAnalysis) throws -> TestMethodAnalysisResult {
+        var detectedAntiPatterns: [AntiPatternType] = []
+        var severity: AntiPatternSeverity = .low
+        
+        // Detect large test method anti-pattern
+        if analysis.lineCount > thresholds.maxTestMethodLines ||
+           analysis.assertionCount > thresholds.maxAssertionsPerTest ||
+           analysis.cyclomaticComplexity > thresholds.maxCyclomaticComplexity {
+            detectedAntiPatterns.append(.largeTestMethod)
+            severity = .high
+        }
+        
+        let suggestedSplitCount = max(1, analysis.lineCount / thresholds.maxTestMethodLines)
+        
+        return TestMethodAnalysisResult(
+            detectedAntiPatterns: detectedAntiPatterns,
+            severity: severity,
+            suggestedSplitCount: suggestedSplitCount,
+            refactoringGuidance: generateRefactoringGuidance(for: analysis)
+        )
+    }
+    
+    public func analyzeTestSuite(_ analysis: MockTestSuiteAnalysis) throws -> TestSuiteAnalysisResult {
+        var detectedAntiPatterns: [AntiPatternType] = []
+        var dependentTestCount = 0
+        
+        // Detect test dependency anti-pattern
+        if analysis.sharedState || analysis.executionOrder == .dependent {
+            detectedAntiPatterns.append(.testDependency)
+            dependentTestCount = analysis.testMethods.filter { !$0.dependencies.isEmpty }.count
+        }
+        
+        return TestSuiteAnalysisResult(
+            detectedAntiPatterns: detectedAntiPatterns,
+            dependentTestCount: dependentTestCount,
+            severity: dependentTestCount > 0 ? .medium : .low,
+            isolationStrategy: generateIsolationStrategy(for: analysis)
+        )
+    }
+    
+    public func analyzeTDDCycle(_ analysis: MockTDDCycleAnalysis) throws -> TDDCycleAnalysisResult {
+        var detectedAntiPatterns: [AntiPatternType] = []
+        var missingTestScenarios: [String] = []
+        
+        // Calculate red phase completeness
+        var redPhaseCompleteness = analysis.hasFailingTestFirst ? 0.3 : 0.0
+        redPhaseCompleteness += analysis.testCoverage * 0.4
+        
+        if analysis.edgeCasesCovered {
+            redPhaseCompleteness += 0.1
+        } else {
+            missingTestScenarios.append("Edge cases")
+        }
+        
+        if analysis.errorConditionsTested {
+            redPhaseCompleteness += 0.1
+        } else {
+            missingTestScenarios.append("Error conditions")
+        }
+        
+        if analysis.boundaryValuesTested {
+            redPhaseCompleteness += 0.1
+        } else {
+            missingTestScenarios.append("Boundary values")
+        }
+        
+        // Detect incomplete red phase
+        if redPhaseCompleteness < thresholds.minimumRedPhaseCompleteness {
+            detectedAntiPatterns.append(.incompleteRedPhase)
+        }
+        
+        return TDDCycleAnalysisResult(
+            detectedAntiPatterns: detectedAntiPatterns,
+            severity: detectedAntiPatterns.isEmpty ? .low : .high,
+            redPhaseCompleteness: redPhaseCompleteness,
+            missingTestScenarios: missingTestScenarios.isEmpty ? nil : missingTestScenarios
+        )
+    }
+    
+    // MARK: - Helper Methods
+    
+    private func generateRemediation(for antiPatterns: [AntiPatternType]) -> String? {
+        guard !antiPatterns.isEmpty else { return nil }
+        
+        var remediation = "Recommended actions:\n"
+        
+        for antiPattern in antiPatterns {
+            switch antiPattern {
+            case .testAfterImplementation:
+                remediation += "- Follow Red-Green-Refactor cycle: write failing tests first\n"
+            case .incompleteRedPhase:
+                remediation += "- Write comprehensive tests covering edge cases and error conditions\n"
+            case .largeTestMethod:
+                remediation += "- Split large test methods into focused, single-concern tests\n"
+            case .testDependency:
+                remediation += "- Make tests independent with proper setup and teardown\n"
+            default:
+                remediation += "- Follow TDD best practices for \(antiPattern)\n"
+            }
+        }
+        
+        return remediation
+    }
+    
+    private func generateRefactoringGuidance(for analysis: MockTestMethodAnalysis) -> String {
+        var guidance = "Refactoring suggestions:\n"
+        
+        if analysis.lineCount > thresholds.maxTestMethodLines {
+            guidance += "- Split into \(analysis.lineCount / thresholds.maxTestMethodLines) smaller test methods\n"
+        }
+        
+        if analysis.assertionCount > thresholds.maxAssertionsPerTest {
+            guidance += "- Reduce assertions to focus on single concern\n"
+        }
+        
+        if analysis.hasMultipleConcerns {
+            guidance += "- Separate different concerns into individual test methods\n"
+        }
+        
+        return guidance
+    }
+    
+    private func generateIsolationStrategy(for analysis: MockTestSuiteAnalysis) -> String {
+        var strategy = "Test isolation strategy:\n"
+        
+        if analysis.sharedState {
+            strategy += "- Remove shared state and create fresh data in each test\n"
+        }
+        
+        if analysis.executionOrder == .dependent {
+            strategy += "- Make tests independent of execution order\n"
+            strategy += "- Use setUp() and tearDown() for common initialization\n"
+        }
+        
+        return strategy
+    }
+}
+
+// MARK: - Analysis Result Models
+
+public struct CodeAnalysisResult {
+    public let detectedAntiPatterns: [AntiPatternType]
+    public let confidence: Double
+    public let severity: AntiPatternSeverity
+    public let remediation: String?
+    
+    public func containsAntiPattern(_ type: AntiPatternType) -> Bool {
+        return detectedAntiPatterns.contains(type)
+    }
+}
+
+public struct TestMethodAnalysisResult {
+    public let detectedAntiPatterns: [AntiPatternType]
+    public let severity: AntiPatternSeverity
+    public let suggestedSplitCount: Int
+    public let refactoringGuidance: String
+    
+    public func containsAntiPattern(_ type: AntiPatternType) -> Bool {
+        return detectedAntiPatterns.contains(type)
+    }
+}
+
+public struct TestSuiteAnalysisResult {
+    public let detectedAntiPatterns: [AntiPatternType]
+    public let dependentTestCount: Int
+    public let severity: AntiPatternSeverity
+    public let isolationStrategy: String
+    
+    public func containsAntiPattern(_ type: AntiPatternType) -> Bool {
+        return detectedAntiPatterns.contains(type)
+    }
+}
+
+public struct TDDCycleAnalysisResult {
+    public let detectedAntiPatterns: [AntiPatternType]
+    public let severity: AntiPatternSeverity
+    public let redPhaseCompleteness: Double
+    public let missingTestScenarios: [String]?
+    
+    public func containsAntiPattern(_ type: AntiPatternType) -> Bool {
+        return detectedAntiPatterns.contains(type)
+    }
+}
+
+// MARK: - Detection Configuration
+
+public struct DetectionThresholds {
+    public let minimumTestCoverage: Double
+    public let minimumRedPhaseCompleteness: Double
+    public let maxTestMethodLines: Int
+    public let maxAssertionsPerTest: Int
+    public let maxCyclomaticComplexity: Int
+    
+    public static let `default` = DetectionThresholds(
+        minimumTestCoverage: 0.6,
+        minimumRedPhaseCompleteness: 0.6,
+        maxTestMethodLines: 50,
+        maxAssertionsPerTest: 10,
+        maxCyclomaticComplexity: 10
+    )
+}
+
+public struct DetectionRule {
+    public let id: String
+    public let name: String
+    public let description: String
+    public let antiPatternType: AntiPatternType
+    public let severity: AntiPatternSeverity
+    public let condition: (Any) -> Bool
+}
+
+public struct DetectionRules {
+    public static func createDefaultRules() -> [DetectionRule] {
+        return [
+            DetectionRule(
+                id: "R001",
+                name: "Test After Implementation",
+                description: "Detects when tests are written after implementation",
+                antiPatternType: .testAfterImplementation,
+                severity: .critical,
+                condition: { _ in true }
+            ),
+            DetectionRule(
+                id: "R002",
+                name: "Large Test Method",
+                description: "Detects overly large test methods",
+                antiPatternType: .largeTestMethod,
+                severity: .high,
+                condition: { _ in true }
+            ),
+            DetectionRule(
+                id: "R003",
+                name: "Test Dependencies",
+                description: "Detects test dependencies",
+                antiPatternType: .testDependency,
+                severity: .medium,
+                condition: { _ in true }
+            ),
+            DetectionRule(
+                id: "R004",
+                name: "Incomplete Red Phase",
+                description: "Detects incomplete red phase implementation",
+                antiPatternType: .incompleteRedPhase,
+                severity: .high,
+                condition: { _ in true }
+            )
+        ]
+    }
+}
+
+// MARK: - Extensions
+
+extension AntiPatternSeverity: Comparable {
+    public static func < (lhs: AntiPatternSeverity, rhs: AntiPatternSeverity) -> Bool {
+        return lhs.rawValue < rhs.rawValue
+    }
+    
+    public var rawValue: Int {
+        switch self {
+        case .low: return 1
+        case .medium: return 2
+        case .high: return 3
+        case .critical: return 4
+        }
+    }
+}
+
+extension AntiPatternSeverity {
+    public static func max(_ lhs: AntiPatternSeverity, _ rhs: AntiPatternSeverity) -> AntiPatternSeverity {
+        return lhs > rhs ? lhs : rhs
+    }
+}

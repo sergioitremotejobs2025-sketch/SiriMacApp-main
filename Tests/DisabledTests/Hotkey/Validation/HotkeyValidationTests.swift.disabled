@@ -1,0 +1,538 @@
+import XCTest
+@testable import SiriMacApp
+
+/// Hotkey Validation Tests - Task 4.1 RED PHASE
+/// Comprehensive validation testing for hotkey format, conflicts, and user input
+/// All tests designed to fail initially following TDD Red-Green-Refactor methodology
+
+class HotkeyValidationTests: XCTestCase {
+    
+    // MARK: - Test Setup
+    
+    var hotkeyValidator: HotkeyValidator!
+    var systemHotkeyDetector: MockSystemHotkeyDetector!
+    var conflictResolver: HotkeyConflictResolver!
+    
+    override func setUp() {
+        super.setUp()
+        
+        systemHotkeyDetector = MockSystemHotkeyDetector()
+        hotkeyValidator = HotkeyValidator(systemDetector: systemHotkeyDetector)
+        conflictResolver = HotkeyConflictResolver(
+            systemDetector: systemHotkeyDetector,
+            validator: hotkeyValidator
+        )
+    }
+    
+    override func tearDown() {
+        hotkeyValidator = nil
+        systemHotkeyDetector = nil
+        conflictResolver = nil
+        super.tearDown()
+    }
+    
+    // MARK: - Format Validation Tests
+    
+    func testHotkeyValidator_ValidFormat_ShouldPassValidation() {
+        // Given: Valid hotkey formats
+        let validFormats = [
+            "cmd+shift+space",
+            "option+ctrl+a",
+            "cmd+option+shift+f",
+            "ctrl+shift+1",
+            "cmd+space"
+        ]
+        
+        for format in validFormats {
+            let expectation = expectation(description: "Validate format: \(format)")
+            
+            // When: Validating format
+            hotkeyValidator.validateFormat(format) { result in
+                // Then: Should pass validation
+                switch result {
+                case .success(let validationResult):
+                    XCTAssertTrue(validationResult.isValid, "Format '\(format)' should be valid")
+                    XCTAssertTrue(validationResult.errors.isEmpty, "Should have no errors for valid format")
+                    XCTAssertEqual(validationResult.format, format, "Should preserve original format")
+                case .failure(let error):
+                    XCTFail("Valid format should not fail: \(error)")
+                }
+                expectation.fulfill()
+            }
+        }
+        
+        waitForExpectations(timeout: 1.0)
+    }
+    
+    func testHotkeyValidator_InvalidFormat_ShouldFailValidation() {
+        // Given: Invalid hotkey formats
+        let invalidFormats = [
+            "space",                    // No modifiers
+            "cmd+",                     // No key
+            "+space",                   // No modifiers before +
+            "invalid+space",            // Invalid modifier
+            "cmd+shift+",               // Trailing +
+            "cmd++space",               // Double +
+            "cmd+space+shift",          // Wrong order
+            "",                         // Empty string
+            "cmd space",                // Missing +
+            "cmd+SHIFT+space"           // Mixed case (should normalize)
+        ]
+        
+        for format in invalidFormats {
+            let expectation = expectation(description: "Validate invalid format: \(format)")
+            
+            // When: Validating invalid format
+            hotkeyValidator.validateFormat(format) { result in
+                // Then: Should fail validation or be marked invalid
+                switch result {
+                case .success(let validationResult):
+                    if format == "cmd+SHIFT+space" {
+                        // Mixed case should be normalized but valid
+                        XCTAssertTrue(validationResult.isValid, "Mixed case should be normalized")
+                        XCTAssertEqual(validationResult.normalizedFormat, "cmd+shift+space", "Should normalize case")
+                    } else {
+                        XCTAssertFalse(validationResult.isValid, "Format '\(format)' should be invalid")
+                        XCTAssertFalse(validationResult.errors.isEmpty, "Should have errors for invalid format")
+                    }
+                case .failure:
+                    // Failure is also acceptable for invalid formats
+                    XCTAssertTrue(true, "Invalid format can fail validation")
+                }
+                expectation.fulfill()
+            }
+        }
+        
+        waitForExpectations(timeout: 2.0)
+    }
+    
+    func testHotkeyValidator_FormatNormalization_ShouldNormalizeCorrectly() {
+        // Given: Formats that need normalization
+        let formatPairs = [
+            ("CMD+SHIFT+SPACE", "cmd+shift+space"),
+            ("Cmd+Option+A", "cmd+option+a"),
+            ("CTRL+SHIFT+F1", "ctrl+shift+f1"),
+            ("cmd + shift + space", "cmd+shift+space"), // Remove spaces
+            ("shift+cmd+a", "cmd+shift+a")              // Reorder modifiers
+        ]
+        
+        for (input, expected) in formatPairs {
+            let expectation = expectation(description: "Normalize format: \(input)")
+            
+            // When: Validating format that needs normalization
+            hotkeyValidator.validateFormat(input) { result in
+                // Then: Should normalize correctly
+                switch result {
+                case .success(let validationResult):
+                    XCTAssertEqual(validationResult.normalizedFormat, expected, 
+                                 "Should normalize '\(input)' to '\(expected)'")
+                case .failure(let error):
+                    XCTFail("Normalization should not fail: \(error)")
+                }
+                expectation.fulfill()
+            }
+        }
+        
+        waitForExpectations(timeout: 1.0)
+    }
+    
+    // MARK: - System Conflict Detection Tests
+    
+    func testHotkeyValidator_SystemConflict_ShouldDetectConflict() {
+        // Given: System hotkeys that should conflict
+        let systemConflictingHotkeys = [
+            "cmd+space",        // Spotlight
+            "cmd+tab",          // App Switcher
+            "cmd+shift+3",      // Screenshot
+            "ctrl+up",          // Mission Control
+            "f11"               // Show Desktop
+        ]
+        
+        for hotkey in systemConflictingHotkeys {
+            let expectation = expectation(description: "Detect system conflict: \(hotkey)")
+            
+            // When: Checking for system conflicts
+            systemHotkeyDetector.detectConflict(for: hotkey) { result in
+                // Then: Should detect system conflict
+                switch result {
+                case .success(let conflictResult):
+                    XCTAssertTrue(conflictResult.hasSystemConflict, 
+                                "Should detect system conflict for '\(hotkey)'")
+                    XCTAssertNotNil(conflictResult.systemConflictDetails, 
+                                  "Should provide system conflict details")
+                    XCTAssertFalse(conflictResult.suggestedAlternatives.isEmpty, 
+                                 "Should suggest alternatives for conflicting hotkey")
+                case .failure(let error):
+                    XCTFail("Conflict detection should not fail: \(error)")
+                }
+                expectation.fulfill()
+            }
+        }
+        
+        waitForExpectations(timeout: 1.0)
+    }
+    
+    func testHotkeyValidator_NoSystemConflict_ShouldAllowHotkey() {
+        // Given: Hotkeys that should not conflict with system
+        let nonConflictingHotkeys = [
+            "cmd+option+h",
+            "ctrl+shift+alt+k",
+            "cmd+shift+ctrl+m",
+            "option+shift+p"
+        ]
+        
+        for hotkey in nonConflictingHotkeys {
+            let expectation = expectation(description: "Allow non-conflicting hotkey: \(hotkey)")
+            
+            // When: Checking for system conflicts
+            systemHotkeyDetector.detectConflict(for: hotkey) { result in
+                // Then: Should not detect system conflict
+                switch result {
+                case .success(let conflictResult):
+                    XCTAssertFalse(conflictResult.hasSystemConflict, 
+                                 "Should not detect system conflict for '\(hotkey)'")
+                    XCTAssertNil(conflictResult.systemConflictDetails, 
+                               "Should not provide system conflict details for non-conflicting hotkey")
+                case .failure(let error):
+                    XCTFail("Conflict detection should not fail: \(error)")
+                }
+                expectation.fulfill()
+            }
+        }
+        
+        waitForExpectations(timeout: 1.0)
+    }
+    
+    func testHotkeyValidator_ConflictResolution_ShouldProvideAlternatives() {
+        // Given: Conflicting hotkey
+        let conflictingHotkey = "cmd+space"
+        let expectation = expectation(description: "Provide conflict resolution alternatives")
+        
+        // When: Detecting conflict for system hotkey
+        systemHotkeyDetector.detectConflict(for: conflictingHotkey) { result in
+            // Then: Should provide resolution alternatives
+            switch result {
+            case .success(let conflictResult):
+                XCTAssertTrue(conflictResult.hasSystemConflict, "Should detect conflict")
+                XCTAssertFalse(conflictResult.suggestedAlternatives.isEmpty, "Should suggest alternatives")
+                
+                // Check that alternatives are valid
+                for alternative in conflictResult.suggestedAlternatives {
+                    XCTAssertNotEqual(alternative, conflictingHotkey, "Alternative should be different from original")
+                    XCTAssertTrue(alternative.contains("+"), "Alternative should be valid hotkey format")
+                }
+                
+            case .failure(let error):
+                XCTFail("Conflict detection should succeed: \(error)")
+            }
+            expectation.fulfill()
+        }
+        
+        waitForExpectations(timeout: 1.0)
+    }
+    
+    // MARK: - Application Conflict Detection Tests
+    
+    func testHotkeyValidator_ApplicationConflict_ShouldDetectDuplicates() {
+        // Given: Hotkey already registered in application
+        let existingHotkey = "cmd+shift+h"
+        systemHotkeyDetector.registeredHotkeys.insert(existingHotkey)
+        let expectation = expectation(description: "Detect application conflict")
+        
+        // When: Checking for conflicts with same hotkey
+        systemHotkeyDetector.detectConflict(for: existingHotkey) { result in
+            // Then: Should detect application conflict
+            switch result {
+            case .success(let conflictResult):
+                XCTAssertTrue(conflictResult.hasApplicationConflict, 
+                            "Should detect application conflict for duplicate hotkey")
+                XCTAssertNotNil(conflictResult.applicationConflictDetails, 
+                              "Should provide application conflict details")
+            case .failure(let error):
+                XCTFail("Conflict detection should not fail: \(error)")
+            }
+            expectation.fulfill()
+        }
+        
+        waitForExpectations(timeout: 1.0)
+    }
+    
+    // MARK: - Custom Hotkey Validation Tests
+    
+    func testHotkeyValidator_ValidCustomHotkey_ShouldPassValidation() {
+        // Given: Valid custom hotkey
+        let validHotkey = CustomHotkey(
+            action: "toggleMenu",
+            combination: "cmd+option+m",
+            isEnabled: true
+        )
+        let expectation = expectation(description: "Validate custom hotkey")
+        
+        // When: Validating custom hotkey
+        hotkeyValidator.validateHotkey(validHotkey) { result in
+            // Then: Should pass validation
+            switch result {
+            case .success(let validationResult):
+                XCTAssertTrue(validationResult.isValid, "Valid custom hotkey should pass validation")
+                XCTAssertTrue(validationResult.errors.isEmpty, "Should have no errors")
+            case .failure(let error):
+                XCTFail("Valid custom hotkey should not fail: \(error)")
+            }
+            expectation.fulfill()
+        }
+        
+        waitForExpectations(timeout: 1.0)
+    }
+    
+    func testHotkeyValidator_InvalidCustomHotkey_ShouldFailValidation() {
+        // Given: Invalid custom hotkey
+        let invalidHotkey = CustomHotkey(
+            action: "",                    // Empty action
+            combination: "invalid-format", // Invalid format
+            isEnabled: true
+        )
+        let expectation = expectation(description: "Validate invalid custom hotkey")
+        
+        // When: Validating invalid custom hotkey
+        hotkeyValidator.validateHotkey(invalidHotkey) { result in
+            // Then: Should fail validation
+            switch result {
+            case .success(let validationResult):
+                XCTAssertFalse(validationResult.isValid, "Invalid custom hotkey should fail validation")
+                XCTAssertFalse(validationResult.errors.isEmpty, "Should have validation errors")
+            case .failure:
+                // Failure is also acceptable for invalid hotkey
+                XCTAssertTrue(true, "Invalid hotkey can fail validation")
+            }
+            expectation.fulfill()
+        }
+        
+        waitForExpectations(timeout: 1.0)
+    }
+    
+    func testHotkeyValidator_HotkeyWithWarnings_ShouldProvideWarnings() {
+        // Given: Hotkey that should generate warnings
+        let warningHotkey = CustomHotkey(
+            action: "test",                    // Short action name
+            combination: "cmd+ctrl+shift+a",   // Many modifiers
+            isEnabled: true
+        )
+        let expectation = expectation(description: "Generate validation warnings")
+        
+        // When: Validating hotkey that should generate warnings
+        hotkeyValidator.validateHotkey(warningHotkey) { result in
+            // Then: Should provide warnings
+            switch result {
+            case .success(let validationResult):
+                XCTAssertTrue(validationResult.isValid, "Should be valid but with warnings")
+                XCTAssertFalse(validationResult.warnings.isEmpty, "Should provide warnings")
+                XCTAssertFalse(validationResult.suggestions.isEmpty, "Should provide suggestions")
+            case .failure(let error):
+                XCTFail("Warning hotkey should not fail: \(error)")
+            }
+            expectation.fulfill()
+        }
+        
+        waitForExpectations(timeout: 1.0)
+    }
+    
+    // MARK: - Configuration Validation Tests
+    
+    func testHotkeyValidator_ValidConfiguration_ShouldPassValidation() {
+        // Given: Valid hotkey configuration
+        let validConfiguration = HotkeyConfiguration(
+            primary: "cmd+shift+space",
+            isEnabled: true,
+            allowConflicts: false,
+            customHotkeys: [
+                CustomHotkey(action: "action1", combination: "cmd+option+1", isEnabled: true),
+                CustomHotkey(action: "action2", combination: "cmd+option+2", isEnabled: true)
+            ]
+        )
+        let expectation = expectation(description: "Validate configuration")
+        
+        // When: Validating configuration
+        hotkeyValidator.validateConfiguration(validConfiguration) { result in
+            // Then: Should pass validation
+            switch result {
+            case .success(let validationResult):
+                XCTAssertTrue(validationResult.isValid, "Valid configuration should pass validation")
+                XCTAssertTrue(validationResult.errors.isEmpty, "Should have no errors")
+            case .failure(let error):
+                XCTFail("Valid configuration should not fail: \(error)")
+            }
+            expectation.fulfill()
+        }
+        
+        waitForExpectations(timeout: 1.0)
+    }
+    
+    func testHotkeyValidator_ConfigurationWithConflicts_ShouldFailWhenNotAllowed() {
+        // Given: Configuration with conflicts when not allowed
+        let conflictingConfiguration = HotkeyConfiguration(
+            primary: "cmd+option+a",
+            isEnabled: true,
+            allowConflicts: false,      // Conflicts not allowed
+            customHotkeys: [
+                CustomHotkey(action: "action1", combination: "cmd+option+a", isEnabled: true), // Conflicts with primary
+                CustomHotkey(action: "action2", combination: "cmd+option+b", isEnabled: true)
+            ]
+        )
+        let expectation = expectation(description: "Validate conflicting configuration")
+        
+        // When: Validating configuration with conflicts
+        hotkeyValidator.validateConfiguration(conflictingConfiguration) { result in
+            // Then: Should fail validation
+            switch result {
+            case .success(let validationResult):
+                XCTAssertFalse(validationResult.isValid, "Conflicting configuration should fail when conflicts not allowed")
+                XCTAssertFalse(validationResult.errors.isEmpty, "Should have conflict errors")
+            case .failure:
+                // Failure is also acceptable for conflicting configuration
+                XCTAssertTrue(true, "Conflicting configuration can fail validation")
+            }
+            expectation.fulfill()
+        }
+        
+        waitForExpectations(timeout: 1.0)
+    }
+    
+    func testHotkeyValidator_ConfigurationWithConflicts_ShouldPassWhenAllowed() {
+        // Given: Configuration with conflicts when allowed
+        let conflictingConfiguration = HotkeyConfiguration(
+            primary: "cmd+option+a",
+            isEnabled: true,
+            allowConflicts: true,       // Conflicts allowed
+            customHotkeys: [
+                CustomHotkey(action: "action1", combination: "cmd+option+a", isEnabled: true), // Conflicts with primary
+                CustomHotkey(action: "action2", combination: "cmd+option+b", isEnabled: true)
+            ]
+        )
+        let expectation = expectation(description: "Validate conflicting configuration when allowed")
+        
+        // When: Validating configuration with allowed conflicts
+        hotkeyValidator.validateConfiguration(conflictingConfiguration) { result in
+            // Then: Should pass validation but with warnings
+            switch result {
+            case .success(let validationResult):
+                XCTAssertTrue(validationResult.isValid, "Configuration should be valid when conflicts allowed")
+                XCTAssertFalse(validationResult.warnings.isEmpty, "Should have warnings about conflicts")
+            case .failure(let error):
+                XCTFail("Configuration with allowed conflicts should not fail: \(error)")
+            }
+            expectation.fulfill()
+        }
+        
+        waitForExpectations(timeout: 1.0)
+    }
+    
+    // MARK: - Performance Validation Tests
+    
+    func testHotkeyValidator_ValidationPerformance_ShouldBeFast() {
+        // Given: Hotkey for performance testing
+        let hotkey = CustomHotkey(action: "performance", combination: "cmd+shift+p", isEnabled: true)
+        
+        // When: Measuring validation performance
+        measure {
+            let expectation = expectation(description: "Fast validation")
+            hotkeyValidator.validateHotkey(hotkey) { _ in
+                expectation.fulfill()
+            }
+            waitForExpectations(timeout: 0.1) // Should complete within 100ms
+        }
+    }
+    
+    func testHotkeyValidator_ConflictDetectionPerformance_ShouldBeFast() {
+        // Given: Large system hotkey database
+        systemHotkeyDetector.systemHotkeys = Set((0..<1000).map { "cmd+shift+\($0)" })
+        let testHotkey = "cmd+shift+500"
+        
+        // When: Measuring conflict detection performance
+        measure {
+            let expectation = expectation(description: "Fast conflict detection")
+            systemHotkeyDetector.detectConflict(for: testHotkey) { _ in
+                expectation.fulfill()
+            }
+            waitForExpectations(timeout: 0.1) // Should detect conflicts quickly
+        }
+    }
+    
+    // MARK: - Edge Case Tests
+    
+    func testHotkeyValidator_UnicodeCharacters_ShouldHandleCorrectly() {
+        // Given: Hotkeys with unicode characters
+        let unicodeHotkeys = [
+            "cmd+ñ",      // Spanish character
+            "cmd+é",      // French character
+            "cmd+中",     // Chinese character
+            "cmd+🚀"      // Emoji (should be invalid)
+        ]
+        
+        for hotkey in unicodeHotkeys {
+            let expectation = expectation(description: "Handle unicode: \(hotkey)")
+            
+            // When: Validating unicode hotkey
+            hotkeyValidator.validateFormat(hotkey) { result in
+                // Then: Should handle appropriately
+                switch result {
+                case .success(let validationResult):
+                    if hotkey.contains("🚀") {
+                        XCTAssertFalse(validationResult.isValid, "Emoji should be invalid")
+                    } else {
+                        // Other unicode characters might be valid depending on implementation
+                        XCTAssertTrue(true, "Unicode handling completed")
+                    }
+                case .failure:
+                    // Some unicode failures are acceptable
+                    XCTAssertTrue(true, "Unicode validation completed")
+                }
+                expectation.fulfill()
+            }
+        }
+        
+        waitForExpectations(timeout: 1.0)
+    }
+    
+    func testHotkeyValidator_ExtremelyLongFormat_ShouldHandleGracefully() {
+        // Given: Extremely long hotkey format
+        let longFormat = String(repeating: "cmd+shift+", count: 100) + "a"
+        let expectation = expectation(description: "Handle long format")
+        
+        // When: Validating extremely long format
+        hotkeyValidator.validateFormat(longFormat) { result in
+            // Then: Should handle gracefully without crashing
+            switch result {
+            case .success(let validationResult):
+                XCTAssertFalse(validationResult.isValid, "Extremely long format should be invalid")
+            case .failure:
+                // Failure is acceptable for extreme input
+                XCTAssertTrue(true, "Long format validation completed")
+            }
+            expectation.fulfill()
+        }
+        
+        waitForExpectations(timeout: 1.0)
+    }
+    
+    func testHotkeyValidator_SystemUnavailable_ShouldHandleGracefully() {
+        // Given: System hotkey detector unavailable
+        systemHotkeyDetector.shouldSimulateSystemUnavailable = true
+        let expectation = expectation(description: "Handle system unavailable")
+        
+        // When: Attempting conflict detection with unavailable system
+        systemHotkeyDetector.detectConflict(for: "cmd+test") { result in
+            // Then: Should handle gracefully
+            switch result {
+            case .success:
+                XCTFail("Should not succeed when system unavailable")
+            case .failure(let error):
+                XCTAssertTrue(error.localizedDescription.contains("system") || 
+                            error.localizedDescription.contains("unavailable"), 
+                            "Error should indicate system unavailability")
+            }
+            expectation.fulfill()
+        }
+        
+        waitForExpectations(timeout: 1.0)
+    }
+}

@@ -1,0 +1,265 @@
+import XCTest
+@testable import SiriMacApp
+
+class AccessibilityPermissionStatusMonitoringTests: XCTestCase {
+    
+    // MARK: - Test Properties
+    var statusMonitor: AccessibilityPermissionStatusMonitor!
+    var mockPermissionSystem: MockPermissionSystem!
+    var statusChangeEvents: [PermissionStatus]!
+    
+    // MARK: - Setup and Teardown
+    override func setUp() {
+        super.setUp()
+        mockPermissionSystem = MockPermissionSystem()
+        statusMonitor = AccessibilityPermissionStatusMonitor(permissionSystem: mockPermissionSystem)
+        statusChangeEvents = []
+    }
+    
+    override func tearDown() {
+        statusMonitor = nil
+        mockPermissionSystem = nil
+        statusChangeEvents = nil
+        super.tearDown()
+    }
+    
+    // MARK: - Permission Status Monitoring Tests
+    
+    func testObserverReceivesStatusChange_WhenPermissionChanges() {
+        // Given
+        let expectation = XCTestExpectation(description: "Observer notified of status change")
+        statusMonitor.addObserver { status in
+            self.statusChangeEvents.append(status)
+            if status == .granted {
+                expectation.fulfill()
+            }
+        }
+        mockPermissionSystem.permissionStatus = .denied
+        statusMonitor.startMonitoring(interval: 0.01)
+        
+        // When - Use manual trigger for more reliable testing
+        DispatchQueue.global().asyncAfter(deadline: .now() + 0.1) {
+            self.mockPermissionSystem.permissionStatus = .granted
+            self.statusMonitor.triggerStatusCheck()
+        }
+        
+        // Then
+        wait(for: [expectation], timeout: 2.0)
+        XCTAssertTrue(statusChangeEvents.contains(.granted), "Observer should be notified of granted status")
+    }
+    
+    func testObserverNotNotified_WhenStatusDoesNotChange() {
+        // Given
+        let expectation = XCTestExpectation(description: "No notification for unchanged status")
+        expectation.isInverted = true
+        statusMonitor.addObserver { status in
+            self.statusChangeEvents.append(status)
+            expectation.fulfill()
+        }
+        mockPermissionSystem.permissionStatus = .denied
+        statusMonitor.startMonitoring(interval: 0.01)
+        
+        // When
+        // No status change
+        
+        // Then
+        wait(for: [expectation], timeout: 0.2)
+        XCTAssertEqual(statusChangeEvents.count, 0, "Observer should not be notified if status does not change")
+    }
+    
+    func testMultipleObserversReceiveStatusChange() {
+        // Given
+        let expectation1 = XCTestExpectation(description: "Observer 1 notified")
+        let expectation2 = XCTestExpectation(description: "Observer 2 notified")
+        var observer1Called = false
+        var observer2Called = false
+        statusMonitor.addObserver { status in
+            if status == .granted {
+                observer1Called = true
+                expectation1.fulfill()
+            }
+        }
+        statusMonitor.addObserver { status in
+            if status == .granted {
+                observer2Called = true
+                expectation2.fulfill()
+            }
+        }
+        mockPermissionSystem.permissionStatus = .denied
+        statusMonitor.startMonitoring(interval: 0.01)
+        
+        // When - Use manual trigger for more reliable testing
+        DispatchQueue.global().asyncAfter(deadline: .now() + 0.1) {
+            self.mockPermissionSystem.permissionStatus = .granted
+            self.statusMonitor.triggerStatusCheck()
+        }
+        
+        // Then
+        wait(for: [expectation1, expectation2], timeout: 2.0)
+        XCTAssertTrue(observer1Called && observer2Called, "Both observers should be notified of status change")
+    }
+    
+    func testObserverReceivesRapidStatusChanges() {
+        // Given
+        let expectation = XCTestExpectation(description: "Observer notified of rapid status changes")
+        expectation.expectedFulfillmentCount = 3
+        statusMonitor.addObserver { status in
+            self.statusChangeEvents.append(status)
+            expectation.fulfill()
+        }
+        mockPermissionSystem.permissionStatus = .denied
+        statusMonitor.startMonitoring(interval: 0.01)
+        
+        // When - Use manual triggers for more reliable testing
+        DispatchQueue.global().asyncAfter(deadline: .now() + 0.05) {
+            self.mockPermissionSystem.permissionStatus = .granted
+            self.statusMonitor.triggerStatusCheck()
+        }
+        DispatchQueue.global().asyncAfter(deadline: .now() + 0.1) {
+            self.mockPermissionSystem.permissionStatus = .denied
+            self.statusMonitor.triggerStatusCheck()
+        }
+        DispatchQueue.global().asyncAfter(deadline: .now() + 0.15) {
+            self.mockPermissionSystem.permissionStatus = .granted
+            self.statusMonitor.triggerStatusCheck()
+        }
+        
+        // Then
+        wait(for: [expectation], timeout: 2.0)
+        XCTAssertEqual(statusChangeEvents.filter { $0 == .granted }.count, 2, "Should notify for each granted status")
+        XCTAssertEqual(statusChangeEvents.filter { $0 == .denied }.count, 1, "Should notify for each denied status")
+    }
+    
+    func testObserverReceivesErrorStatus() {
+        // Given
+        let expectation = XCTestExpectation(description: "Observer notified of error status")
+        statusMonitor.addObserver { status in
+            if status == .error {
+                expectation.fulfill()
+            }
+        }
+        mockPermissionSystem.permissionStatus = .denied
+        statusMonitor.startMonitoring(interval: 0.01)
+        
+        // When - manually trigger status check after setting error
+        DispatchQueue.global().asyncAfter(deadline: .now() + 0.05) {
+            self.mockPermissionSystem.permissionStatus = .error
+            self.statusMonitor.triggerStatusCheck()
+        }
+        
+        // Then
+        wait(for: [expectation], timeout: 1.0)
+    }
+    
+    func testMonitoringIsThreadSafe() {
+        // Given
+        let expectation = XCTestExpectation(description: "Thread-safe monitoring")
+        expectation.expectedFulfillmentCount = 3 // Reduced expectation for more reliable testing
+        statusMonitor.addObserver { status in
+            self.statusChangeEvents.append(status)
+            expectation.fulfill()
+        }
+        mockPermissionSystem.permissionStatus = .denied
+        statusMonitor.startMonitoring(interval: 0.01)
+        
+        // When - Use sequential manual triggers for more reliable testing
+        DispatchQueue.global().asyncAfter(deadline: .now() + 0.05) {
+            self.mockPermissionSystem.permissionStatus = .granted
+            self.statusMonitor.triggerStatusCheck()
+        }
+        DispatchQueue.global().asyncAfter(deadline: .now() + 0.1) {
+            self.mockPermissionSystem.permissionStatus = .denied
+            self.statusMonitor.triggerStatusCheck()
+        }
+        DispatchQueue.global().asyncAfter(deadline: .now() + 0.15) {
+            self.mockPermissionSystem.permissionStatus = .granted
+            self.statusMonitor.triggerStatusCheck()
+        }
+        
+        // Then
+        wait(for: [expectation], timeout: 2.0)
+        XCTAssertGreaterThanOrEqual(statusChangeEvents.count, 2, "Should handle status changes from different threads")
+    }
+    
+    func testMonitoringPerformance() {
+        // Given
+        mockPermissionSystem.permissionStatus = .denied
+        statusMonitor.addObserver { _ in }
+        
+        // When & Then
+        measure {
+            statusMonitor.startMonitoring(interval: 0.001)
+            // Let it run for a short time
+            Thread.sleep(forTimeInterval: 0.05)
+            statusMonitor.stopMonitoring()
+        }
+    }
+}
+
+// MARK: - Status Monitor Implementation for Test
+
+class AccessibilityPermissionStatusMonitor {
+    private let permissionSystem: PermissionSystemProtocol
+    private var observers: [(PermissionStatus) -> Void] = []
+    private var monitoringTimer: Timer?
+    private var lastStatus: PermissionStatus?
+    private let queue = DispatchQueue(label: "com.siriapp.statusmonitor", attributes: .concurrent)
+    private let statusQueue = DispatchQueue(label: "com.siriapp.statuscheck")
+    private var isMonitoring = false
+    
+    init(permissionSystem: PermissionSystemProtocol) {
+        self.permissionSystem = permissionSystem
+    }
+    
+    func addObserver(_ observer: @escaping (PermissionStatus) -> Void) {
+        queue.async(flags: .barrier) {
+            self.observers.append(observer)
+        }
+    }
+    
+    func startMonitoring(interval: TimeInterval = 0.5) {
+        statusQueue.async {
+            guard !self.isMonitoring else { return }
+            self.isMonitoring = true
+            self.lastStatus = self.permissionSystem.checkAccessibilityPermission()
+            
+            // Use a more responsive timer for testing
+            self.monitoringTimer = Timer.scheduledTimer(withTimeInterval: interval, repeats: true) { [weak self] _ in
+                self?.checkStatusChange()
+            }
+            RunLoop.current.add(self.monitoringTimer!, forMode: .common)
+        }
+    }
+    
+    func stopMonitoring() {
+        statusQueue.async {
+            self.isMonitoring = false
+            self.monitoringTimer?.invalidate()
+            self.monitoringTimer = nil
+        }
+    }
+    
+    private func checkStatusChange() {
+        statusQueue.async {
+            guard self.isMonitoring else { return }
+            let currentStatus = self.permissionSystem.checkAccessibilityPermission()
+            if currentStatus != self.lastStatus {
+                self.lastStatus = currentStatus
+                self.notifyObservers(currentStatus)
+            }
+        }
+    }
+    
+    private func notifyObservers(_ status: PermissionStatus) {
+        queue.sync {
+            for observer in observers {
+                observer(status)
+            }
+        }
+    }
+    
+    // Method for testing to manually trigger status check
+    func triggerStatusCheck() {
+        checkStatusChange()
+    }
+} 

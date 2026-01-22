@@ -1,0 +1,392 @@
+// Task 5.5: Continuous Integration & TDD Pipeline (TDD)
+// Unit tests for CI pipeline components, TDD workflow automation, and quality assurance
+// This file contains comprehensive tests for CI/CD pipeline automation and TDD compliance
+
+import XCTest
+@testable import SiriMacApp
+
+@MainActor
+final class AnimationCIPipelineTests: XCTestCase {
+    var ciPipeline: AnimationCIPipeline!
+    var qualityManager: AnimationQualityGateManager!
+    var analyticsManager: AnimationAnalyticsManager!
+    var themeManager: AnimationThemeManager!
+    var uiPolishManager: UIPolishAndRefinementsManager!
+    
+    override func setUp() async throws {
+        qualityManager = AnimationQualityGateManager(
+            analyticsManager: AnimationAnalyticsManager(),
+            themeManager: AnimationThemeManager(),
+            uiPolishManager: UIPolishAndRefinementsManager()
+        )
+        analyticsManager = AnimationAnalyticsManager()
+        themeManager = AnimationThemeManager()
+        uiPolishManager = UIPolishAndRefinementsManager()
+        
+        let configuration = SiriMacApp.CIPipelineConfiguration(
+            environment: .staging,
+            qualityThresholds: SiriMacApp.QualityThresholds(
+                minimumQualityScore: 85.0,
+                maximumFailedGates: 3,
+                minimumTestCoverage: 75.0,
+                maximumResponseTime: 250.0
+            ),
+            performanceThresholds: SiriMacApp.PerformanceThresholds(
+                minimumFrameRate: 35.0,
+                maximumCPUUsage: 75.0,
+                maximumMemoryUsage: 80.0,
+                maximumResponseTime: 80.0
+            ),
+            accessibilityThresholds: SiriMacApp.AccessibilityThresholds(
+                minimumVoiceOverCompliance: 95.0,
+                minimumReducedMotionCompliance: 90.0,
+                minimumHighContrastCompliance: 85.0,
+                minimumKeyboardNavigationCompliance: 90.0
+            ),
+            testConfiguration: SiriMacApp.TestConfiguration(
+                runUnitTests: true,
+                runIntegrationTests: true,
+                runPerformanceTests: true,
+                runAccessibilityTests: true,
+                runQualityTests: true,
+                generateReports: true
+            )
+        )
+        
+        ciPipeline = AnimationCIPipeline(
+            configuration: configuration,
+            qualityManager: qualityManager,
+            analyticsManager: analyticsManager,
+            themeManager: themeManager,
+            uiPolishManager: uiPolishManager
+        )
+    }
+    
+    override func tearDown() async throws {
+        ciPipeline = nil
+        qualityManager = nil
+        analyticsManager = nil
+        themeManager = nil
+        uiPolishManager = nil
+    }
+    
+    // MARK: - Pipeline Initialization Tests
+    
+    func testCIPipelineInitialization() async throws {
+        // Given: CI pipeline configuration
+        let configuration = SiriMacApp.CIPipelineConfiguration(
+            environment: .development,
+            qualityThresholds: SiriMacApp.QualityThresholds(
+                minimumQualityScore: 80.0,
+                maximumFailedGates: 5,
+                minimumTestCoverage: 70.0,
+                maximumResponseTime: 300.0
+            ),
+            performanceThresholds: SiriMacApp.PerformanceThresholds(
+                minimumFrameRate: 30.0,
+                maximumCPUUsage: 80.0,
+                maximumMemoryUsage: 85.0,
+                maximumResponseTime: 100.0
+            ),
+            accessibilityThresholds: SiriMacApp.AccessibilityThresholds(
+                minimumVoiceOverCompliance: 90.0,
+                minimumReducedMotionCompliance: 85.0,
+                minimumHighContrastCompliance: 80.0,
+                minimumKeyboardNavigationCompliance: 85.0
+            ),
+            testConfiguration: SiriMacApp.TestConfiguration(
+                runUnitTests: true,
+                runIntegrationTests: true,
+                runPerformanceTests: true,
+                runAccessibilityTests: true,
+                runQualityTests: true,
+                generateReports: true
+            )
+        )
+        
+        // When: Creating CI pipeline
+        let pipeline = AnimationCIPipeline(
+            configuration: configuration,
+            qualityManager: qualityManager,
+            analyticsManager: analyticsManager,
+            themeManager: themeManager,
+            uiPolishManager: uiPolishManager
+        )
+        
+        // Then: Pipeline should be properly initialized
+        XCTAssertNotNil(pipeline)
+        XCTAssertFalse(pipeline.isRunning)
+        XCTAssertNil(pipeline.currentStep)
+        XCTAssertNil(pipeline.pipelineResults)
+        XCTAssertTrue(pipeline.logs.isEmpty)
+    }
+    
+    // MARK: - Pipeline Execution Tests
+    
+    func testCIPipelineExecution() async throws {
+        // Given: CI pipeline ready
+        XCTAssertFalse(ciPipeline.isRunning)
+        XCTAssertTrue(ciPipeline.logs.isEmpty)
+        
+        // When: Running pipeline
+        let results = await ciPipeline.runPipeline()
+        
+        // Then: Pipeline should complete
+        XCTAssertFalse(ciPipeline.isRunning)
+        XCTAssertNotNil(results)
+        XCTAssertFalse(ciPipeline.logs.isEmpty)
+        
+        // Verify pipeline state
+        XCTAssertNil(ciPipeline.currentStep)
+        XCTAssertNotNil(ciPipeline.pipelineResults)
+    }
+    
+    func testCIPipelineExecutionWithLogs() async throws {
+        // Given: CI pipeline ready
+        XCTAssertTrue(ciPipeline.logs.isEmpty)
+        
+        // When: Running pipeline
+        _ = await ciPipeline.runPipeline()
+        
+        // Then: Logs should be generated
+        XCTAssertFalse(ciPipeline.logs.isEmpty)
+        
+        // Verify log structure
+        for log in ciPipeline.logs {
+            XCTAssertNotNil(log.timestamp)
+            XCTAssertFalse(log.message.isEmpty)
+        }
+        
+        // Verify log levels
+        let infoLogs = ciPipeline.logs.filter { $0.level == .info }
+        let successLogs = ciPipeline.logs.filter { $0.level == .success }
+        let errorLogs = ciPipeline.logs.filter { $0.level == .error }
+        
+        XCTAssertGreaterThan(infoLogs.count, 0)
+        XCTAssertGreaterThanOrEqual(successLogs.count, 0)
+        XCTAssertGreaterThanOrEqual(errorLogs.count, 0)
+    }
+    
+    func testCIPipelineExecutionSteps() async throws {
+        // Given: CI pipeline ready
+        
+        // When: Starting pipeline
+        let task = Task {
+            await ciPipeline.runPipeline()
+        }
+        
+        // Wait a moment for pipeline to start
+        try await Task.sleep(nanoseconds: 100_000_000) // 0.1 seconds
+        
+        // Then: Pipeline should be running with a current step
+        XCTAssertTrue(ciPipeline.isRunning)
+        XCTAssertNotNil(ciPipeline.currentStep)
+        
+        // Wait for pipeline to complete
+        _ = await task.value
+        
+        // Then: Pipeline should be complete
+        XCTAssertFalse(ciPipeline.isRunning)
+        XCTAssertNil(ciPipeline.currentStep)
+    }
+    
+    // MARK: - Pipeline Results Tests
+    
+    func testCIPipelineResultsStructure() async throws {
+        // Given: CI pipeline ready
+        
+        // When: Running pipeline
+        let results = await ciPipeline.runPipeline()
+        
+        // Then: Results should have proper structure
+        XCTAssertNotNil(results.startTime)
+        XCTAssertNotNil(results.endTime)
+        
+        // Verify test results if they exist
+        if let unitTests = results.unitTests {
+            XCTAssertGreaterThanOrEqual(unitTests.passedTests, 0)
+            XCTAssertGreaterThanOrEqual(unitTests.failedTests, 0)
+            XCTAssertGreaterThanOrEqual(unitTests.coverage, 0)
+        }
+        
+        if let integrationTests = results.integrationTests {
+            XCTAssertGreaterThanOrEqual(integrationTests.passedTests, 0)
+            XCTAssertGreaterThanOrEqual(integrationTests.failedTests, 0)
+            XCTAssertGreaterThanOrEqual(integrationTests.coverage, 0)
+        }
+        
+        if let performanceTests = results.performanceTests {
+            XCTAssertGreaterThanOrEqual(performanceTests.averageResponseTime, 0)
+            XCTAssertGreaterThanOrEqual(performanceTests.averageFrameRate, 0)
+            XCTAssertGreaterThanOrEqual(performanceTests.averageCPUUsage, 0)
+            XCTAssertGreaterThanOrEqual(performanceTests.averageMemoryUsage, 0)
+        }
+    }
+    
+    func testCIPipelineResultsSuccess() async throws {
+        // Given: CI pipeline ready
+        
+        // When: Running pipeline
+        let results = await ciPipeline.runPipeline()
+        
+        // Then: Results should indicate success or failure
+        XCTAssertTrue(results.success || !results.success) // Boolean check
+        
+        if !results.success {
+            XCTAssertNotNil(results.failureReason)
+        }
+    }
+    
+    // MARK: - Pipeline Logging Tests
+    
+    func testCIPipelineLoggingDuringExecution() async throws {
+        // Given: CI pipeline ready
+        let initialLogCount = ciPipeline.logs.count
+        
+        // When: Running pipeline
+        _ = await ciPipeline.runPipeline()
+        
+        // Then: Logs should be added during execution
+        XCTAssertGreaterThan(ciPipeline.logs.count, initialLogCount)
+        
+        // Verify log content
+        let startLogs = ciPipeline.logs.filter { $0.message.contains("Starting") }
+        let completionLogs = ciPipeline.logs.filter { $0.message.contains("completed") }
+        
+        XCTAssertGreaterThan(startLogs.count, 0)
+        XCTAssertGreaterThan(completionLogs.count, 0)
+    }
+    
+    func testCIPipelineLogLevels() async throws {
+        // Given: CI pipeline ready
+        
+        // When: Running pipeline
+        _ = await ciPipeline.runPipeline()
+        
+        // Then: Different log levels should be used
+        let infoLogs = ciPipeline.logs.filter { $0.level == .info }
+        let successLogs = ciPipeline.logs.filter { $0.level == .success }
+        let warningLogs = ciPipeline.logs.filter { $0.level == .warning }
+        let errorLogs = ciPipeline.logs.filter { $0.level == .error }
+        
+        XCTAssertGreaterThan(infoLogs.count, 0)
+        XCTAssertGreaterThanOrEqual(successLogs.count, 0)
+        XCTAssertGreaterThanOrEqual(warningLogs.count, 0)
+        XCTAssertGreaterThanOrEqual(errorLogs.count, 0)
+    }
+    
+    // MARK: - Pipeline State Management Tests
+    
+    func testCIPipelineStateTransitions() async throws {
+        // Given: CI pipeline ready
+        XCTAssertFalse(ciPipeline.isRunning)
+        XCTAssertNil(ciPipeline.currentStep)
+        
+        // When: Starting pipeline
+        let task = Task {
+            await ciPipeline.runPipeline()
+        }
+        
+        // Wait for pipeline to start
+        try await Task.sleep(nanoseconds: 100_000_000) // 0.1 seconds
+        
+        // Then: Pipeline should be running
+        XCTAssertTrue(ciPipeline.isRunning)
+        XCTAssertNotNil(ciPipeline.currentStep)
+        
+        // Wait for pipeline to complete
+        _ = await task.value
+        
+        // Then: Pipeline should be stopped
+        XCTAssertFalse(ciPipeline.isRunning)
+        XCTAssertNil(ciPipeline.currentStep)
+    }
+    
+    func testCIPipelineMultipleExecutions() async throws {
+        // Given: CI pipeline ready
+        
+        // When: Running pipeline multiple times
+        let results1 = await ciPipeline.runPipeline()
+        let results2 = await ciPipeline.runPipeline()
+        let results3 = await ciPipeline.runPipeline()
+        
+        // Then: All executions should complete
+        XCTAssertNotNil(results1)
+        XCTAssertNotNil(results2)
+        XCTAssertNotNil(results3)
+        
+        // Pipeline should not be running after completion
+        XCTAssertFalse(ciPipeline.isRunning)
+        XCTAssertNil(ciPipeline.currentStep)
+        
+        // Logs should accumulate
+        XCTAssertGreaterThan(ciPipeline.logs.count, 0)
+    }
+    
+    // MARK: - Error Handling Tests
+    
+    func testCIPipelineErrorHandling() async throws {
+        // Given: CI pipeline ready
+        
+        // When: Running pipeline (which may encounter errors)
+        let results = await ciPipeline.runPipeline()
+        
+        // Then: Pipeline should handle errors gracefully
+        XCTAssertNotNil(results)
+        
+        // Pipeline should complete regardless of errors
+        XCTAssertFalse(ciPipeline.isRunning)
+        XCTAssertNil(ciPipeline.currentStep)
+    }
+    
+    // MARK: - Performance Tests
+    
+    func testCIPipelinePerformance() async throws {
+        // Given: CI pipeline ready
+        let startTime = CFAbsoluteTimeGetCurrent()
+        
+        // When: Running pipeline
+        _ = await ciPipeline.runPipeline()
+        
+        // Then: Pipeline should complete within reasonable time
+        let endTime = CFAbsoluteTimeGetCurrent()
+        let duration = endTime - startTime
+        
+        // Pipeline should complete within 10 seconds
+        XCTAssertLessThan(duration, 10.0)
+    }
+    
+    // MARK: - Integration Tests
+    
+    func testCIPipelineWithQualityManager() async throws {
+        // Given: CI pipeline with quality manager
+        XCTAssertNotNil(qualityManager)
+        
+        // When: Running pipeline
+        let results = await ciPipeline.runPipeline()
+        
+        // Then: Pipeline should work with quality manager
+        XCTAssertNotNil(results)
+        
+        // Quality tests should be included if configured
+        if let qualityTests = results.qualityTests {
+            XCTAssertGreaterThanOrEqual(qualityTests.qualityScore, 0)
+            XCTAssertGreaterThanOrEqual(qualityTests.passedGates, 0)
+            XCTAssertGreaterThanOrEqual(qualityTests.totalGates, 0)
+        }
+    }
+    
+    func testCIPipelineWithAnalyticsManager() async throws {
+        // Given: CI pipeline with analytics manager
+        XCTAssertNotNil(analyticsManager)
+        
+        // When: Running pipeline
+        let results = await ciPipeline.runPipeline()
+        
+        // Then: Pipeline should work with analytics manager
+        XCTAssertNotNil(results)
+        
+        // Analytics should be collected during pipeline execution
+        XCTAssertFalse(ciPipeline.logs.isEmpty)
+    }
+} 

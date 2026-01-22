@@ -1,0 +1,460 @@
+import Foundation
+@testable import SiriMacApp
+
+/// Mock Error Detector for simulating error detection scenarios
+class MockErrorDetector {
+    
+    // Configuration for test scenarios
+    var shouldDetectErrors: Bool = true
+    var detectionLatency: Double = 25.0 // milliseconds
+    var errorSimulationMode: ErrorSimulationMode = .normal
+    
+    // Detection statistics for testing
+    private(set) var detectionCalls: Int = 0
+    private(set) var lastDetectedError: ErrorType?
+    
+    func reset() {
+        detectionCalls = 0
+        lastDetectedError = nil
+        shouldDetectErrors = true
+        detectionLatency = 25.0
+        errorSimulationMode = .normal
+    }
+    
+    func simulateError(type: ErrorType, severity: ErrorSeverity) -> MockDetectionResult {
+        detectionCalls += 1
+        lastDetectedError = type
+        
+        switch errorSimulationMode {
+        case .normal:
+            return createNormalDetectionResult(type: type, severity: severity)
+        case .delayed:
+            return createDelayedDetectionResult(type: type, severity: severity)
+        case .failure:
+            return createFailureDetectionResult(type: type, severity: severity)
+        case .highConfidence:
+            return createHighConfidenceDetectionResult(type: type, severity: severity)
+        }
+    }
+    
+    private func createNormalDetectionResult(type: ErrorType, severity: ErrorSeverity) -> MockDetectionResult {
+        return MockDetectionResult(
+            detected: shouldDetectErrors,
+            detectionTime: detectionLatency,
+            errorType: type,
+            severity: severity,
+            confidence: 0.92,
+            isReproducible: true,
+            contextData: createMockContextData(for: type)
+        )
+    }
+    
+    private func createDelayedDetectionResult(type: ErrorType, severity: ErrorSeverity) -> MockDetectionResult {
+        return MockDetectionResult(
+            detected: shouldDetectErrors,
+            detectionTime: detectionLatency * 2.5, // Simulate slower detection
+            errorType: type,
+            severity: severity,
+            confidence: 0.85,
+            isReproducible: true,
+            contextData: createMockContextData(for: type)
+        )
+    }
+    
+    private func createFailureDetectionResult(type: ErrorType, severity: ErrorSeverity) -> MockDetectionResult {
+        return MockDetectionResult(
+            detected: false, // Simulate detection failure
+            detectionTime: detectionLatency,
+            errorType: type,
+            severity: severity,
+            confidence: 0.45,
+            isReproducible: false,
+            contextData: nil
+        )
+    }
+    
+    private func createHighConfidenceDetectionResult(type: ErrorType, severity: ErrorSeverity) -> MockDetectionResult {
+        return MockDetectionResult(
+            detected: true,
+            detectionTime: detectionLatency * 0.5, // Faster detection
+            errorType: type,
+            severity: severity,
+            confidence: 0.98,
+            isReproducible: true,
+            contextData: createMockContextData(for: type)
+        )
+    }
+    
+    private func createMockContextData(for errorType: ErrorType) -> [String: Any] {
+        switch errorType {
+        case .animationFailure:
+            return [
+                "animationType": "menuAppearance",
+                "duration": 5000,
+                "expectedDuration": 300,
+                "frameRate": 23.5,
+                "resourceUsage": "High"
+            ]
+        case .performanceDegradation:
+            return [
+                "metricType": "responseTime",
+                "currentValue": 250.0,
+                "thresholdValue": 100.0,
+                "trend": "increasing"
+            ]
+        case .systemCritical:
+            return [
+                "resourceType": "memory",
+                "currentUsage": 512.0,
+                "maximumAllowed": 200.0,
+                "leakDetected": true
+            ]
+        default:
+            return [
+                "timestamp": Date(),
+                "component": "MockComponent",
+                "severity": "testing"
+            ]
+        }
+    }
+}
+
+/// Mock User Interface for simulating UI interactions and feedback
+class MockUserInterface {
+    
+    // Configuration for test scenarios
+    var shouldDisplayNotifications: Bool = true
+    var notificationDisplayTime: Double = 1.2 // seconds
+    var accessibilityEnabled: Bool = true
+    
+    // UI interaction statistics
+    private(set) var notificationCalls: Int = 0
+    private(set) var progressUpdateCalls: Int = 0
+    private(set) var lastNotificationMessage: String?
+    
+    func reset() {
+        notificationCalls = 0
+        progressUpdateCalls = 0
+        lastNotificationMessage = nil
+        shouldDisplayNotifications = true
+        notificationDisplayTime = 1.2
+        accessibilityEnabled = true
+    }
+    
+    func displayNotification(message: String, severity: ErrorSeverity) -> MockNotificationResult {
+        notificationCalls += 1
+        lastNotificationMessage = message
+        
+        return MockNotificationResult(
+            displayed: shouldDisplayNotifications,
+            displayTime: notificationDisplayTime,
+            message: message,
+            severity: severity,
+            userCanDismiss: true,
+            accessibilityCompliant: accessibilityEnabled
+        )
+    }
+    
+    func updateProgress(current: Int, total: Int, message: String) -> MockProgressResult {
+        progressUpdateCalls += 1
+        
+        let percentage = Double(current) / Double(total) * 100.0
+        
+        return MockProgressResult(
+            updated: true,
+            completionPercentage: percentage,
+            statusMessage: message,
+            userCanCancel: true,
+            visuallyAppropriate: true
+        )
+    }
+    
+    func simulateUserFeedback() -> MockUserFeedbackResult {
+        return MockUserFeedbackResult(
+            feedbackProvided: true,
+            userSatisfaction: 0.85,
+            feedbackType: "errorNotification",
+            actionTaken: "dismissed",
+            timeToAction: 2.3
+        )
+    }
+}
+
+/// Mock VoiceOver Manager for accessibility testing
+class MockVoiceOverManager {
+    
+    // Configuration for accessibility testing
+    var isVoiceOverEnabled: Bool = true
+    var screenReaderCompatible: Bool = true
+    var announcementDelay: Double = 0.5 // seconds
+    
+    // Accessibility statistics
+    private(set) var announcementCalls: Int = 0
+    private(set) var lastAnnouncement: String?
+    
+    func reset() {
+        announcementCalls = 0
+        lastAnnouncement = nil
+        isVoiceOverEnabled = true
+        screenReaderCompatible = true
+        announcementDelay = 0.5
+    }
+    
+    func announceError(message: String, priority: AccessibilityPriority) -> MockAccessibilityResult {
+        announcementCalls += 1
+        lastAnnouncement = message
+        
+        return MockAccessibilityResult(
+            announced: isVoiceOverEnabled,
+            message: message,
+            priority: priority,
+            screenReaderCompatible: screenReaderCompatible,
+            keyboardNavigable: true,
+            highContrastCompliant: true,
+            reducedMotionCompliant: true
+        )
+    }
+    
+    func announceProgress(message: String) -> MockAccessibilityResult {
+        announcementCalls += 1
+        lastAnnouncement = message
+        
+        return MockAccessibilityResult(
+            announced: isVoiceOverEnabled,
+            message: message,
+            priority: .medium,
+            screenReaderCompatible: screenReaderCompatible,
+            keyboardNavigable: true,
+            highContrastCompliant: true,
+            reducedMotionCompliant: true
+        )
+    }
+}
+
+// MARK: - Mock Result Types
+
+struct MockDetectionResult {
+    let detected: Bool
+    let detectionTime: Double
+    let errorType: ErrorType
+    let severity: ErrorSeverity
+    let confidence: Double
+    let isReproducible: Bool
+    let contextData: [String: Any]?
+}
+
+struct MockNotificationResult {
+    let displayed: Bool
+    let displayTime: Double
+    let message: String
+    let severity: ErrorSeverity
+    let userCanDismiss: Bool
+    let accessibilityCompliant: Bool
+}
+
+struct MockProgressResult {
+    let updated: Bool
+    let completionPercentage: Double
+    let statusMessage: String
+    let userCanCancel: Bool
+    let visuallyAppropriate: Bool
+}
+
+struct MockUserFeedbackResult {
+    let feedbackProvided: Bool
+    let userSatisfaction: Double
+    let feedbackType: String
+    let actionTaken: String
+    let timeToAction: Double
+}
+
+struct MockAccessibilityResult {
+    let announced: Bool
+    let message: String
+    let priority: AccessibilityPriority
+    let screenReaderCompatible: Bool
+    let keyboardNavigable: Bool
+    let highContrastCompliant: Bool
+    let reducedMotionCompliant: Bool
+}
+
+// MARK: - Supporting Mock Types
+
+enum ErrorSimulationMode {
+    case normal      // Standard error detection behavior
+    case delayed     // Slower error detection simulation
+    case failure     // Simulate detection failures
+    case highConfidence // High confidence detection simulation
+}
+
+enum AccessibilityPriority {
+    case low, medium, high, critical
+}
+
+// MARK: - Mock Data Factories
+
+class MockErrorDataFactory {
+    
+    static func createAnimationError() -> MockError {
+        return MockError(
+            type: .animationFailure,
+            severity: .warning,
+            timestamp: Date(),
+            context: [
+                "animationType": "menuAppearance",
+                "duration": 5000,
+                "expectedDuration": 300
+            ]
+        )
+    }
+    
+    static func createPerformanceError() -> MockError {
+        return MockError(
+            type: .performanceDegradation,
+            severity: .warning,
+            timestamp: Date(),
+            context: [
+                "metricType": "responseTime",
+                "currentValue": 250.0,
+                "thresholdValue": 100.0
+            ]
+        )
+    }
+    
+    static func createSystemError() -> MockError {
+        return MockError(
+            type: .systemCritical,
+            severity: .critical,
+            timestamp: Date(),
+            context: [
+                "resourceType": "memory",
+                "currentUsage": 512.0,
+                "maximumAllowed": 200.0
+            ]
+        )
+    }
+    
+    static func createRecoveryPlan(for errorType: ErrorType) -> RecoveryPlan {
+        switch errorType {
+        case .animationFailure:
+            return RecoveryPlan(
+                steps: [
+                    "Restart animation subsystem",
+                    "Clear animation cache",
+                    "Reduce animation complexity",
+                    "Fallback to simple transitions"
+                ],
+                estimatedTime: 15.0,
+                successProbability: 0.85
+            )
+        case .performanceDegradation:
+            return RecoveryPlan(
+                steps: [
+                    "Enable performance mode",
+                    "Reduce background processing",
+                    "Clear memory caches",
+                    "Restart performance monitor"
+                ],
+                estimatedTime: 30.0,
+                successProbability: 0.90
+            )
+        case .systemCritical:
+            return RecoveryPlan(
+                steps: [
+                    "Emergency system restart",
+                    "Memory leak detection",
+                    "Resource cleanup",
+                    "System health verification"
+                ],
+                estimatedTime: 60.0,
+                successProbability: 0.75
+            )
+        default:
+            return RecoveryPlan(
+                steps: ["Generic recovery procedure"],
+                estimatedTime: 10.0,
+                successProbability: 0.70
+            )
+        }
+    }
+    
+    static func createResourceUsageReport() -> ResourceUsageReport {
+        return ResourceUsageReport(
+            currentUsage: 156.7,
+            maximumUsage: 200.0,
+            efficiency: 0.78
+        )
+    }
+    
+    static func createTrendAnalysis() -> TrendAnalysis {
+        return TrendAnalysis(
+            trend: "Increasing error frequency over the last 24 hours",
+            confidence: 0.87
+        )
+    }
+    
+    static func createPatternAnalysis() -> PatternAnalysis {
+        return PatternAnalysis(
+            patterns: [
+                "Errors spike during high CPU usage",
+                "Memory errors correlate with animation complexity",
+                "Performance degradation occurs during peak hours"
+            ],
+            frequency: [
+                "animationFailure": 15,
+                "performanceDegradation": 8,
+                "systemCritical": 3
+            ]
+        )
+    }
+    
+    static func createImpactAssessment() -> ImpactAssessment {
+        return ImpactAssessment(
+            severity: "Medium - affects user experience but not critical functionality",
+            affectedUsers: 1250,
+            businessImpact: "Minor reduction in user satisfaction scores"
+        )
+    }
+}
+
+// MARK: - Mock Error Scenarios
+
+extension MockErrorDetector {
+    
+    func simulateAnimationTimeout() -> MockDetectionResult {
+        return simulateError(type: .animationFailure, severity: .warning)
+    }
+    
+    func simulatePerformanceDegradation() -> MockDetectionResult {
+        return simulateError(type: .performanceDegradation, severity: .warning)
+    }
+    
+    func simulateMemoryLeak() -> MockDetectionResult {
+        return simulateError(type: .systemCritical, severity: .critical)
+    }
+    
+    func simulateNetworkFailure() -> MockDetectionResult {
+        return simulateError(type: .networkFailure, severity: .error)
+    }
+}
+
+// MARK: - Mock Utility Functions
+
+extension MockUserInterface {
+    
+    func simulateUserInteraction(action: String, duration: Double) -> MockUserInteractionResult {
+        return MockUserInteractionResult(
+            actionPerformed: action,
+            duration: duration,
+            successful: true,
+            userSatisfaction: 0.82
+        )
+    }
+}
+
+struct MockUserInteractionResult {
+    let actionPerformed: String
+    let duration: Double
+    let successful: Bool
+    let userSatisfaction: Double
+}

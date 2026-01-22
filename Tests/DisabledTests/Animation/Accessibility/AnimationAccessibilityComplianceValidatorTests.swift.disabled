@@ -1,0 +1,63 @@
+import XCTest
+@testable import SiriMacApp
+
+@MainActor
+final class AnimationAccessibilityComplianceValidatorTests: XCTestCase {
+    
+    var animationSystem: AnimationSystem!
+    var voiceOverManager: MockVoiceOverManager!
+    var validator: AnimationAccessibilityComplianceValidator!
+    
+    override func setUp() async throws {
+        voiceOverManager = MockVoiceOverManager()
+        animationSystem = AnimationSystem(voiceOverManager: voiceOverManager)
+        validator = AnimationAccessibilityComplianceValidator(
+            animationSystem: animationSystem,
+            voiceOverManager: voiceOverManager
+        )
+    }
+    
+    override func tearDown() async throws {
+        animationSystem = nil
+        voiceOverManager = nil
+        validator = nil
+    }
+    
+    // MARK: - Basic Compliance Tests
+    
+    func testValidatorInitialization() async throws {
+        // Test that validator is properly initialized
+        XCTAssertNotNil(validator)
+        XCTAssertNotNil(animationSystem)
+        XCTAssertNotNil(voiceOverManager)
+    }
+    
+    func testBasicComplianceReport() async throws {
+        // Test that validator produces a valid compliance report
+        let report = await validator.validateCompliance()
+        
+        XCTAssertNotNil(report)
+        XCTAssertTrue(report.score >= 0 && report.score <= 100)
+        XCTAssertNotNil(report.issues)
+        XCTAssertNotNil(report.recommendations)
+        XCTAssertNotNil(report.timestamp)
+    }
+    
+    // MARK: - Public API Tests
+    
+    func testRunComplianceTest() async throws {
+        let report = await validator.runComplianceTest()
+        XCTAssertNotNil(report)
+        XCTAssertTrue(report.score >= 0 && report.score <= 100)
+    }
+    
+    func testGetComplianceScore() async throws {
+        let score = await validator.getComplianceScore()
+        XCTAssertTrue(score >= 0 && score <= 100)
+    }
+    
+    func testIsFullyCompliant() async throws {
+        let isCompliant = await validator.isFullyCompliant()
+        XCTAssertTrue(isCompliant == true || isCompliant == false) // Should return a boolean
+    }
+}

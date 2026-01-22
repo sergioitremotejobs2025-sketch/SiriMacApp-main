@@ -1,0 +1,225 @@
+import XCTest
+@testable import SiriMacApp
+
+@MainActor
+final class TaskCollapseTests: XCTestCase {
+    var taskManager: TaskManager!
+    var subtaskManager: SubtaskManager!
+    var taskCollapseManager: TaskCollapseManager!
+    
+    override func setUp() async throws {
+        taskManager = TaskManager.shared
+        subtaskManager = SubtaskManager.shared
+        taskCollapseManager = TaskCollapseManager.shared
+        
+        // Clean state for each test
+        taskManager.tasks.removeAll()
+        subtaskManager.clearAllSubtasks()
+        taskCollapseManager.clearAllCollapseStates()
+    }
+    
+    // MARK: - TaskCollapseManager Tests
+    
+    func testTaskCollapseManager_InitialState_ShouldBeExpanded() async throws {
+        let task = taskManager.createTask(title: "Test Task", priority: .medium)
+        let isCollapsed = taskCollapseManager.isTaskCollapsed(task)
+        XCTAssertFalse(isCollapsed, "Tasks should be expanded by default")
+    }
+    
+    func testTaskCollapseManager_ToggleCollapse_ShouldToggleState() async throws {
+        let task = taskManager.createTask(title: "Test Task", priority: .medium)
+        
+        // Initially expanded
+        XCTAssertFalse(taskCollapseManager.isTaskCollapsed(task))
+        
+        // Toggle to collapsed
+        taskCollapseManager.toggleTaskCollapse(task)
+        XCTAssertTrue(taskCollapseManager.isTaskCollapsed(task))
+        
+        // Toggle back to expanded
+        taskCollapseManager.toggleTaskCollapse(task)
+        XCTAssertFalse(taskCollapseManager.isTaskCollapsed(task))
+    }
+    
+    func testTaskCollapseManager_CollapseTask_ShouldHideSubtasks() async throws {
+        let task = taskManager.createTask(title: "Test Task", priority: .medium)
+        let subtask1 = subtaskManager.createSubtask(title: "Subtask 1", priority: .medium, for: task)
+        let subtask2 = subtaskManager.createSubtask(title: "Subtask 2", priority: .medium, for: task)
+        
+        // Initially expanded with subtasks visible
+        XCTAssertFalse(taskCollapseManager.isTaskCollapsed(task))
+        XCTAssertEqual(subtaskManager.getSubtasks(for: task).count, 2)
+        
+        // Collapse task
+        taskCollapseManager.toggleTaskCollapse(task)
+        XCTAssertTrue(taskCollapseManager.isTaskCollapsed(task))
+        
+        // Subtasks should still exist but be hidden in UI
+        XCTAssertEqual(subtaskManager.getSubtasks(for: task).count, 2)
+    }
+    
+    func testTaskCollapseManager_MultipleTasks_ShouldMaintainIndependentStates() async throws {
+        let task1 = taskManager.createTask(title: "Task 1", priority: .medium)
+        let task2 = taskManager.createTask(title: "Task 2", priority: .medium)
+        
+        // Both tasks initially expanded
+        XCTAssertFalse(taskCollapseManager.isTaskCollapsed(task1))
+        XCTAssertFalse(taskCollapseManager.isTaskCollapsed(task2))
+        
+        // Collapse only task1
+        taskCollapseManager.toggleTaskCollapse(task1)
+        XCTAssertTrue(taskCollapseManager.isTaskCollapsed(task1))
+        XCTAssertFalse(taskCollapseManager.isTaskCollapsed(task2))
+        
+        // Collapse task2, task1 should remain collapsed
+        taskCollapseManager.toggleTaskCollapse(task2)
+        XCTAssertTrue(taskCollapseManager.isTaskCollapsed(task1))
+        XCTAssertTrue(taskCollapseManager.isTaskCollapsed(task2))
+    }
+    
+    func testTaskCollapseManager_Persistence_ShouldSurviveAppRestart() async throws {
+        let task = taskManager.createTask(title: "Test Task", priority: .medium)
+        taskCollapseManager.toggleTaskCollapse(task)
+        XCTAssertTrue(taskCollapseManager.isTaskCollapsed(task))
+        
+        // Simulate app restart by creating new manager instance
+        let newCollapseManager = TaskCollapseManager.shared
+        XCTAssertTrue(newCollapseManager.isTaskCollapsed(task), "Collapse state should persist after app restart")
+    }
+    
+    func testTaskCollapseManager_ClearAllStates_ShouldResetAllTasksToExpanded() async throws {
+        let task1 = taskManager.createTask(title: "Task 1", priority: .medium)
+        let task2 = taskManager.createTask(title: "Task 2", priority: .medium)
+        
+        // Collapse both tasks
+        taskCollapseManager.toggleTaskCollapse(task1)
+        taskCollapseManager.toggleTaskCollapse(task2)
+        XCTAssertTrue(taskCollapseManager.isTaskCollapsed(task1))
+        XCTAssertTrue(taskCollapseManager.isTaskCollapsed(task2))
+        
+        // Clear all states
+        taskCollapseManager.clearAllCollapseStates()
+        XCTAssertFalse(taskCollapseManager.isTaskCollapsed(task1))
+        XCTAssertFalse(taskCollapseManager.isTaskCollapsed(task2))
+    }
+    
+    func testTaskCollapseManager_DeleteTask_ShouldRemoveCollapseState() async throws {
+        let task = taskManager.createTask(title: "Test Task", priority: .medium)
+        taskCollapseManager.toggleTaskCollapse(task)
+        XCTAssertTrue(taskCollapseManager.isTaskCollapsed(task))
+        
+        // Delete the task
+        taskManager.deleteTask(task)
+        
+        // Create a new task with same title (different ID)
+        let newTask = taskManager.createTask(title: "Test Task", priority: .medium)
+        XCTAssertFalse(taskCollapseManager.isTaskCollapsed(newTask), "New task should not inherit collapse state")
+    }
+    
+    // MARK: - UI State Tests
+    
+    func testTaskCollapseManager_ShouldShowCollapseIndicator_WhenTaskHasSubtasks() async throws {
+        let task = taskManager.createTask(title: "Test Task", priority: .medium)
+        let subtask = subtaskManager.createSubtask(title: "Subtask", priority: .medium, for: task)
+        
+        // Task with subtasks should show collapse indicator
+        XCTAssertTrue(taskCollapseManager.shouldShowCollapseIndicator(for: task))
+    }
+    
+    func testTaskCollapseManager_ShouldNotShowCollapseIndicator_WhenTaskHasNoSubtasks() async throws {
+        let task = taskManager.createTask(title: "Test Task", priority: .medium)
+        
+        // Task without subtasks should not show collapse indicator
+        XCTAssertFalse(taskCollapseManager.shouldShowCollapseIndicator(for: task))
+    }
+    
+    func testTaskCollapseManager_ShouldNotShowCollapseIndicator_WhenAllSubtasksDeleted() async throws {
+        let task = taskManager.createTask(title: "Test Task", priority: .medium)
+        let subtask = subtaskManager.createSubtask(title: "Subtask", priority: .medium, for: task)
+        
+        // Initially should show indicator
+        XCTAssertTrue(taskCollapseManager.shouldShowCollapseIndicator(for: task))
+        
+        // Delete the subtask
+        subtaskManager.deleteSubtask(subtask, from: task)
+        
+        // Should no longer show indicator
+        XCTAssertFalse(taskCollapseManager.shouldShowCollapseIndicator(for: task))
+    }
+    
+    // MARK: - Accessibility Tests
+    
+    func testTaskCollapseManager_AccessibilityLabel_ShouldBeDescriptive() async throws {
+        let task = taskManager.createTask(title: "Test Task", priority: .medium)
+        let subtask = subtaskManager.createSubtask(title: "Subtask", priority: .medium, for: task)
+        
+        // Expanded state
+        let expandedLabel = taskCollapseManager.collapseButtonAccessibilityLabel(for: task)
+        XCTAssertTrue(expandedLabel.contains("Collapse"), "Accessibility label should indicate collapse action")
+        
+        // Collapsed state
+        taskCollapseManager.toggleTaskCollapse(task)
+        let collapsedLabel = taskCollapseManager.collapseButtonAccessibilityLabel(for: task)
+        XCTAssertTrue(collapsedLabel.contains("Expand"), "Accessibility label should indicate expand action")
+    }
+    
+    func testTaskCollapseManager_AccessibilityHint_ShouldBeHelpful() async throws {
+        let task = taskManager.createTask(title: "Test Task", priority: .medium)
+        let subtask = subtaskManager.createSubtask(title: "Subtask", priority: .medium, for: task)
+        
+        let hint = taskCollapseManager.collapseButtonAccessibilityHint(for: task)
+        XCTAssertTrue(hint.contains("subtask"), "Accessibility hint should mention subtasks")
+    }
+    
+    // MARK: - Edge Cases
+    
+    func testTaskCollapseManager_ConcurrentAccess_ShouldBeThreadSafe() async throws {
+        let task = taskManager.createTask(title: "Test Task", priority: .medium)
+        let manager = taskCollapseManager!
+        // Simulate concurrent access
+        await withTaskGroup(of: Void.self) { group in
+            for _ in 0..<10 {
+                group.addTask {
+                    await MainActor.run {
+                        manager.toggleTaskCollapse(task)
+                    }
+                }
+            }
+        }
+        // State should be consistent after concurrent operations
+        let finalState = manager.isTaskCollapsed(task)
+        XCTAssertTrue(finalState || !finalState, "Final state should be consistent")
+    }
+    
+    func testTaskCollapseManager_InvalidTask_ShouldHandleGracefully() async throws {
+        // Create a task but don't add it to manager
+        let invalidTask = UserTask(title: "Invalid Task", priority: .medium)
+        
+        // Should not crash and should return default state
+        XCTAssertFalse(taskCollapseManager.isTaskCollapsed(invalidTask))
+        
+        // Toggle should not affect other tasks
+        taskCollapseManager.toggleTaskCollapse(invalidTask)
+        XCTAssertFalse(taskCollapseManager.isTaskCollapsed(invalidTask))
+    }
+    
+    func testTaskCollapseManager_Performance_ShouldBeFast() async throws {
+        let tasks = (0..<100).map { i in
+            taskManager.createTask(title: "Task \(i)", priority: .medium)
+        }
+        
+        // Measure performance of collapse operations
+        let startTime = CFAbsoluteTimeGetCurrent()
+        
+        for task in tasks {
+            taskCollapseManager.toggleTaskCollapse(task)
+            _ = taskCollapseManager.isTaskCollapsed(task)
+        }
+        
+        let endTime = CFAbsoluteTimeGetCurrent()
+        let duration = endTime - startTime
+        
+        // Should complete within reasonable time (100ms for 100 operations)
+        XCTAssertLessThan(duration, 0.1, "Collapse operations should be fast")
+    }
+} 

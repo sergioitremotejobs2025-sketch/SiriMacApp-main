@@ -1,0 +1,51 @@
+// Project 3 Task 3.1.9: Animation System Quality Dashboard and Analytics
+// QualityDashboardIntegrationTests.swift
+// Test suite for QualityDashboardIntegration
+
+import XCTest
+@testable import SiriMacApp
+
+final class QualityDashboardIntegrationTests: XCTestCase {
+    var qualityAssurance: AnimationQualityAssuranceFramework!
+    var dashboardIntegration: QualityDashboardIntegration!
+    
+    override func setUp() async throws {
+        qualityAssurance = AnimationQualityAssuranceFramework()
+        dashboardIntegration = QualityDashboardIntegration(qualityAssurance: qualityAssurance)
+    }
+    
+    override func tearDown() async throws {
+        qualityAssurance = nil
+        dashboardIntegration = nil
+    }
+    
+    func testFetchRealTimeMetrics() throws {
+        let metrics = dashboardIntegration.fetchRealTimeMetrics()
+        XCTAssertFalse(metrics.isEmpty)
+        XCTAssertEqual(metrics.first?.title, "Quality Score")
+    }
+    
+    func testFetchComplianceStatuses() throws {
+        let statuses = dashboardIntegration.fetchComplianceStatuses()
+        XCTAssertEqual(statuses.count, 3)
+        XCTAssertTrue(statuses.contains { $0.standard == "WCAG" })
+        XCTAssertTrue(statuses.contains { $0.standard == "Section 508" })
+        XCTAssertTrue(statuses.contains { $0.standard == "Internal Standards" })
+    }
+    
+    func testFetchUserExperienceMetrics() throws {
+        let uxMetrics = dashboardIntegration.fetchUserExperienceMetrics()
+        XCTAssertEqual(uxMetrics.count, 4)
+        XCTAssertTrue(uxMetrics.contains { $0.metric == "Smoothness" })
+        XCTAssertTrue(uxMetrics.contains { $0.metric == "Response Time" })
+        XCTAssertTrue(uxMetrics.contains { $0.metric == "Consistency" })
+        XCTAssertTrue(uxMetrics.contains { $0.metric == "Satisfaction" })
+    }
+    
+    func testFetchAlerts() throws {
+        let alerts = dashboardIntegration.fetchAlerts()
+        XCTAssertFalse(alerts.isEmpty)
+        XCTAssertNotNil(alerts.first?.title)
+        XCTAssertNotNil(alerts.first?.message)
+    }
+} 

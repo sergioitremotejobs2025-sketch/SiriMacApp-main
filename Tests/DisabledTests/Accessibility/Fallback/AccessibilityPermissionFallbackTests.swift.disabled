@@ -1,0 +1,72 @@
+import XCTest
+@testable import SiriMacApp
+
+class AccessibilityPermissionFallbackTests: XCTestCase {
+    // MARK: - Test Properties
+    // Only non-actor-isolated properties here
+    // Remove dialogManager, mockPermissionSystem, mockDialogPresenter, globalManager, mockEventTap from class scope
+
+    override func setUp() {
+        super.setUp()
+        // No main-actor state setup here
+    }
+    
+    override func tearDown() {
+        // No main-actor state teardown here
+        super.tearDown()
+    }
+
+    func testFallbackInstructionsShown_WhenPermissionDenied() async {
+        await MainActor.run {
+            let mockPermissionSystem = MockPermissionSystem()
+            let mockDialogPresenter = MockDialogPresenter()
+            let dialogManager = AccessibilityPermissionDialogManager(
+                permissionSystem: mockPermissionSystem,
+                dialogPresenter: mockDialogPresenter
+            )
+            mockPermissionSystem.permissionStatus = .denied
+            let fallbackMessage = "To enable global hotkey functionality, please grant accessibility permissions in System Settings > Privacy & Security > Accessibility."
+            let result = dialogManager.showPermissionRequestDialog(message: fallbackMessage)
+            XCTAssertTrue(result, "Should present fallback instructions dialog when permission is denied")
+            XCTAssertTrue(mockDialogPresenter.didPresentDialog, "Should present a dialog to the user")
+            XCTAssertEqual(mockDialogPresenter.presentedMessage, fallbackMessage, "Should show the correct fallback instructions message")
+        }
+    }
+
+    func testGlobalFeaturesDisabled_WhenPermissionDenied() async {
+        await MainActor.run {
+            let mockPermissionSystem = MockPermissionSystem()
+            mockPermissionSystem.permissionStatus = .denied
+            let globalAccessibilityManager = MockGlobalAccessibilityManager()
+            globalAccessibilityManager.permissionStatus = .denied
+            Task {
+                await globalAccessibilityManager.checkPermissions()
+                let isEnabled = globalAccessibilityManager.isEnabled
+                XCTAssertFalse(isEnabled, "Global features should be disabled when permissions are denied")
+            }
+        }
+    }
+
+    // ... Repeat this pattern for all other test methods, creating main-actor objects inside the test method ...
+}
+
+// MARK: - Mock Global Accessibility Manager
+
+@MainActor
+class MockGlobalAccessibilityManager {
+    var permissionStatus: AccessibilityPermissionStatus = .granted
+    var isEnabled: Bool = true
+    
+    func checkPermissions() async {
+        // Simulate permission check
+        isEnabled = permissionStatus == .granted
+    }
+}
+
+// MARK: - Supporting Types
+
+enum AccessibilityPermissionStatus {
+    case granted
+    case denied
+    case unknown
+} 

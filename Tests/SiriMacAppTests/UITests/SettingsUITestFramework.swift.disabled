@@ -1,0 +1,595 @@
+import XCTest
+import SwiftUI
+@testable import SiriMacApp
+
+/// Settings UI Test Framework - Task 4.0.4 RED PHASE
+/// UI testing infrastructure for settings interface
+/// Provides navigation and interaction testing utilities for configuration UI
+
+// MARK: - Settings UI Test Framework
+
+/// Main framework for testing settings UI components
+class SettingsUITestFramework: XCTestCase {
+    
+    private var app: XCUIApplication!
+    private var settingsWindow: XCUIElement!
+    private var mockConfigurationManager: MockConfigurationManager!
+    
+    override func setUpWithError() throws {
+        super.setUp()
+        continueAfterFailure = false
+        
+        app = XCUIApplication()
+        mockConfigurationManager = MockConfigurationManager()
+        
+        // Launch app with settings testing environment
+        app.launchEnvironment["UITestMode"] = "SettingsUITests"
+        app.launch()
+        
+        // Wait for app to be ready
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10))
+        
+        // Open settings window for testing
+        openSettingsWindow()
+    }
+    
+    override func tearDownWithError() throws {
+        if settingsWindow.exists {
+            closeSettingsWindow()
+        }
+        app.terminate()
+        super.tearDown()
+    }
+    
+    // MARK: - Window Management
+    
+    private func openSettingsWindow() {
+        let menuBar = app.menuBars.firstMatch
+        menuBar.menuBarItems["SiriMacApp"].click()
+        menuBar.menuItems["Settings..."].click()
+        
+        settingsWindow = app.windows["Settings"]
+        XCTAssertTrue(settingsWindow.waitForExistence(timeout: 5), "Settings window should appear")
+    }
+    
+    private func closeSettingsWindow() {
+        if settingsWindow.exists {
+            settingsWindow.buttons[XCUIIdentifierCloseWindow].click()
+        }
+    }
+    
+    // MARK: - Navigation Testing
+    
+    func testSettingsWindowNavigation() {
+        // Test settings window appears
+        XCTAssertTrue(settingsWindow.exists, "Settings window should exist")
+        XCTAssertTrue(settingsWindow.isHittable, "Settings window should be interactive")
+        
+        // Test tab navigation
+        let generalTab = settingsWindow.buttons["General"]
+        let hotkeyTab = settingsWindow.buttons["Hotkeys"]
+        let menuTab = settingsWindow.buttons["Menu"]
+        let advancedTab = settingsWindow.buttons["Advanced"]
+        
+        XCTAssertTrue(generalTab.exists, "General tab should exist")
+        XCTAssertTrue(hotkeyTab.exists, "Hotkeys tab should exist")
+        XCTAssertTrue(menuTab.exists, "Menu tab should exist")
+        XCTAssertTrue(advancedTab.exists, "Advanced tab should exist")
+        
+        // Test tab selection
+        hotkeyTab.click()
+        XCTAssertTrue(hotkeyTab.isSelected, "Hotkey tab should be selected")
+        
+        menuTab.click()
+        XCTAssertTrue(menuTab.isSelected, "Menu tab should be selected")
+    }
+    
+    func testKeyboardNavigation() {
+        // Test keyboard navigation between tabs
+        settingsWindow.typeKey(XCUIKeyboardKey.tab, modifierFlags: [])
+        
+        // Test keyboard navigation within tab content
+        let hotkeyTab = settingsWindow.buttons["Hotkeys"]
+        hotkeyTab.click()
+        
+        // Navigate to hotkey input field
+        settingsWindow.typeKey(XCUIKeyboardKey.tab, modifierFlags: [])
+        
+        let hotkeyField = settingsWindow.textFields["MainHotkeyField"]
+        XCTAssertTrue(hotkeyField.hasFocus, "Hotkey field should have focus after tab navigation")
+    }
+    
+    func testAccessibilityNavigation() {
+        // Test VoiceOver navigation
+        let generalTab = settingsWindow.buttons["General"]
+        
+        // Verify accessibility properties
+        XCTAssertNotNil(generalTab.label, "General tab should have accessibility label")
+        XCTAssertNotNil(generalTab.identifier, "General tab should have accessibility identifier")
+        
+        // Test VoiceOver announces tab selection
+        generalTab.click()
+        
+        // Verify accessibility announcement (in real implementation would check VoiceOver announcements)
+        XCTAssertTrue(generalTab.isSelected, "General tab should be selected and announced")
+    }
+    
+    // MARK: - Hotkey Configuration UI Testing
+    
+    func testHotkeyConfigurationUI() {
+        let hotkeyTab = settingsWindow.buttons["Hotkeys"]
+        hotkeyTab.click()
+        
+        // Test hotkey input field
+        let hotkeyField = settingsWindow.textFields["MainHotkeyField"]
+        XCTAssertTrue(hotkeyField.exists, "Main hotkey field should exist")
+        
+        // Test hotkey recording
+        hotkeyField.click()
+        hotkeyField.typeKey("g", modifierFlags: [.command, .shift])
+        
+        // Verify hotkey display
+        XCTAssertEqual(hotkeyField.value as? String, "⌘⇧G", "Hotkey should display with symbols")
+        
+        // Test alternative hotkeys section
+        let addAlternativeButton = settingsWindow.buttons["AddAlternativeHotkey"]
+        XCTAssertTrue(addAlternativeButton.exists, "Add alternative hotkey button should exist")
+        
+        addAlternativeButton.click()
+        
+        let alternativeField = settingsWindow.textFields["AlternativeHotkeyField0"]
+        XCTAssertTrue(alternativeField.waitForExistence(timeout: 2), "Alternative hotkey field should appear")
+    }
+    
+    func testHotkeyValidation() {
+        let hotkeyTab = settingsWindow.buttons["Hotkeys"]
+        hotkeyTab.click()
+        
+        let hotkeyField = settingsWindow.textFields["MainHotkeyField"]
+        
+        // Test invalid hotkey input
+        hotkeyField.click()
+        hotkeyField.clearAndEnterText("")
+        
+        // Test validation message appears
+        let validationMessage = settingsWindow.staticTexts["HotkeyValidationMessage"]
+        XCTAssertTrue(validationMessage.waitForExistence(timeout: 2), "Validation message should appear")
+        XCTAssertTrue(validationMessage.label.contains("cannot be empty"), "Validation message should indicate empty hotkey error")
+        
+        // Test system reserved hotkey
+        hotkeyField.clearAndEnterText("Cmd+Space")
+        XCTAssertTrue(validationMessage.label.contains("system reserved"), "Should warn about system reserved hotkey")
+    }
+    
+    func testHotkeyConflictDetection() {
+        let hotkeyTab = settingsWindow.buttons["Hotkeys"]
+        hotkeyTab.click()
+        
+        let hotkeyField = settingsWindow.textFields["MainHotkeyField"]
+        
+        // Set a system reserved hotkey
+        hotkeyField.click()
+        hotkeyField.typeKey(XCUIKeyboardKey.space, modifierFlags: [.command])
+        
+        // Test conflict warning appears
+        let conflictWarning = settingsWindow.staticTexts["HotkeyConflictWarning"]
+        XCTAssertTrue(conflictWarning.waitForExistence(timeout: 2), "Conflict warning should appear")
+        
+        // Test suggestion alternatives
+        let suggestionsButton = settingsWindow.buttons["ShowHotkeySuggestions"]
+        if suggestionsButton.exists {
+            suggestionsButton.click()
+            
+            let suggestionsMenu = settingsWindow.menus["HotkeySuggestions"]
+            XCTAssertTrue(suggestionsMenu.waitForExistence(timeout: 2), "Suggestions menu should appear")
+        }
+    }
+    
+    // MARK: - Menu Configuration UI Testing
+    
+    func testMenuConfigurationUI() {
+        let menuTab = settingsWindow.buttons["Menu"]
+        menuTab.click()
+        
+        // Test menu size selection
+        let sizeSegmentedControl = settingsWindow.segmentedControls["MenuSizeControl"]
+        XCTAssertTrue(sizeSegmentedControl.exists, "Menu size control should exist")
+        
+        let mediumSizeButton = sizeSegmentedControl.buttons["Medium"]
+        mediumSizeButton.click()
+        XCTAssertTrue(mediumSizeButton.isSelected, "Medium size should be selected")
+        
+        // Test menu theme selection
+        let themePopUpButton = settingsWindow.popUpButtons["MenuThemeSelector"]
+        XCTAssertTrue(themePopUpButton.exists, "Menu theme selector should exist")
+        
+        themePopUpButton.click()
+        let darkThemeOption = themePopUpButton.menuItems["Dark"]
+        darkThemeOption.click()
+        
+        XCTAssertEqual(themePopUpButton.value as? String, "Dark", "Dark theme should be selected")
+    }
+    
+    func testMenuItemReordering() {
+        let menuTab = settingsWindow.buttons["Menu"]
+        menuTab.click()
+        
+        // Test menu item list
+        let menuItemsList = settingsWindow.tables["MenuItemsList"]
+        XCTAssertTrue(menuItemsList.exists, "Menu items list should exist")
+        
+        // Test drag and drop reordering
+        let firstItem = menuItemsList.cells.element(boundBy: 0)
+        let secondItem = menuItemsList.cells.element(boundBy: 1)
+        
+        XCTAssertTrue(firstItem.exists, "First menu item should exist")
+        XCTAssertTrue(secondItem.exists, "Second menu item should exist")
+        
+        // Perform drag and drop
+        firstItem.press(forDuration: 0.5, thenDragTo: secondItem)
+        
+        // Verify order changed (would need to check actual order in real implementation)
+        XCTAssertTrue(menuItemsList.exists, "Menu items list should still exist after reordering")
+    }
+    
+    func testMenuItemVisibilityToggle() {
+        let menuTab = settingsWindow.buttons["Menu"]
+        menuTab.click()
+        
+        let menuItemsList = settingsWindow.tables["MenuItemsList"]
+        let firstItem = menuItemsList.cells.element(boundBy: 0)
+        
+        // Test visibility checkbox
+        let visibilityCheckbox = firstItem.checkBoxes["VisibilityToggle"]
+        XCTAssertTrue(visibilityCheckbox.exists, "Visibility toggle should exist")
+        
+        let initialState = visibilityCheckbox.value as? Bool ?? false
+        visibilityCheckbox.click()
+        
+        // Verify state changed
+        let newState = visibilityCheckbox.value as? Bool ?? false
+        XCTAssertNotEqual(initialState, newState, "Visibility state should change")
+    }
+    
+    // MARK: - General Settings UI Testing
+    
+    func testGeneralSettings() {
+        let generalTab = settingsWindow.buttons["General"]
+        generalTab.click()
+        
+        // Test animation toggle
+        let animationToggle = settingsWindow.checkBoxes["EnableAnimations"]
+        XCTAssertTrue(animationToggle.exists, "Animation toggle should exist")
+        
+        animationToggle.click()
+        let animationEnabled = animationToggle.value as? Bool ?? false
+        XCTAssertNotNil(animationEnabled, "Animation toggle should have a value")
+        
+        // Test auto-start toggle
+        let autoStartToggle = settingsWindow.checkBoxes["AutoStartOnLogin"]
+        XCTAssertTrue(autoStartToggle.exists, "Auto-start toggle should exist")
+        
+        // Test about section
+        let aboutSection = settingsWindow.groups["AboutSection"]
+        XCTAssertTrue(aboutSection.exists, "About section should exist")
+        
+        let versionLabel = aboutSection.staticTexts["VersionLabel"]
+        XCTAssertTrue(versionLabel.exists, "Version label should exist")
+        XCTAssertTrue(versionLabel.label.contains("Version"), "Version label should show version info")
+    }
+    
+    // MARK: - Advanced Settings UI Testing
+    
+    func testAdvancedSettings() {
+        let advancedTab = settingsWindow.buttons["Advanced"]
+        advancedTab.click()
+        
+        // Test reset settings button
+        let resetButton = settingsWindow.buttons["ResetSettings"]
+        XCTAssertTrue(resetButton.exists, "Reset settings button should exist")
+        
+        // Test reset confirmation dialog
+        resetButton.click()
+        
+        let confirmationDialog = app.dialogs["ResetConfirmation"]
+        XCTAssertTrue(confirmationDialog.waitForExistence(timeout: 2), "Reset confirmation dialog should appear")
+        
+        let cancelButton = confirmationDialog.buttons["Cancel"]
+        cancelButton.click()
+        
+        XCTAssertFalse(confirmationDialog.exists, "Confirmation dialog should disappear")
+        
+        // Test export/import settings
+        let exportButton = settingsWindow.buttons["ExportSettings"]
+        let importButton = settingsWindow.buttons["ImportSettings"]
+        
+        XCTAssertTrue(exportButton.exists, "Export settings button should exist")
+        XCTAssertTrue(importButton.exists, "Import settings button should exist")
+    }
+    
+    // MARK: - Form Validation Testing
+    
+    func testFormValidation() {
+        // Test invalid input handling across different tabs
+        
+        // Hotkey validation
+        let hotkeyTab = settingsWindow.buttons["Hotkeys"]
+        hotkeyTab.click()
+        
+        let hotkeyField = settingsWindow.textFields["MainHotkeyField"]
+        hotkeyField.clearAndEnterText("InvalidHotkey")
+        
+        // Test save button state
+        let saveButton = settingsWindow.buttons["SaveSettings"]
+        XCTAssertFalse(saveButton.isEnabled, "Save button should be disabled with invalid input")
+        
+        // Fix validation error
+        hotkeyField.clearAndEnterText("Cmd+Shift+G")
+        XCTAssertTrue(saveButton.isEnabled, "Save button should be enabled with valid input")
+    }
+    
+    func testRealTimeValidation() {
+        let hotkeyTab = settingsWindow.buttons["Hotkeys"]
+        hotkeyTab.click()
+        
+        let hotkeyField = settingsWindow.textFields["MainHotkeyField"]
+        
+        // Test real-time validation feedback
+        hotkeyField.click()
+        
+        // Type invalid characters one by one
+        hotkeyField.typeText("X")
+        
+        let validationIndicator = settingsWindow.images["ValidationIndicator"]
+        if validationIndicator.exists {
+            // Check for error state indicator
+            XCTAssertTrue(validationIndicator.exists, "Validation indicator should provide real-time feedback")
+        }
+    }
+    
+    // MARK: - Accessibility Testing
+    
+    func testAccessibilityCompliance() {
+        // Test overall accessibility compliance
+        
+        // Check all interactive elements have accessibility labels
+        let allButtons = settingsWindow.buttons.allElementsBoundByIndex
+        for button in allButtons {
+            XCTAssertFalse(button.label.isEmpty, "Button should have accessibility label: \(button.identifier)")
+        }
+        
+        let allTextFields = settingsWindow.textFields.allElementsBoundByIndex
+        for textField in allTextFields {
+            XCTAssertFalse(textField.label.isEmpty, "Text field should have accessibility label: \(textField.identifier)")
+        }
+        
+        // Test keyboard accessibility
+        testKeyboardOnlyNavigation()
+        
+        // Test VoiceOver compatibility
+        testVoiceOverSupport()
+    }
+    
+    func testKeyboardOnlyNavigation() {
+        // Test complete keyboard navigation through settings
+        settingsWindow.typeKey(XCUIKeyboardKey.tab, modifierFlags: [])
+        
+        // Navigate through all tabs using keyboard
+        for _ in 0..<4 {
+            settingsWindow.typeKey(XCUIKeyboardKey.rightArrow, modifierFlags: [])
+            // Verify tab selection changed
+        }
+        
+        // Test form navigation within tab
+        let hotkeyTab = settingsWindow.buttons["Hotkeys"]
+        hotkeyTab.click()
+        
+        // Tab through form elements
+        for _ in 0..<5 {
+            settingsWindow.typeKey(XCUIKeyboardKey.tab, modifierFlags: [])
+            // Verify focus moves correctly
+        }
+    }
+    
+    func testVoiceOverSupport() {
+        // Test VoiceOver specific functionality
+        
+        // Test accessibility hierarchy
+        let hotkeyTab = settingsWindow.buttons["Hotkeys"]
+        hotkeyTab.click()
+        
+        let hotkeyField = settingsWindow.textFields["MainHotkeyField"]
+        
+        // Test accessibility properties
+        XCTAssertNotNil(hotkeyField.label, "Hotkey field should have VoiceOver label")
+        XCTAssertNotNil(hotkeyField.value, "Hotkey field should have VoiceOver value")
+        
+        // Test accessibility traits
+        XCTAssertTrue(hotkeyField.elementType == .textField, "Element should have correct accessibility type")
+    }
+    
+    // MARK: - Performance Testing
+    
+    func testUIPerformance() {
+        measure {
+            // Test settings window opening performance
+            openSettingsWindow()
+            closeSettingsWindow()
+        }
+    }
+    
+    func testTabSwitchingPerformance() {
+        measure {
+            // Test tab switching performance
+            let hotkeyTab = settingsWindow.buttons["Hotkeys"]
+            let menuTab = settingsWindow.buttons["Menu"]
+            
+            for _ in 0..<10 {
+                hotkeyTab.click()
+                menuTab.click()
+            }
+        }
+    }
+    
+    // MARK: - Integration Testing
+    
+    func testSettingsIntegration() {
+        // Test settings persistence across app sessions
+        
+        // Change a setting
+        let hotkeyTab = settingsWindow.buttons["Hotkeys"]
+        hotkeyTab.click()
+        
+        let hotkeyField = settingsWindow.textFields["MainHotkeyField"]
+        hotkeyField.clearAndEnterText("Cmd+Shift+G")
+        
+        // Save settings
+        let saveButton = settingsWindow.buttons["SaveSettings"]
+        saveButton.click()
+        
+        // Restart app and verify setting persisted
+        app.terminate()
+        app.launch()
+        
+        openSettingsWindow()
+        hotkeyTab.click()
+        
+        XCTAssertEqual(hotkeyField.value as? String, "⌘⇧G", "Hotkey setting should persist across app restarts")
+    }
+    
+    // MARK: - Error Handling Testing
+    
+    func testErrorHandling() {
+        // Test settings save failure handling
+        
+        // Simulate save failure by providing invalid configuration
+        let advancedTab = settingsWindow.buttons["Advanced"]
+        advancedTab.click()
+        
+        // Trigger a save operation that will fail
+        let resetButton = settingsWindow.buttons["ResetSettings"]
+        resetButton.click()
+        
+        let confirmationDialog = app.dialogs["ResetConfirmation"]
+        let confirmButton = confirmationDialog.buttons["Reset"]
+        confirmButton.click()
+        
+        // Check for error handling UI
+        let errorAlert = app.alerts["SettingsError"]
+        if errorAlert.waitForExistence(timeout: 2) {
+            XCTAssertTrue(errorAlert.exists, "Error alert should appear for save failures")
+            errorAlert.buttons["OK"].click()
+        }
+    }
+}
+
+// MARK: - Settings UI Test Helpers
+
+extension SettingsUITestFramework {
+    
+    // MARK: - Helper Methods
+    
+    func waitForElementToAppear(_ element: XCUIElement, timeout: TimeInterval = 5) -> Bool {
+        return element.waitForExistence(timeout: timeout)
+    }
+    
+    func waitForElementToDisappear(_ element: XCUIElement, timeout: TimeInterval = 5) -> Bool {
+        let predicate = NSPredicate(format: "exists == false")
+        let expectation = XCTNSPredicateExpectation(predicate: predicate, object: element)
+        let result = XCTWaiter.wait(for: [expectation], timeout: timeout)
+        return result == .completed
+    }
+    
+    func screenshot(name: String) {
+        let screenshot = settingsWindow.screenshot()
+        let attachment = XCTAttachment(screenshot: screenshot)
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+    
+    func verifyTabSelection(_ tabName: String) {
+        let tab = settingsWindow.buttons[tabName]
+        XCTAssertTrue(tab.isSelected, "\(tabName) tab should be selected")
+    }
+    
+    func verifyFormValidation(isValid: Bool) {
+        let saveButton = settingsWindow.buttons["SaveSettings"]
+        if isValid {
+            XCTAssertTrue(saveButton.isEnabled, "Save button should be enabled for valid form")
+        } else {
+            XCTAssertFalse(saveButton.isEnabled, "Save button should be disabled for invalid form")
+        }
+    }
+    
+    func clearAllFormFields() {
+        // Clear all form fields in current tab
+        let textFields = settingsWindow.textFields.allElementsBoundByIndex
+        for textField in textFields {
+            if textField.exists && textField.isHittable {
+                textField.clearAndEnterText("")
+            }
+        }
+    }
+}
+
+// MARK: - XCUIElement Extensions
+
+extension XCUIElement {
+    
+    /// Clear existing text and enter new text
+    func clearAndEnterText(_ text: String) {
+        tap()
+        
+        // Select all existing text and delete
+        typeKey("a", modifierFlags: [.command])
+        typeKey(XCUIKeyboardKey.delete, modifierFlags: [])
+        
+        // Enter new text
+        typeText(text)
+    }
+    
+    /// Check if element has keyboard focus
+    var hasFocus: Bool {
+        return value(forKey: "hasKeyboardFocus") as? Bool ?? false
+    }
+    
+    /// Press and hold then drag to another element
+    func press(forDuration duration: TimeInterval, thenDragTo otherElement: XCUIElement) {
+        let startCoordinate = coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        let endCoordinate = otherElement.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        
+        startCoordinate.press(forDuration: duration, thenDragTo: endCoordinate)
+    }
+}
+
+// MARK: - Mock UI Test Data
+
+/// Mock data factory for UI testing scenarios
+class SettingsUITestDataFactory {
+    
+    static func createTestConfiguration() -> AppConfiguration {
+        return ConfigurationTestBuilder()
+            .withHotkey("Cmd+Shift+Space")
+            .withMenuSize(.medium)
+            .withMenuTheme(.auto)
+            .withAnimationsEnabled(true)
+            .build()
+    }
+    
+    static func createInvalidTestConfiguration() -> AppConfiguration {
+        return ConfigurationTestBuilder()
+            .withHotkey("") // Invalid empty hotkey
+            .withMenuItems([]) // Invalid empty menu
+            .withVersion("invalid") // Invalid version
+            .build()
+    }
+    
+    static func createAccessibilityTestConfiguration() -> AppConfiguration {
+        return ConfigurationTestBuilder()
+            .withHotkey("Cmd+Option+Space")
+            .withMenuSize(.large) // Larger for accessibility
+            .withAnimationsEnabled(false) // Reduced motion
+            .build()
+    }
+}

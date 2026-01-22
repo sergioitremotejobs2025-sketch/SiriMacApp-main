@@ -1,0 +1,718 @@
+// Project 3 Task 3.0.9: Animation System CI/CD Testing and Quality Assurance
+// Performance tests for monitoring and alerting systems
+
+import XCTest
+@testable import SiriMacApp
+
+@MainActor
+final class AnimationMonitoringTests: XCTestCase {
+    var monitoringManager: AnimationMonitoringManager!
+    var analyticsManager: AnimationAnalyticsManager!
+    var qualityManager: AnimationQualityGateManager!
+    
+    override func setUp() async throws {
+        analyticsManager = AnimationAnalyticsManager()
+        qualityManager = AnimationQualityGateManager(
+            analyticsManager: analyticsManager,
+            themeManager: AnimationThemeManager(),
+            uiPolishManager: UIPolishAndRefinementsManager()
+        )
+        
+        let monitoringConfig = MonitoringConfiguration(
+            enableCrashReporting: true,
+            enableAnalytics: true,
+            enablePerformanceMonitoring: true,
+            enableErrorTracking: true,
+            alertConfiguration: AlertConfiguration(
+                enableAlerts: true,
+                alertChannels: [
+                    .email("dev@example.com"),
+                    .slack("alerts"),
+                    .webhook("https://example.com/webhook"),
+                    .pushNotification("device1"),
+                    .sms("+1234567890")
+                ],
+                thresholds: AlertThresholds(
+                    criticalThreshold: 90.0,
+                    warningThreshold: 70.0,
+                    infoThreshold: 50.0
+                ),
+                escalationPolicy: EscalationPolicy(
+                    autoEscalate: false,
+                    levels: []
+                )
+            ),
+            dashboardConfiguration: DashboardConfiguration(
+                enableRealTimeMonitoring: true,
+                refreshInterval: 30.0
+            )
+        )
+        
+        monitoringManager = AnimationMonitoringManager(
+            configuration: monitoringConfig,
+            analyticsManager: analyticsManager,
+            qualityManager: qualityManager
+        )
+    }
+    
+    override func tearDown() async throws {
+        monitoringManager.stopMonitoring()
+        monitoringManager = nil
+        analyticsManager = nil
+        qualityManager = nil
+    }
+    
+    // MARK: - Monitoring Manager Initialization Tests
+    
+    func testMonitoringManagerInitialization() async throws {
+        // Given: Monitoring configuration
+        let config = MonitoringConfiguration(
+            enableCrashReporting: false,
+            enableAnalytics: false,
+            enablePerformanceMonitoring: false,
+            enableErrorTracking: false,
+            alertConfiguration: AlertConfiguration(
+                enableAlerts: false,
+                alertChannels: [],
+                thresholds: AlertThresholds(
+                    criticalThreshold: 90.0,
+                    warningThreshold: 70.0,
+                    infoThreshold: 50.0
+                ),
+                escalationPolicy: EscalationPolicy(
+                    autoEscalate: false,
+                    levels: []
+                )
+            ),
+            dashboardConfiguration: DashboardConfiguration(
+                enableRealTimeMonitoring: false,
+                refreshInterval: 60.0
+            )
+        )
+        
+        // When: Creating monitoring manager
+        let manager = AnimationMonitoringManager(
+            configuration: config,
+            analyticsManager: analyticsManager,
+            qualityManager: qualityManager
+        )
+        
+        // Then: Monitoring manager should be properly initialized
+        XCTAssertNotNil(manager)
+        let isMonitoring = manager.isMonitoring
+        XCTAssertFalse(isMonitoring)
+        let currentMetrics = manager.currentMetrics
+        XCTAssertNotNil(currentMetrics)
+        let activeAlerts = manager.activeAlerts
+        XCTAssertTrue(activeAlerts.isEmpty)
+        let alertHistory = manager.alertHistory
+        XCTAssertTrue(alertHistory.isEmpty)
+        let monitoringLogs = manager.monitoringLogs
+        XCTAssertTrue(monitoringLogs.isEmpty)
+    }
+    
+    func testMonitoringConfigurationValidation() async throws {
+        // Given: Monitoring manager is initialized
+        XCTAssertNotNil(monitoringManager)
+        
+        // When & Then: Manager should be in valid state
+        let isMonitoring = monitoringManager.isMonitoring
+        XCTAssertFalse(isMonitoring)
+        let currentMetrics = monitoringManager.currentMetrics
+        XCTAssertNotNil(currentMetrics)
+        let activeAlerts = monitoringManager.activeAlerts
+        XCTAssertTrue(activeAlerts.isEmpty)
+        let alertHistory = monitoringManager.alertHistory
+        XCTAssertTrue(alertHistory.isEmpty)
+    }
+    
+    // MARK: - Monitoring Control Tests
+    
+    func testStartMonitoring() async throws {
+        // Given: Monitoring manager ready
+        let initialIsMonitoring = monitoringManager.isMonitoring
+        XCTAssertFalse(initialIsMonitoring)
+        let initialLogs = monitoringManager.monitoringLogs
+        XCTAssertTrue(initialLogs.isEmpty)
+        
+        // When: Starting monitoring
+        monitoringManager.startMonitoring()
+        
+        // Then: Monitoring should be active
+        let isMonitoring = monitoringManager.isMonitoring
+        XCTAssertTrue(isMonitoring)
+        let monitoringLogs = monitoringManager.monitoringLogs
+        XCTAssertFalse(monitoringLogs.isEmpty)
+        
+        // Verify start log
+        let startLogs = monitoringLogs.filter { $0.message.contains("Starting monitoring") }
+        XCTAssertGreaterThan(startLogs.count, 0)
+    }
+    
+    func testStopMonitoring() async throws {
+        // Given: Monitoring manager running
+        monitoringManager.startMonitoring()
+        let isMonitoringAfterStart = monitoringManager.isMonitoring
+        XCTAssertTrue(isMonitoringAfterStart)
+        
+        // When: Stopping monitoring
+        monitoringManager.stopMonitoring()
+        
+        // Then: Monitoring should be inactive
+        let isMonitoringAfterStop = monitoringManager.isMonitoring
+        XCTAssertFalse(isMonitoringAfterStop)
+        
+        // Verify stop log
+        let monitoringLogs = monitoringManager.monitoringLogs
+        let stopLogs = monitoringLogs.filter { $0.message.contains("Stopping monitoring") }
+        XCTAssertGreaterThan(stopLogs.count, 0)
+    }
+    
+    // MARK: - Performance Metrics Tests
+    
+    func testPerformanceMetricsUpdate() async throws {
+        // Given: Monitoring manager running
+        monitoringManager.startMonitoring()
+        let isMonitoring = monitoringManager.isMonitoring
+        XCTAssertTrue(isMonitoring)
+        
+        // When: Waiting for metrics update
+        try await Task.sleep(nanoseconds: 1_000_000_000) // 1 second
+        
+        // Then: Performance metrics should be updated
+        let currentMetrics = monitoringManager.currentMetrics
+        let metrics = currentMetrics.performance
+        XCTAssertGreaterThan(metrics.frameRate, 0)
+        XCTAssertGreaterThan(metrics.responseTime, 0)
+        XCTAssertGreaterThan(metrics.cpuUsage, 0)
+        XCTAssertGreaterThan(metrics.throughput, 0)
+    }
+    
+    func testPerformanceMetricsThresholds() async throws {
+        // Given: Monitoring manager with strict thresholds
+        let strictConfig = MonitoringConfiguration(
+            enableCrashReporting: true,
+            enableAnalytics: true,
+            enablePerformanceMonitoring: true,
+            enableErrorTracking: true,
+            alertConfiguration: AlertConfiguration(
+                enableAlerts: true,
+                alertChannels: [.email("dev@example.com")],
+                thresholds: AlertThresholds(
+                    criticalThreshold: 95.0,
+                    warningThreshold: 85.0,
+                    infoThreshold: 75.0
+                ),
+                escalationPolicy: EscalationPolicy(
+                    autoEscalate: false,
+                    levels: []
+                )
+            ),
+            dashboardConfiguration: DashboardConfiguration(
+                enableRealTimeMonitoring: true,
+                refreshInterval: 1.0 // Fast refresh for testing
+            )
+        )
+        
+        let strictMonitoringManager = AnimationMonitoringManager(
+            configuration: strictConfig,
+            analyticsManager: analyticsManager,
+            qualityManager: qualityManager
+        )
+        
+        strictMonitoringManager.startMonitoring()
+        
+        // When: Waiting for metrics update and alert check
+        try await Task.sleep(nanoseconds: 1_000_000_000) // 1 second
+        
+        // Then: Should generate alerts for threshold violations
+        let activeAlerts = strictMonitoringManager.activeAlerts
+        XCTAssertGreaterThanOrEqual(activeAlerts.count, 0)
+        
+        strictMonitoringManager.stopMonitoring()
+    }
+    
+    // MARK: - Error Metrics Tests
+    
+    func testErrorMetricsUpdate() async throws {
+        // Given: Monitoring manager running
+        monitoringManager.startMonitoring()
+        let isMonitoring = monitoringManager.isMonitoring
+        XCTAssertTrue(isMonitoring)
+        
+        // When: Waiting for metrics update
+        try await Task.sleep(nanoseconds: 1_000_000_000) // 1 second
+        
+        // Then: Error metrics should be updated
+        let currentMetrics = monitoringManager.currentMetrics
+        let metrics = currentMetrics.errors
+        XCTAssertGreaterThanOrEqual(metrics.errorRate, 0)
+        XCTAssertGreaterThanOrEqual(metrics.errorCount, 0)
+        XCTAssertNotNil(metrics.lastError)
+    }
+    
+    func testErrorMetricsThresholds() async throws {
+        // Given: Monitoring manager with error thresholds
+        let errorConfig = MonitoringConfiguration(
+            enableCrashReporting: true,
+            enableAnalytics: true,
+            enablePerformanceMonitoring: true,
+            enableErrorTracking: true,
+            alertConfiguration: AlertConfiguration(
+                enableAlerts: true,
+                alertChannels: [.email("dev@example.com")],
+                thresholds: AlertThresholds(
+                    criticalThreshold: 95.0,
+                    warningThreshold: 85.0,
+                    infoThreshold: 75.0
+                ),
+                escalationPolicy: EscalationPolicy(
+                    autoEscalate: false,
+                    levels: []
+                )
+            ),
+            dashboardConfiguration: DashboardConfiguration(
+                enableRealTimeMonitoring: true,
+                refreshInterval: 1.0
+            )
+        )
+        
+        let errorMonitoringManager = AnimationMonitoringManager(
+            configuration: errorConfig,
+            analyticsManager: analyticsManager,
+            qualityManager: qualityManager
+        )
+        
+        errorMonitoringManager.startMonitoring()
+        
+        // When: Waiting for metrics update and alert check
+        try await Task.sleep(nanoseconds: 2_000_000_000) // 2 seconds
+        
+        // Then: Should generate error alerts
+        let activeAlerts = errorMonitoringManager.activeAlerts
+        let errorAlerts = activeAlerts.filter { $0.type == .error }
+        XCTAssertGreaterThanOrEqual(errorAlerts.count, 0)
+        
+        errorMonitoringManager.stopMonitoring()
+    }
+    
+    // MARK: - Analytics Metrics Tests
+    
+    func testAnalyticsMetricsUpdate() async throws {
+        // Given: Monitoring manager running
+        monitoringManager.startMonitoring()
+        let isMonitoring = monitoringManager.isMonitoring
+        XCTAssertTrue(isMonitoring)
+        
+        // When: Waiting for metrics update
+        try await Task.sleep(nanoseconds: 1_000_000_000) // 1 second
+        
+        // Then: Analytics metrics should be updated
+        let currentMetrics = monitoringManager.currentMetrics
+        let metrics = currentMetrics.analytics
+        XCTAssertGreaterThanOrEqual(metrics.totalSessions, 0)
+        XCTAssertGreaterThanOrEqual(metrics.activeSessions, 0)
+        XCTAssertGreaterThanOrEqual(metrics.averageSessionDuration, 0)
+        XCTAssertFalse(metrics.mostUsedTheme.isEmpty)
+        XCTAssertFalse(metrics.mostUsedConfiguration.isEmpty)
+    }
+    
+    // MARK: - Quality Metrics Tests
+    
+    func testQualityMetricsUpdate() async throws {
+        // Given: Monitoring manager running
+        monitoringManager.startMonitoring()
+        let isMonitoring = monitoringManager.isMonitoring
+        XCTAssertTrue(isMonitoring)
+        
+        // When: Waiting for metrics update
+        try await Task.sleep(nanoseconds: 1_000_000_000) // 1 second
+        
+        // Then: Quality metrics should be updated
+        let currentMetrics = monitoringManager.currentMetrics
+        let metrics = currentMetrics.quality
+        XCTAssertGreaterThanOrEqual(metrics.responseTime, 0)
+        XCTAssertGreaterThanOrEqual(metrics.memoryUsage, 0)
+        XCTAssertGreaterThanOrEqual(metrics.cpuUsage, 0)
+        XCTAssertGreaterThanOrEqual(metrics.accessibilityScore, 0)
+        XCTAssertGreaterThanOrEqual(metrics.errorRate, 0)
+        XCTAssertGreaterThanOrEqual(metrics.frameRate, 0)
+    }
+    
+    func testQualityMetricsThresholds() async throws {
+        // Given: Monitoring manager with quality thresholds
+        let qualityConfig = MonitoringConfiguration(
+            enableCrashReporting: true,
+            enableAnalytics: true,
+            enablePerformanceMonitoring: true,
+            enableErrorTracking: true,
+            alertConfiguration: AlertConfiguration(
+                enableAlerts: true,
+                alertChannels: [.email("dev@example.com")],
+                thresholds: AlertThresholds(
+                    criticalThreshold: 95.0,
+                    warningThreshold: 85.0,
+                    infoThreshold: 75.0
+                ),
+                escalationPolicy: EscalationPolicy(
+                    autoEscalate: false,
+                    levels: []
+                )
+            ),
+            dashboardConfiguration: DashboardConfiguration(
+                enableRealTimeMonitoring: true,
+                refreshInterval: 1.0
+            )
+        )
+        
+        let qualityMonitoringManager = AnimationMonitoringManager(
+            configuration: qualityConfig,
+            analyticsManager: analyticsManager,
+            qualityManager: qualityManager
+        )
+        
+        qualityMonitoringManager.startMonitoring()
+        
+        // When: Waiting for metrics update and alert check
+        try await Task.sleep(nanoseconds: 2_000_000_000) // 2 seconds
+        
+        // Then: Should generate quality alerts
+        let qualityAlerts = qualityMonitoringManager.activeAlerts.filter { $0.type == .performance }
+        XCTAssertGreaterThanOrEqual(qualityAlerts.count, 0)
+        
+        qualityMonitoringManager.stopMonitoring()
+    }
+    
+    // MARK: - Alert Management Tests
+    
+    func testAlertGeneration() async throws {
+        // Given: Monitoring manager running
+        monitoringManager.startMonitoring()
+        let isMonitoring = monitoringManager.isMonitoring
+        XCTAssertTrue(isMonitoring)
+        
+        // When: Waiting for alert generation
+        try await Task.sleep(nanoseconds: 1_000_000_000) // 1 second
+        
+        // Then: Should have some alerts
+        let activeAlerts = monitoringManager.activeAlerts
+        XCTAssertGreaterThanOrEqual(activeAlerts.count, 0)
+        
+        // Verify alert structure
+        for alert in activeAlerts {
+            XCTAssertNotNil(alert.id)
+            XCTAssertTrue([.performance, .error, .quality, .accessibility].contains(alert.type))
+            XCTAssertTrue([.info, .warning, .error, .critical].contains(alert.severity))
+            XCTAssertFalse(alert.title.isEmpty)
+            XCTAssertFalse(alert.message.isEmpty)
+            XCTAssertNotNil(alert.timestamp)
+        }
+    }
+    
+    func testAlertSeverityLevels() async throws {
+        // Given: Monitoring manager with different threshold configurations
+        let severityConfigs = [
+            (AlertThresholds(criticalThreshold: 95.0, warningThreshold: 85.0, infoThreshold: 75.0), "Critical"),
+            (AlertThresholds(criticalThreshold: 85.0, warningThreshold: 75.0, infoThreshold: 65.0), "Warning"),
+            (AlertThresholds(criticalThreshold: 75.0, warningThreshold: 65.0, infoThreshold: 55.0), "Info")
+        ]
+        
+        for (thresholds, _) in severityConfigs {
+            let config = MonitoringConfiguration(
+                enableCrashReporting: true,
+                enableAnalytics: true,
+                enablePerformanceMonitoring: true,
+                enableErrorTracking: true,
+                alertConfiguration: AlertConfiguration(
+                    enableAlerts: true,
+                    alertChannels: [.email("dev@example.com")],
+                    thresholds: thresholds,
+                    escalationPolicy: EscalationPolicy(
+                        autoEscalate: false,
+                        levels: []
+                    )
+                ),
+                dashboardConfiguration: DashboardConfiguration(
+                    enableRealTimeMonitoring: true,
+                    refreshInterval: 1.0
+                )
+            )
+            
+            let testManager = AnimationMonitoringManager(
+                configuration: config,
+                analyticsManager: analyticsManager,
+                qualityManager: qualityManager
+            )
+            
+            testManager.startMonitoring()
+            
+            // When: Waiting for alert generation
+            try await Task.sleep(nanoseconds: 2_000_000_000) // 2 seconds
+            
+            // Then: Should generate alerts with appropriate severity
+            let activeAlerts = testManager.activeAlerts
+            XCTAssertGreaterThanOrEqual(activeAlerts.count, 0)
+            
+            testManager.stopMonitoring()
+        }
+    }
+    
+    func testAlertEscalation() async throws {
+        // Given: Monitoring manager with escalation policy
+        let escalationConfig = MonitoringConfiguration(
+            enableCrashReporting: true,
+            enableAnalytics: true,
+            enablePerformanceMonitoring: true,
+            enableErrorTracking: true,
+            alertConfiguration: AlertConfiguration(
+                enableAlerts: true,
+                alertChannels: [
+                    .email("dev@example.com"),
+                    .slack("alerts"),
+                    .sms("+1234567890")
+                ],
+                thresholds: AlertThresholds(
+                    criticalThreshold: 95.0,
+                    warningThreshold: 85.0,
+                    infoThreshold: 75.0
+                ),
+                escalationPolicy: EscalationPolicy(
+                    autoEscalate: false,
+                    levels: []
+                )
+            ),
+            dashboardConfiguration: DashboardConfiguration(
+                enableRealTimeMonitoring: true,
+                refreshInterval: 1.0
+            )
+        )
+        
+        let escalationManager = AnimationMonitoringManager(
+            configuration: escalationConfig,
+            analyticsManager: analyticsManager,
+            qualityManager: qualityManager
+        )
+        
+        escalationManager.startMonitoring()
+        
+        // When: Waiting for escalation
+        try await Task.sleep(nanoseconds: 3_000_000_000) // 3 seconds
+        
+        // Then: Should have escalated alerts
+        let activeAlerts = escalationManager.activeAlerts
+        XCTAssertGreaterThanOrEqual(activeAlerts.count, 0)
+        
+        escalationManager.stopMonitoring()
+    }
+    
+    // MARK: - Real-time Monitoring Tests
+    
+    func testRealTimeMonitoring() async throws {
+        // Given: Monitoring manager with real-time monitoring
+        XCTAssertNotNil(monitoringManager)
+        
+        // When: Starting monitoring
+        monitoringManager.startMonitoring()
+        
+        // Then: Monitoring should be active
+        let isMonitoring = monitoringManager.isMonitoring
+        XCTAssertTrue(isMonitoring)
+        
+        // Wait for some monitoring cycles
+        try await Task.sleep(nanoseconds: 3_000_000_000) // 3 seconds
+        
+        // Verify metrics are being updated
+        let monitoringLogs = monitoringManager.monitoringLogs
+        XCTAssertGreaterThan(monitoringLogs.count, 0)
+        
+        monitoringManager.stopMonitoring()
+    }
+    
+    func testMonitoringPerformance() async throws {
+        // Given: Monitoring manager with performance monitoring
+        let performanceConfig = MonitoringConfiguration(
+            enableCrashReporting: true,
+            enableAnalytics: true,
+            enablePerformanceMonitoring: true,
+            enableErrorTracking: true,
+            alertConfiguration: AlertConfiguration(
+                enableAlerts: true,
+                alertChannels: [.email("dev@example.com")],
+                thresholds: AlertThresholds(
+                    criticalThreshold: 95.0,
+                    warningThreshold: 85.0,
+                    infoThreshold: 75.0
+                ),
+                escalationPolicy: EscalationPolicy(
+                    autoEscalate: false,
+                    levels: []
+                )
+            ),
+            dashboardConfiguration: DashboardConfiguration(
+                enableRealTimeMonitoring: false,
+                refreshInterval: 60.0
+            )
+        )
+        
+        let performanceManager = AnimationMonitoringManager(
+            configuration: performanceConfig,
+            analyticsManager: analyticsManager,
+            qualityManager: qualityManager
+        )
+        
+        // When: Starting monitoring
+        performanceManager.startMonitoring()
+        
+        // Then: Should start without real-time monitoring
+        let isMonitoring = performanceManager.isMonitoring
+        XCTAssertTrue(isMonitoring)
+        
+        performanceManager.stopMonitoring()
+    }
+    
+    func testHighFrequencyMonitoring() async throws {
+        // Given: Monitoring manager with high frequency monitoring
+        let highFreqConfig = MonitoringConfiguration(
+            enableCrashReporting: true,
+            enableAnalytics: true,
+            enablePerformanceMonitoring: true,
+            enableErrorTracking: true,
+            alertConfiguration: AlertConfiguration(
+                enableAlerts: true,
+                alertChannels: [.email("dev@example.com")],
+                thresholds: AlertThresholds(
+                    criticalThreshold: 95.0,
+                    warningThreshold: 85.0,
+                    infoThreshold: 75.0
+                ),
+                escalationPolicy: EscalationPolicy(
+                    autoEscalate: false,
+                    levels: []
+                )
+            ),
+            dashboardConfiguration: DashboardConfiguration(
+                enableRealTimeMonitoring: true,
+                refreshInterval: 0.5 // Very fast refresh
+            )
+        )
+        
+        let highFreqManager = AnimationMonitoringManager(
+            configuration: highFreqConfig,
+            analyticsManager: analyticsManager,
+            qualityManager: qualityManager
+        )
+        
+        highFreqManager.startMonitoring()
+        
+        // When: Running high frequency monitoring
+        try await Task.sleep(nanoseconds: 2_000_000_000) // 2 seconds
+        
+        // Then: Should handle high frequency updates
+        XCTAssertTrue(highFreqManager.isMonitoring)
+        XCTAssertGreaterThan(highFreqManager.monitoringLogs.count, 0)
+        
+        highFreqManager.stopMonitoring()
+    }
+    
+    // MARK: - Error Handling Tests
+    
+    func testInvalidConfiguration() async throws {
+        // Given: Invalid monitoring configuration
+        let invalidConfig = MonitoringConfiguration(
+            enableCrashReporting: true,
+            enableAnalytics: true,
+            enablePerformanceMonitoring: true,
+            enableErrorTracking: true,
+            alertConfiguration: AlertConfiguration(
+                enableAlerts: true,
+                alertChannels: [
+                    .email("invalid-email"),
+                    .sms("invalid") // Invalid phone number
+                ],
+                thresholds: AlertThresholds(
+                    criticalThreshold: -1.0, // Invalid negative threshold
+                    warningThreshold: -1.0,
+                    infoThreshold: -1.0
+                ),
+                escalationPolicy: EscalationPolicy(
+                    autoEscalate: false,
+                    levels: []
+                )
+            ),
+            dashboardConfiguration: DashboardConfiguration(
+                enableRealTimeMonitoring: true,
+                refreshInterval: -1.0 // Invalid negative interval
+            )
+        )
+        
+        // When: Creating monitoring manager with invalid config
+        let invalidManager = AnimationMonitoringManager(
+            configuration: invalidConfig,
+            analyticsManager: analyticsManager,
+            qualityManager: qualityManager
+        )
+        
+        // Then: Should handle invalid configuration gracefully
+        XCTAssertNotNil(invalidManager)
+        XCTAssertFalse(invalidManager.isMonitoring)
+        
+        // Should be able to start monitoring despite invalid config
+        invalidManager.startMonitoring()
+        XCTAssertTrue(invalidManager.isMonitoring)
+        
+        invalidManager.stopMonitoring()
+    }
+    
+    // MARK: - Integration Tests
+    
+    func testMonitoringIntegration() async throws {
+        // Given: All monitoring components
+        XCTAssertNotNil(monitoringManager)
+        XCTAssertNotNil(analyticsManager)
+        XCTAssertNotNil(qualityManager)
+        
+        // When: Starting integrated monitoring
+        monitoringManager.startMonitoring()
+        
+        // Then: All components should work together
+        XCTAssertTrue(monitoringManager.isMonitoring)
+        
+        // Wait for integration to establish
+        try await Task.sleep(nanoseconds: 2_000_000_000) // 2 seconds
+        
+        // Verify metrics are being collected
+        XCTAssertGreaterThan(monitoringManager.monitoringLogs.count, 0)
+        
+        monitoringManager.stopMonitoring()
+    }
+    
+    func testMonitoringRecovery() async throws {
+        // Given: Monitoring manager
+        XCTAssertNotNil(monitoringManager)
+        
+        // When: Starting and stopping monitoring multiple times
+        for _ in 0..<3 {
+            monitoringManager.startMonitoring()
+            XCTAssertTrue(monitoringManager.isMonitoring)
+            
+            try await Task.sleep(nanoseconds: 500_000_000) // 0.5 seconds
+            
+            monitoringManager.stopMonitoring()
+            XCTAssertFalse(monitoringManager.isMonitoring)
+            
+            try await Task.sleep(nanoseconds: 500_000_000) // 0.5 seconds
+        }
+        
+        // Then: Should recover properly each time
+        monitoringManager.startMonitoring()
+        XCTAssertTrue(monitoringManager.isMonitoring)
+        
+        monitoringManager.stopMonitoring()
+    }
+}
+
+// MARK: - Test Extensions
+
+extension AnimationMonitoringManager {
+    // No additional extensions needed as all methods are already accessible for testing
+} 

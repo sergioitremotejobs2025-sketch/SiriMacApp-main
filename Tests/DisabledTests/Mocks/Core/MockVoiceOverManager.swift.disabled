@@ -1,0 +1,235 @@
+import Foundation
+@testable import SiriMacApp
+
+@MainActor
+class MockVoiceOverManager: VoiceOverManagerProtocol, VoiceOverManaging {
+    // MARK: - Published Properties
+    @Published var currentFocus: AccessibilityElement?
+    @Published var isVoiceOverRunning: Bool = false
+    
+    // MARK: - Legacy Properties
+    var isVoiceOverEnabled: Bool {
+        get { isVoiceOverRunning }
+        set { isVoiceOverRunning = newValue }
+    }
+    
+    var isReducedMotionEnabled: Bool = false
+    var isFocusIndicatorVisible: Bool = false
+    var focusIndicatorElement: String = ""
+    
+    // MARK: - Mock Data
+    var announcements: [String] = []
+    var accessibilityLabels: [String: String] = [:]
+    var accessibilityHints: [String: String] = [:]
+    var accessibilityTraits: [String: Set<AccessibilityTrait>] = [:]
+    var focusOrder: [AccessibilityElement] = []
+    var currentFocusIndex: Int = -1
+    
+    // MARK: - New AccessibilityElement-based API
+    
+    func setAccessibilityLabel(_ label: String, for element: AccessibilityElement) {
+        accessibilityLabels[element.id] = label
+    }
+    
+    func getAccessibilityLabel(for element: AccessibilityElement) -> String? {
+        return accessibilityLabels[element.id]
+    }
+    
+    func updateAccessibilityLabel(_ label: String, for element: AccessibilityElement) {
+        accessibilityLabels[element.id] = label
+    }
+    
+    func setAccessibilityHint(_ hint: String, for element: AccessibilityElement) {
+        accessibilityHints[element.id] = hint
+    }
+    
+    func getAccessibilityHint(for element: AccessibilityElement) -> String? {
+        return accessibilityHints[element.id]
+    }
+    
+    func setAccessibilityTraits(_ traits: Set<AccessibilityTrait>, for element: AccessibilityElement) {
+        accessibilityTraits[element.id] = traits
+    }
+    
+    func getAccessibilityTraits(for element: AccessibilityElement) -> Set<AccessibilityTrait> {
+        return accessibilityTraits[element.id] ?? []
+    }
+    
+    func setFocus(_ element: AccessibilityElement) {
+        currentFocus = element
+        if let index = focusOrder.firstIndex(of: element) {
+            currentFocusIndex = index
+        }
+    }
+    
+    func clearFocus() {
+        currentFocus = nil
+        currentFocusIndex = -1
+    }
+    
+    func setFocusOrder(_ elements: [AccessibilityElement]) {
+        focusOrder = elements
+    }
+    
+    func moveToNextFocus() {
+        guard !focusOrder.isEmpty else { return }
+        currentFocusIndex = (currentFocusIndex + 1) % focusOrder.count
+        currentFocus = focusOrder[currentFocusIndex]
+    }
+    
+    func moveToPreviousFocus() {
+        guard !focusOrder.isEmpty else { return }
+        currentFocusIndex = currentFocusIndex <= 0 ? focusOrder.count - 1 : currentFocusIndex - 1
+        currentFocus = focusOrder[currentFocusIndex]
+    }
+    
+    func announce(_ message: String) {
+        announcements.append(message)
+    }
+    
+    func updateDynamicContent(_ content: String, for element: AccessibilityElement) {
+        // Mock implementation
+    }
+    
+    func makeInteractive(_ element: AccessibilityElement, withHint hint: String) {
+        setAccessibilityHint(hint, for: element)
+    }
+    
+    // MARK: - Legacy API
+    
+    func setFocus(_ element: String) async {
+        let mockElement = AccessibilityElement(id: element, type: .button)
+        setFocus(mockElement)
+    }
+    
+    func showFocusIndicator(for element: String) async {
+        isFocusIndicatorVisible = true
+        focusIndicatorElement = element
+    }
+    
+    func hideFocusIndicator() async {
+        isFocusIndicatorVisible = false
+        focusIndicatorElement = ""
+    }
+    
+    func getLabel(for element: String) async -> String {
+        return accessibilityLabels[element] ?? ""
+    }
+    
+    func getHint(for element: String) async -> String {
+        return accessibilityHints[element] ?? ""
+    }
+    
+    func getTraits(for element: String) async -> Set<String> {
+        let traits = accessibilityTraits[element] ?? []
+        return Set(traits.map { $0.rawValue })
+    }
+    
+    func getTabOrder() async -> [String] {
+        return focusOrder.map { $0.id }
+    }
+    
+    func moveFocusToNext() async {
+        moveToNextFocus()
+    }
+    
+    func moveFocusToPrevious() async {
+        moveToPreviousFocus()
+    }
+    
+    func getAnnouncements() async -> [String] {
+        return announcements
+    }
+    
+    func getAnnouncementCount() async -> Int {
+        return announcements.count
+    }
+    
+    func announceAnimationStart(_ animationType: String) async {
+        announcements.append("Animation start: \(animationType)")
+    }
+    
+    func announceAnimationComplete(_ animationType: String) async {
+        announcements.append("Animation complete: \(animationType)")
+    }
+    
+    func announceAnimationDisabled() async {
+        announcements.append("Animation disabled")
+    }
+    
+    func announceError(_ error: String) async {
+        announcements.append("Error: \(error)")
+    }
+    
+    func announceSuccess(_ message: String) async {
+        announcements.append("Success: \(message)")
+    }
+    
+    func checkVoiceOverCompliance() async -> ComplianceReport {
+        return ComplianceReport(
+            isCompliant: true,
+            score: 100,
+            issues: []
+        )
+    }
+    
+    // MARK: - VoiceOverManaging Protocol Methods
+    
+    func assignLabel(_ label: String, to view: any Sendable) async -> Bool {
+        if let element = view as? AccessibilityElement {
+            setAccessibilityLabel(label, for: element)
+            return true
+        }
+        return false
+    }
+    
+    func assignHint(_ hint: String, to view: any Sendable) async -> Bool {
+        if let element = view as? AccessibilityElement {
+            setAccessibilityHint(hint, for: element)
+            return true
+        }
+        return false
+    }
+    
+    func assignTraits(_ traits: AccessibilityTraits, to view: any Sendable) async -> Bool {
+        if let element = view as? AccessibilityElement {
+            setAccessibilityTraits(Set(traits.traits), for: element)
+            return true
+        }
+        return false
+    }
+    
+    func assignAction(_ name: String, handler: @escaping @Sendable () -> Void, to view: any Sendable) async -> Bool {
+        // Mock implementation - just return true
+        return true
+    }
+    
+    func enableNavigation(for view: any Sendable) async -> Bool {
+        if let element = view as? AccessibilityElement {
+            setFocusOrder([element])
+            return true
+        }
+        return false
+    }
+    
+    func setFocus(to view: any Sendable) async -> Bool {
+        if let element = view as? AccessibilityElement {
+            setFocus(element)
+            return true
+        }
+        return false
+    }
+    
+    func updateState(for view: any Sendable, isEnabled: Bool) async {
+        // Mock implementation - no action needed
+    }
+    
+    func validateCompliance(for view: any Sendable) async -> Bool {
+        // Mock implementation - always return true
+        return true
+    }
+    
+    func applyGracefulDegradation(for view: any Sendable) async {
+        // Mock implementation - no action needed
+    }
+} 

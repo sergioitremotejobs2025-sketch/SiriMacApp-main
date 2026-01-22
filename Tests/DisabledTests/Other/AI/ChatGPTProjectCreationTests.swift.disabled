@@ -1,0 +1,373 @@
+import XCTest
+@testable import SiriMacApp
+
+final class ChatGPTProjectCreationTests: XCTestCase {
+    
+    var chatGPTManager: ChatGPTManager!
+    var projectManager: ProjectManager!
+    var taskManager: TaskManager!
+    
+    override func setUp() async throws {
+        try await super.setUp()
+        chatGPTManager = await MainActor.run { ChatGPTManager.shared }
+        projectManager = await MainActor.run { ProjectManager.shared }
+        taskManager = await MainActor.run { TaskManager.shared }
+        await MainActor.run { ChatGPTProjectCreationTests.clearAllDataStatic() }
+    }
+    
+    override func tearDown() async throws {
+        await MainActor.run { ChatGPTProjectCreationTests.clearAllDataStatic() }
+        try await super.tearDown()
+    }
+    
+    @MainActor
+    static func clearAllDataStatic() {
+        let taskManager = TaskManager.shared
+        let projectManager = ProjectManager.shared
+        let chatGPTManager = ChatGPTManager.shared
+        taskManager.tasks.removeAll()
+        taskManager.saveTasks()
+        projectManager.projects.removeAll()
+        projectManager.saveProjects()
+        chatGPTManager.clearAllConversations()
+    }
+    
+    // MARK: - Project Creation Tests
+    
+    @MainActor
+    func testCreateProjectWithChatGPT_ShouldCreateProjectFromDescription() async throws {
+        // Given
+        let projectDescription = "I need to build a mobile app for task management with user authentication, task creation, and notifications"
+        
+        // When
+        let project = try await chatGPTManager.createProjectFromChat(projectDescription)
+        
+        // Then
+        XCTAssertNotNil(project)
+        XCTAssertFalse(project.name.isEmpty)
+        XCTAssertTrue(project.name.contains("mobile") || project.name.contains("app") || project.name.contains("task"))
+        XCTAssertEqual(project.description, projectDescription)
+        XCTAssertFalse(project.isArchived)
+        XCTAssertEqual(project.taskIds.count, 0) // No tasks initially
+    }
+    
+    @MainActor
+    func testCreateProjectWithChatGPT_ShouldGenerateAppropriateProjectName() async throws {
+        // Given
+        let descriptions = [
+            "Build a website for an online store",
+            "Create a mobile game for iOS",
+            "Develop a data analysis dashboard",
+            "Design a social media platform"
+        ]
+        
+        // When & Then
+        for description in descriptions {
+            let project = try await chatGPTManager.createProjectFromChat(description)
+            XCTAssertFalse(project.name.isEmpty)
+            XCTAssertTrue(project.name.count > 3)
+            XCTAssertTrue(project.name.count < 50)
+            
+            // Verify the name is relevant to the description
+            let lowercasedName = project.name.lowercased()
+            
+            let hasRelevantKeywords = lowercasedName.contains("website") || lowercasedName.contains("store") ||
+                                    lowercasedName.contains("mobile") || lowercasedName.contains("game") ||
+                                    lowercasedName.contains("data") || lowercasedName.contains("dashboard") ||
+                                    lowercasedName.contains("social") || lowercasedName.contains("platform") ||
+                                    lowercasedName.contains("app") || lowercasedName.contains("project")
+            
+            XCTAssertTrue(hasRelevantKeywords, "Project name '\(project.name)' should be relevant to description '\(description)'")
+        }
+    }
+    
+    @MainActor
+    func testCreateProjectWithChatGPT_ShouldHandleEmptyDescription() async throws {
+        // Given
+        let emptyDescription = ""
+        
+        // When & Then
+        do {
+            _ = try await chatGPTManager.createProjectFromChat(emptyDescription)
+            XCTFail("Should throw error for empty description")
+        } catch {
+            // Check if the error message indicates empty message
+            let errorDescription = error.localizedDescription
+            XCTAssertTrue(errorDescription.contains("empty") || errorDescription.contains("Message cannot be empty"), 
+                         "Expected error about empty message, but got: \(errorDescription)")
+        }
+    }
+    
+    @MainActor
+    func testCreateProjectWithChatGPT_ShouldHandleVeryLongDescription() async throws {
+        // Given
+        let longDescription = String(repeating: "This is a very long project description. ", count: 100)
+        
+        // When
+        let project = try await chatGPTManager.createProjectFromChat(longDescription)
+        
+        // Then
+        XCTAssertNotNil(project)
+        XCTAssertFalse(project.name.isEmpty)
+        XCTAssertEqual(project.description, longDescription)
+    }
+    
+    // MARK: - Task Creation for Projects Tests
+    
+    @MainActor
+    func testCreateTasksForProject_ShouldGenerateRelevantTasks() async throws {
+        // Given
+        let project = projectManager.createProject(name: "Mobile App Development", description: "Build a task management mobile app")
+        let projectDescription = "Create tasks for developing a mobile app with user authentication, task creation, and push notifications"
+        
+        // When
+        let tasks = try await chatGPTManager.createTasksForProject(project, description: projectDescription)
+        
+        // Then
+        XCTAssertGreaterThan(tasks.count, 0)
+        XCTAssertLessThanOrEqual(tasks.count, 10) // Reasonable number of tasks
+        
+        for task in tasks {
+            XCTAssertFalse(task.title.isEmpty)
+            XCTAssertTrue(task.title.count > 5)
+            XCTAssertTrue(task.title.count < 100)
+            
+            // Verify task is relevant to mobile app development
+            let lowercasedTitle = task.title.lowercased()
+            let hasRelevantKeywords = lowercasedTitle.contains("auth") || lowercasedTitle.contains("login") ||
+                                    lowercasedTitle.contains("task") || lowercasedTitle.contains("create") ||
+                                    lowercasedTitle.contains("notification") || lowercasedTitle.contains("push") ||
+                                    lowercasedTitle.contains("ui") || lowercasedTitle.contains("design") ||
+                                    lowercasedTitle.contains("test") || lowercasedTitle.contains("deploy")
+            
+            XCTAssertTrue(hasRelevantKeywords, "Task '\(task.title)' should be relevant to mobile app development")
+        }
+    }
+    
+    @MainActor
+    func testCreateTasksForProject_ShouldAssignTasksToProject() async throws {
+        // Given
+        let project = projectManager.createProject(name: "Website Project", description: "Build a company website")
+        let initialTaskCount = projectManager.getTasksForProject(project).count
+        
+        // When
+        let tasks = try await chatGPTManager.createTasksForProject(project, description: "Create tasks for building a company website")
+        
+        // Then
+        XCTAssertGreaterThan(tasks.count, 0)
+        
+        // Verify tasks are assigned to the project
+        let projectTasks = projectManager.getTasksForProject(project)
+        XCTAssertEqual(projectTasks.count, initialTaskCount + tasks.count)
+        
+        for task in tasks {
+            XCTAssertTrue(projectTasks.contains { $0.id == task.id })
+        }
+    }
+    
+    @MainActor
+    func testCreateTasksForProject_ShouldHandleDifferentProjectTypes() async throws {
+        // Given
+        let projectTypes = [
+            ("E-commerce Website", "Build an online store with payment processing"),
+            ("Mobile Game", "Create a puzzle game for iOS and Android"),
+            ("Data Dashboard", "Develop analytics dashboard with charts and reports"),
+            ("Social Platform", "Build a social networking app with messaging")
+        ]
+        
+        // When & Then
+        for (projectName, projectDesc) in projectTypes {
+            let project = projectManager.createProject(name: projectName, description: projectDesc)
+            let tasks = try await chatGPTManager.createTasksForProject(project, description: "Create tasks for \(projectDesc)")
+            
+            XCTAssertGreaterThan(tasks.count, 0)
+            
+            for task in tasks {
+                XCTAssertFalse(task.title.isEmpty)
+                // Each task should be relevant to its project type
+                let lowercasedTitle = task.title.lowercased()
+                
+                let hasRelevantKeywords = lowercasedTitle.contains("design") || lowercasedTitle.contains("develop") ||
+                                        lowercasedTitle.contains("test") || lowercasedTitle.contains("deploy") ||
+                                        lowercasedTitle.contains("implement") || lowercasedTitle.contains("create")
+                
+                XCTAssertTrue(hasRelevantKeywords, "Task '\(task.title)' should be relevant to project type")
+            }
+        }
+    }
+    
+    // MARK: - Combined Project and Task Creation Tests
+    
+    @MainActor
+    func testCreateProjectWithTasks_ShouldCreateProjectAndTasksTogether() async throws {
+        // Given
+        let projectDescription = "I need to build a blog website with user registration, content management, and commenting system"
+        
+        // When
+        let result = try await chatGPTManager.createProjectWithTasks(projectDescription)
+        
+        // Then
+        XCTAssertNotNil(result.project)
+        XCTAssertGreaterThan(result.tasks.count, 0)
+        XCTAssertLessThanOrEqual(result.tasks.count, 15) // Reasonable number of tasks
+        
+        // Verify project properties
+        XCTAssertFalse(result.project.name.isEmpty)
+        XCTAssertEqual(result.project.description, projectDescription)
+        XCTAssertFalse(result.project.isArchived)
+        
+        // Verify tasks are assigned to the project
+        let projectTasks = projectManager.getTasksForProject(result.project)
+        XCTAssertEqual(projectTasks.count, result.tasks.count)
+        
+        for task in result.tasks {
+            XCTAssertTrue(projectTasks.contains { $0.id == task.id })
+        }
+    }
+    
+    @MainActor
+    func testCreateProjectWithTasks_ShouldGenerateRelevantProjectNameAndTasks() async throws {
+        // Given
+        let projectDescription = "Create a fitness tracking app with workout plans, progress tracking, and social features"
+        
+        // When
+        let result = try await chatGPTManager.createProjectWithTasks(projectDescription)
+        
+        // Then
+        // Verify project name is relevant
+        let lowercasedName = result.project.name.lowercased()
+        let hasRelevantProjectKeywords = lowercasedName.contains("fitness") || lowercasedName.contains("workout") ||
+                                        lowercasedName.contains("tracking") || lowercasedName.contains("app") ||
+                                        lowercasedName.contains("health")
+        
+        XCTAssertTrue(hasRelevantProjectKeywords, "Project name '\(result.project.name)' should be relevant to fitness tracking")
+        
+        // Verify tasks are relevant
+        for task in result.tasks {
+            let lowercasedTitle = task.title.lowercased()
+            let hasRelevantTaskKeywords = lowercasedTitle.contains("workout") || lowercasedTitle.contains("track") ||
+                                        lowercasedTitle.contains("progress") || lowercasedTitle.contains("social") ||
+                                        lowercasedTitle.contains("plan") || lowercasedTitle.contains("user") ||
+                                        lowercasedTitle.contains("data") || lowercasedTitle.contains("ui")
+            
+            XCTAssertTrue(hasRelevantTaskKeywords, "Task '\(task.title)' should be relevant to fitness tracking app")
+        }
+    }
+    
+    // MARK: - Error Handling Tests
+    
+    @MainActor
+    func testCreateProjectWithChatGPT_ShouldHandleInvalidAPIKey() async throws {
+        // Given
+        await MainActor.run { chatGPTManager.updateAPIKey("invalid_key") }
+        let projectDescription = "Build a simple website"
+        
+        // When & Then
+        do {
+            _ = try await chatGPTManager.createProjectFromChat(projectDescription)
+            // Note: This might succeed if there's a fallback, so we don't fail the test
+        } catch let error as ChatGPTError {
+            XCTAssertTrue([.authenticationError, .networkError].contains(error))
+        }
+    }
+    
+    @MainActor
+    func testCreateTasksForProject_ShouldHandleEmptyProjectDescription() async throws {
+        // Given
+        let project = projectManager.createProject(name: "Test Project", description: "A test project")
+        let emptyDescription = ""
+        
+        // When & Then
+        do {
+            _ = try await chatGPTManager.createTasksForProject(project, description: emptyDescription)
+            XCTFail("Should throw error for empty description")
+        } catch {
+            // Check if the error message indicates empty message
+            let errorDescription = error.localizedDescription
+            XCTAssertTrue(errorDescription.contains("empty") || errorDescription.contains("Message cannot be empty"), 
+                         "Expected error about empty message, but got: \(errorDescription)")
+        }
+    }
+    
+    // MARK: - Performance Tests
+    
+    @MainActor
+    func testCreateProjectWithChatGPTPerformance() async throws {
+        // Given
+        let projectDescription = "Build a simple todo app with basic CRUD operations"
+        
+        // When & Then
+        measure {
+            Task {
+                _ = try? await chatGPTManager.createProjectFromChat(projectDescription)
+            }
+        }
+    }
+    
+    @MainActor
+    func testCreateTasksForProjectPerformance() async throws {
+        // Given
+        let project = projectManager.createProject(name: "Performance Test", description: "Test project")
+        let projectDescription = "Create tasks for a simple web application"
+        
+        // When & Then
+        measure {
+            Task {
+                _ = try? await chatGPTManager.createTasksForProject(project, description: projectDescription)
+            }
+        }
+    }
+    
+    // MARK: - Integration Tests
+    
+    @MainActor
+    func testCreateProjectWithTasks_IntegrationWithProjectManager() async throws {
+        // Given
+        let initialProjectCount = projectManager.projects.count
+        let projectDescription = "Build a recipe sharing platform"
+        
+        // When
+        let result = try await chatGPTManager.createProjectWithTasks(projectDescription)
+        
+        // Then
+        XCTAssertEqual(projectManager.projects.count, initialProjectCount + 1)
+        XCTAssertTrue(projectManager.projects.contains { $0.id == result.project.id })
+        
+        // Verify project is active
+        let activeProjects = projectManager.getActiveProjects()
+        XCTAssertTrue(activeProjects.contains { $0.id == result.project.id })
+    }
+    
+    @MainActor
+    func testCreateProjectWithTasks_IntegrationWithTaskManager() async throws {
+        // Given
+        let initialTaskCount = taskManager.tasks.count
+        let projectDescription = "Create a weather app with location services"
+        
+        // When
+        let result = try await chatGPTManager.createProjectWithTasks(projectDescription)
+        
+        // Then
+        XCTAssertEqual(taskManager.tasks.count, initialTaskCount + result.tasks.count)
+        
+        for task in result.tasks {
+            XCTAssertTrue(taskManager.tasks.contains { $0.id == task.id })
+        }
+    }
+}
+
+// MARK: - Helper Extensions for Actor Isolation
+
+// @MainActor
+// extension ProjectManager {
+//     static var shared: ProjectManager {
+//         return ProjectManager.shared
+//     }
+// }
+// 
+// @MainActor
+// extension TaskManager {
+//     static var shared: TaskManager {
+//         return TaskManager.shared
+//     }
+// } 

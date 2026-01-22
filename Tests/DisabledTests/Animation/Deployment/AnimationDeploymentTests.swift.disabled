@@ -1,0 +1,925 @@
+// Task 5.4: Documentation & Deployment (TDD)
+// Comprehensive test cases for animation system deployment following TDD principles
+// This file contains deployment tests for CI/CD pipeline integration and production readiness
+
+import XCTest
+@testable import SiriMacApp
+
+@MainActor
+final class AnimationDeploymentTests: XCTestCase {
+    var deploymentManager: AnimationDeploymentManager!
+    var ciPipeline: AnimationCIPipeline!
+    
+    override func setUp() async throws {
+        // Create a basic deployment configuration for testing
+        let config = AnimationDeploymentConfiguration(
+            environment: .development,
+            buildConfiguration: SiriMacApp.BuildConfiguration(
+                scheme: "SiriMacApp",
+                configuration: "Debug",
+                destination: "platform=macOS",
+                enableCodeCoverage: true,
+                enableParallelTesting: true,
+                buildSettings: [:]
+            ),
+            signingConfiguration: SigningConfiguration(
+                teamId: "TEAM123",
+                certificateName: "Certificate",
+                provisioningProfile: "Profile",
+                entitlements: "SiriMacApp.entitlements"
+            ),
+            distributionConfiguration: DistributionConfiguration(
+                method: .development,
+                exportOptions: ExportOptions(
+                    method: "development",
+                    teamId: "TEAM123",
+                    compileBitcode: false,
+                    uploadBitcode: false,
+                    uploadSymbols: false,
+                    manageVersionAndBuildNumber: false
+                ),
+                uploadConfiguration: nil
+            ),
+            monitoringConfiguration: MonitoringConfiguration(
+                enableCrashReporting: false,
+                enableAnalytics: false,
+                enablePerformanceMonitoring: false,
+                enableErrorTracking: false,
+                alertConfiguration: AlertConfiguration(
+                    enableAlerts: false,
+                    alertChannels: [],
+                    thresholds: AlertThresholds(
+                        criticalThreshold: 1.0,
+                        warningThreshold: 0.5,
+                        infoThreshold: 0.1
+                    ),
+                    escalationPolicy: EscalationPolicy(
+                        autoEscalate: false,
+                        levels: []
+                    )
+                ),
+                dashboardConfiguration: DashboardConfiguration(
+                    enableRealTimeMonitoring: false,
+                    refreshInterval: 0
+                )
+            )
+        )
+        
+        // Create CI pipeline
+        ciPipeline = AnimationCIPipeline(
+            configuration: SiriMacApp.CIPipelineConfiguration(
+                environment: .development,
+                qualityThresholds: SiriMacApp.QualityThresholds(
+                    minimumQualityScore: 80.0,
+                    maximumFailedGates: 5,
+                    minimumTestCoverage: 70.0,
+                    maximumResponseTime: 300.0
+                ),
+                performanceThresholds: SiriMacApp.PerformanceThresholds(
+                    minimumFrameRate: 30.0,
+                    maximumCPUUsage: 80.0,
+                    maximumMemoryUsage: 85.0,
+                    maximumResponseTime: 100.0
+                ),
+                accessibilityThresholds: SiriMacApp.AccessibilityThresholds(
+                    minimumVoiceOverCompliance: 90.0,
+                    minimumReducedMotionCompliance: 85.0,
+                    minimumHighContrastCompliance: 80.0,
+                    minimumKeyboardNavigationCompliance: 100.0
+                ),
+                testConfiguration: SiriMacApp.TestConfiguration(
+                    runUnitTests: true,
+                    runIntegrationTests: true,
+                    runPerformanceTests: true,
+                    runAccessibilityTests: true,
+                    runQualityTests: true,
+                    generateReports: true
+                )
+            ),
+            qualityManager: AnimationQualityGateManager(
+                analyticsManager: AnimationAnalyticsManager(),
+                themeManager: AnimationThemeManager(),
+                uiPolishManager: UIPolishAndRefinementsManager()
+            ),
+            analyticsManager: AnimationAnalyticsManager(),
+            themeManager: AnimationThemeManager(),
+            uiPolishManager: UIPolishAndRefinementsManager()
+        )
+        
+        deploymentManager = AnimationDeploymentManager(
+            configuration: config,
+            ciPipeline: ciPipeline
+        )
+    }
+    
+    override func tearDown() async throws {
+        deploymentManager = nil
+        ciPipeline = nil
+    }
+    
+    // MARK: - Configuration Tests
+    
+    func testDeploymentConfigurationValidation() async throws {
+        // Given: Valid deployment configuration
+        let config = deploymentManager.getConfiguration()
+        
+        // When & Then: Configuration should be valid
+        XCTAssertEqual(config.environment, .development)
+        XCTAssertEqual(config.buildConfiguration.scheme, "SiriMacApp")
+        XCTAssertEqual(config.buildConfiguration.configuration, "Debug")
+        XCTAssertEqual(config.signingConfiguration?.teamId, "TEAM123")
+        XCTAssertEqual(config.distributionConfiguration.method, .development)
+        XCTAssertFalse(config.monitoringConfiguration.enableCrashReporting)
+        XCTAssertFalse(config.monitoringConfiguration.enableAnalytics)
+    }
+    
+    func testDeploymentConfigurationWithFailingCIPipeline() async throws {
+        // Given: CI pipeline that fails
+        let failingCIPipeline = AnimationCIPipeline(
+            configuration: SiriMacApp.CIPipelineConfiguration(
+                environment: .development,
+                qualityThresholds: SiriMacApp.QualityThresholds(
+                    minimumQualityScore: 100.0, // Impossible threshold
+                    maximumFailedGates: 0, // Impossible threshold
+                    minimumTestCoverage: 100.0, // Impossible threshold
+                    maximumResponseTime: 0.0 // Impossible threshold
+                ),
+                performanceThresholds: SiriMacApp.PerformanceThresholds(
+                    minimumFrameRate: 100.0, // Impossible threshold
+                    maximumCPUUsage: 0.0, // Impossible threshold
+                    maximumMemoryUsage: 0.0, // Impossible threshold
+                    maximumResponseTime: 0.0 // Impossible threshold
+                ),
+                accessibilityThresholds: SiriMacApp.AccessibilityThresholds(
+                    minimumVoiceOverCompliance: 100.0,
+                    minimumReducedMotionCompliance: 100.0,
+                    minimumHighContrastCompliance: 100.0,
+                    minimumKeyboardNavigationCompliance: 100.0
+                ),
+                testConfiguration: SiriMacApp.TestConfiguration(
+                    runUnitTests: true,
+                    runIntegrationTests: true,
+                    runPerformanceTests: true,
+                    runAccessibilityTests: true,
+                    runQualityTests: true,
+                    generateReports: true
+                )
+            ),
+            qualityManager: AnimationQualityGateManager(
+                analyticsManager: AnimationAnalyticsManager(),
+                themeManager: AnimationThemeManager(),
+                uiPolishManager: UIPolishAndRefinementsManager()
+            ),
+            analyticsManager: AnimationAnalyticsManager(),
+            themeManager: AnimationThemeManager(),
+            uiPolishManager: UIPolishAndRefinementsManager()
+        )
+        
+        let failingDeploymentManager = AnimationDeploymentManager(
+            configuration: deploymentManager.getConfiguration(),
+            ciPipeline: failingCIPipeline
+        )
+        
+        // When: Running deployment with failing CI pipeline
+        let results = await failingDeploymentManager.deploy()
+        
+        // Then: Deployment should fail due to CI pipeline issues
+        XCTAssertFalse(results.success)
+        XCTAssertNotNil(results.failureReason)
+        
+        // Verify error logging
+        let errorLogs = failingDeploymentManager.deploymentLogs.filter { $0.level == .error }
+        XCTAssertGreaterThan(errorLogs.count, 0)
+    }
+    
+    // MARK: - Build Configuration Tests
+    
+    func testBuildConfigurationValidation() async throws {
+        // Given: Multiple build configurations to test
+        let configurations = [
+            SiriMacApp.BuildConfiguration(
+                scheme: "SiriMacApp",
+                configuration: "Debug",
+                destination: "platform=macOS",
+                enableCodeCoverage: true,
+                enableParallelTesting: false,
+                buildSettings: ["ENABLE_TESTING": "YES"]
+            ),
+            SiriMacApp.BuildConfiguration(
+                scheme: "SiriMacApp",
+                configuration: "Release",
+                destination: "platform=macOS",
+                enableCodeCoverage: false,
+                enableParallelTesting: true,
+                buildSettings: ["ENABLE_BITCODE": "NO"]
+            )
+        ]
+        
+        // When & Then: Each configuration should be valid
+        for config in configurations {
+            let testDeploymentConfig = AnimationDeploymentConfiguration(
+                environment: .development,
+                buildConfiguration: config,
+                signingConfiguration: nil,
+                distributionConfiguration: DistributionConfiguration(
+                    method: .development,
+                    exportOptions: ExportOptions(
+                        method: "development",
+                        teamId: "TEAM123",
+                        compileBitcode: false,
+                        uploadBitcode: false,
+                        uploadSymbols: false,
+                        manageVersionAndBuildNumber: false
+                    ),
+                    uploadConfiguration: nil
+                ),
+                monitoringConfiguration: MonitoringConfiguration(
+                    enableCrashReporting: false,
+                    enableAnalytics: false,
+                    enablePerformanceMonitoring: false,
+                    enableErrorTracking: false,
+                    alertConfiguration: AlertConfiguration(
+                        enableAlerts: false,
+                        alertChannels: [],
+                        thresholds: AlertThresholds(
+                            criticalThreshold: 1.0,
+                            warningThreshold: 0.5,
+                            infoThreshold: 0.1
+                        ),
+                        escalationPolicy: EscalationPolicy(
+                            autoEscalate: false,
+                            levels: []
+                        )
+                    ),
+                    dashboardConfiguration: DashboardConfiguration(
+                        enableRealTimeMonitoring: false,
+                        refreshInterval: 0
+                    )
+                )
+            )
+            
+            let testDeploymentManager = AnimationDeploymentManager(
+                configuration: testDeploymentConfig,
+                ciPipeline: ciPipeline
+            )
+            
+            let results = await testDeploymentManager.buildApplication()
+            XCTAssertTrue(results.success)
+        }
+    }
+    
+    // MARK: - Code Signing Tests
+    
+    func testCodeSigningSuccess() async throws {
+        // Given: Deployment manager with signing configuration
+        XCTAssertNotNil(deploymentManager.getConfiguration().signingConfiguration)
+        
+        // When: Signing application
+        let result = await deploymentManager.signApplication(deploymentManager.getConfiguration().signingConfiguration!)
+        
+        // Then: Signing should succeed
+        XCTAssertTrue(result.success)
+        XCTAssertNil(result.error)
+    }
+    
+    func testCodeSigningWithoutConfiguration() async throws {
+        // Given: Deployment manager without signing configuration
+        let noSigningConfig = AnimationDeploymentConfiguration(
+            environment: .development,
+            buildConfiguration: SiriMacApp.BuildConfiguration(
+                scheme: "SiriMacApp",
+                configuration: "Debug",
+                destination: "platform=macOS",
+                enableCodeCoverage: true,
+                enableParallelTesting: true,
+                buildSettings: [:]
+            ),
+            signingConfiguration: nil,
+            distributionConfiguration: DistributionConfiguration(
+                method: .development,
+                exportOptions: ExportOptions(
+                    method: "development",
+                    teamId: "TEAM123",
+                    compileBitcode: false,
+                    uploadBitcode: false,
+                    uploadSymbols: false,
+                    manageVersionAndBuildNumber: false
+                ),
+                uploadConfiguration: nil
+            ),
+            monitoringConfiguration: MonitoringConfiguration(
+                enableCrashReporting: false,
+                enableAnalytics: false,
+                enablePerformanceMonitoring: false,
+                enableErrorTracking: false,
+                alertConfiguration: AlertConfiguration(
+                    enableAlerts: false,
+                    alertChannels: [],
+                    thresholds: AlertThresholds(
+                        criticalThreshold: 1.0,
+                        warningThreshold: 0.5,
+                        infoThreshold: 0.1
+                    ),
+                    escalationPolicy: EscalationPolicy(
+                        autoEscalate: false,
+                        levels: []
+                    )
+                ),
+                dashboardConfiguration: DashboardConfiguration(
+                    enableRealTimeMonitoring: false,
+                    refreshInterval: 0
+                )
+            )
+        )
+        
+        let noSigningDeploymentManager = AnimationDeploymentManager(
+            configuration: noSigningConfig,
+            ciPipeline: ciPipeline
+        )
+        
+        // When: Running deployment without signing configuration
+        print("[TEST DEBUG] BuildConfiguration: scheme=\(noSigningConfig.buildConfiguration.scheme), config=\(noSigningConfig.buildConfiguration.configuration), destination=\(noSigningConfig.buildConfiguration.destination)")
+        let results = await noSigningDeploymentManager.deploy()
+        
+        // Then: Deployment should succeed (signing is optional)
+        XCTAssertTrue(results.success)
+        XCTAssertNil(results.codeSigning)
+    }
+    
+    // MARK: - Archive Creation Tests
+    
+    func testArchiveCreationSuccess() async throws {
+        // Given: Deployment manager ready
+        
+        // When: Creating archive
+        let result = await deploymentManager.createArchive()
+        
+        // Then: Archive creation should succeed
+        XCTAssertTrue(result.success)
+        XCTAssertNotNil(result.archivePath)
+        XCTAssertNil(result.error)
+    }
+    
+    func testArchiveCreationWithInvalidBuild() async throws {
+        // Given: Deployment manager with invalid build configuration
+        let invalidBuildConfig = AnimationDeploymentConfiguration(
+            environment: .development,
+            buildConfiguration: SiriMacApp.BuildConfiguration(
+                scheme: "InvalidScheme", // Invalid scheme
+                configuration: "InvalidConfig", // Invalid configuration
+                destination: "invalid", // Invalid destination
+                enableCodeCoverage: true,
+                enableParallelTesting: true,
+                buildSettings: [:]
+            ),
+            signingConfiguration: nil,
+            distributionConfiguration: DistributionConfiguration(
+                method: .development,
+                exportOptions: ExportOptions(
+                    method: "development",
+                    teamId: "TEAM123",
+                    compileBitcode: false,
+                    uploadBitcode: false,
+                    uploadSymbols: false,
+                    manageVersionAndBuildNumber: false
+                ),
+                uploadConfiguration: nil
+            ),
+            monitoringConfiguration: MonitoringConfiguration(
+                enableCrashReporting: false,
+                enableAnalytics: false,
+                enablePerformanceMonitoring: false,
+                enableErrorTracking: false,
+                alertConfiguration: AlertConfiguration(
+                    enableAlerts: false,
+                    alertChannels: [],
+                    thresholds: AlertThresholds(
+                        criticalThreshold: 1.0,
+                        warningThreshold: 0.5,
+                        infoThreshold: 0.1
+                    ),
+                    escalationPolicy: EscalationPolicy(
+                        autoEscalate: false,
+                        levels: []
+                    )
+                ),
+                dashboardConfiguration: DashboardConfiguration(
+                    enableRealTimeMonitoring: false,
+                    refreshInterval: 0
+                )
+            )
+        )
+        
+        let invalidBuildDeploymentManager = AnimationDeploymentManager(
+            configuration: invalidBuildConfig,
+            ciPipeline: ciPipeline
+        )
+        
+        // When: Creating archive with invalid build
+        let result = await invalidBuildDeploymentManager.createArchive()
+        
+        // Then: Archive creation should fail
+        XCTAssertFalse(result.success)
+        XCTAssertNotNil(result.error)
+    }
+    
+    // MARK: - Export Tests
+    
+    func testExportApplicationSuccess() async throws {
+        // Given: Deployment manager ready
+        
+        // When: Exporting application
+        let result = await deploymentManager.exportApplication()
+        
+        // Then: Export should succeed
+        XCTAssertTrue(result.success)
+        XCTAssertNil(result.error)
+    }
+    
+    func testExportApplicationWithDifferentMethods() async throws {
+        // Given: Different export methods to test
+        let exportMethods = [
+            DistributionConfiguration(
+                method: .development,
+                exportOptions: ExportOptions(
+                    method: "development",
+                    teamId: "TEAM123",
+                    compileBitcode: false,
+                    uploadBitcode: false,
+                    uploadSymbols: false,
+                    manageVersionAndBuildNumber: false
+                ),
+                uploadConfiguration: nil
+            ),
+            DistributionConfiguration(
+                method: .adHoc,
+                exportOptions: ExportOptions(
+                    method: "ad-hoc",
+                    teamId: "TEAM123",
+                    compileBitcode: false,
+                    uploadBitcode: false,
+                    uploadSymbols: true,
+                    manageVersionAndBuildNumber: true
+                ),
+                uploadConfiguration: nil
+            )
+        ]
+        
+        // When & Then: Each export method should work
+        for exportConfig in exportMethods {
+            let testDeploymentConfig = AnimationDeploymentConfiguration(
+                environment: .staging,
+                buildConfiguration: deploymentManager.getConfiguration().buildConfiguration,
+                signingConfiguration: deploymentManager.getConfiguration().signingConfiguration,
+                distributionConfiguration: exportConfig,
+                monitoringConfiguration: deploymentManager.getConfiguration().monitoringConfiguration
+            )
+            
+            let testDeploymentManager = AnimationDeploymentManager(
+                configuration: testDeploymentConfig,
+                ciPipeline: ciPipeline
+            )
+            
+            let result = await testDeploymentManager.exportApplication()
+            XCTAssertTrue(result.success)
+        }
+    }
+    
+    // MARK: - Upload Tests
+    
+    func testUploadApplicationSuccess() async throws {
+        // Given: Deployment manager with upload configuration
+        let uploadConfig = UploadConfiguration(
+            destination: .appStore,
+            credentials: UploadCredentials(
+                apiKey: "API_KEY",
+                apiIssuer: "API_ISSUER",
+                keyId: "KEY_ID"
+            ),
+            metadata: UploadMetadata(
+                version: "1.0.0",
+                buildNumber: "100",
+                releaseNotes: "Release",
+                whatsNew: "Features"
+            )
+        )
+        
+        let uploadDeploymentConfig = AnimationDeploymentConfiguration(
+            environment: .staging,
+            buildConfiguration: deploymentManager.getConfiguration().buildConfiguration,
+            signingConfiguration: deploymentManager.getConfiguration().signingConfiguration,
+            distributionConfiguration: DistributionConfiguration(
+                method: .adHoc,
+                exportOptions: deploymentManager.getConfiguration().distributionConfiguration.exportOptions,
+                uploadConfiguration: uploadConfig
+            ),
+            monitoringConfiguration: deploymentManager.getConfiguration().monitoringConfiguration
+        )
+        
+        let uploadDeploymentManager = AnimationDeploymentManager(
+            configuration: uploadDeploymentConfig,
+            ciPipeline: ciPipeline
+        )
+        
+        // When: Uploading application
+        let result = await uploadDeploymentManager.uploadApplication(uploadConfig)
+        
+        // Then: Upload should succeed
+        XCTAssertTrue(result.success)
+        XCTAssertNil(result.error)
+    }
+    
+    func testUploadApplicationWithoutConfiguration() async throws {
+        // Given: Deployment manager without upload configuration
+        XCTAssertNil(deploymentManager.getConfiguration().distributionConfiguration.uploadConfiguration)
+        
+        // When: Trying to upload without configuration
+        let uploadConfig = UploadConfiguration(
+            destination: .appStore,
+            credentials: UploadCredentials(
+                apiKey: "API_KEY",
+                apiIssuer: "API_ISSUER",
+                keyId: "KEY_ID"
+            ),
+            metadata: UploadMetadata(
+                version: "1.0.0",
+                buildNumber: "100",
+                releaseNotes: "Release",
+                whatsNew: "Features"
+            )
+        )
+        
+        let result = await deploymentManager.uploadApplication(uploadConfig)
+        
+        // Then: Upload should succeed (configuration is provided directly)
+        XCTAssertTrue(result.success)
+    }
+    
+    // MARK: - Post-Deployment Tests
+    
+    func testPostDeploymentSetupSuccess() async throws {
+        // Given: Deployment manager ready
+        
+        // When: Setting up post-deployment
+        let result = await deploymentManager.setupPostDeployment()
+        
+        // Then: Post-deployment setup should succeed
+        XCTAssertTrue(result.success)
+        XCTAssertNil(result.error)
+    }
+    
+    func testPostDeploymentSetupWithDisabledFeatures() async throws {
+        // Given: Deployment manager with disabled monitoring
+        let disabledMonitoringConfig = MonitoringConfiguration(
+            enableCrashReporting: false,
+            enableAnalytics: false,
+            enablePerformanceMonitoring: false,
+            enableErrorTracking: false,
+            alertConfiguration: AlertConfiguration(
+                enableAlerts: false,
+                alertChannels: [],
+                thresholds: AlertThresholds(
+                    criticalThreshold: 1.0,
+                    warningThreshold: 0.5,
+                    infoThreshold: 0.1
+                ),
+                escalationPolicy: EscalationPolicy(
+                    autoEscalate: false,
+                    levels: []
+                )
+            ),
+            dashboardConfiguration: DashboardConfiguration(
+                enableRealTimeMonitoring: false,
+                refreshInterval: 0
+            )
+        )
+        
+        let disabledDeploymentConfig = AnimationDeploymentConfiguration(
+            environment: .development,
+            buildConfiguration: deploymentManager.getConfiguration().buildConfiguration,
+            signingConfiguration: nil,
+            distributionConfiguration: DistributionConfiguration(
+                method: .development,
+                exportOptions: ExportOptions(
+                    method: "development",
+                    teamId: "TEAM123",
+                    compileBitcode: false,
+                    uploadBitcode: false,
+                    uploadSymbols: false,
+                    manageVersionAndBuildNumber: false
+                ),
+                uploadConfiguration: nil
+            ),
+            monitoringConfiguration: disabledMonitoringConfig
+        )
+        
+        let disabledDeploymentManager = AnimationDeploymentManager(
+            configuration: disabledDeploymentConfig,
+            ciPipeline: ciPipeline
+        )
+        
+        // When: Setting up post-deployment with disabled features
+        let result = await disabledDeploymentManager.setupPostDeployment()
+        
+        // Then: Post-deployment setup should still succeed
+        XCTAssertTrue(result.success)
+    }
+    
+    // MARK: - Complete Deployment Tests
+    
+    func testCompleteDeploymentSuccess() async throws {
+        // Given: Deployment manager ready
+        
+        // When: Running complete deployment
+        let results = await deploymentManager.deploy()
+        
+        // Then: Deployment should succeed
+        XCTAssertTrue(results.success)
+        XCTAssertNotNil(results.startTime)
+        XCTAssertNotNil(results.endTime)
+        XCTAssertEqual(results.environment, .development)
+        
+        // Verify deployment state
+        XCTAssertFalse(deploymentManager.isDeploying)
+        XCTAssertNil(deploymentManager.currentStep)
+        XCTAssertNotNil(deploymentManager.deploymentResults)
+        
+        // Verify all steps completed
+        XCTAssertNotNil(results.preDeploymentValidation)
+        XCTAssertNotNil(results.buildApplication)
+        XCTAssertNotNil(results.createArchive)
+        XCTAssertNotNil(results.exportApplication)
+        XCTAssertNotNil(results.postDeploymentSetup)
+        
+        // Verify success of each step
+        XCTAssertTrue(results.preDeploymentValidation ?? false)
+        XCTAssertTrue(results.buildApplication ?? false)
+        XCTAssertTrue(results.createArchive ?? false)
+        XCTAssertTrue(results.exportApplication ?? false)
+        XCTAssertTrue(results.postDeploymentSetup ?? false)
+    }
+    
+    func testCompleteDeploymentWithFailingConfiguration() async throws {
+        // Given: Deployment manager with failing configuration
+        let failingConfig = AnimationDeploymentConfiguration(
+            environment: .production,
+            buildConfiguration: SiriMacApp.BuildConfiguration(
+                scheme: "InvalidScheme", // Invalid scheme
+                configuration: "InvalidConfig", // Invalid configuration
+                destination: "invalid", // Invalid destination
+                enableCodeCoverage: true,
+                enableParallelTesting: true,
+                buildSettings: [:]
+            ),
+            signingConfiguration: SigningConfiguration(
+                teamId: "INVALID_TEAM", // Invalid team
+                certificateName: "InvalidCertificate", // Invalid certificate
+                provisioningProfile: "InvalidProfile", // Invalid profile
+                entitlements: "InvalidEntitlements" // Invalid entitlements
+            ),
+            distributionConfiguration: DistributionConfiguration(
+                method: .appStore,
+                exportOptions: ExportOptions(
+                    method: "invalid", // Invalid method
+                    teamId: "INVALID_TEAM", // Invalid team
+                    compileBitcode: true,
+                    uploadBitcode: true,
+                    uploadSymbols: true,
+                    manageVersionAndBuildNumber: true
+                ),
+                uploadConfiguration: nil
+            ),
+            monitoringConfiguration: MonitoringConfiguration(
+                enableCrashReporting: true,
+                enableAnalytics: true,
+                enablePerformanceMonitoring: true,
+                enableErrorTracking: true,
+                alertConfiguration: AlertConfiguration(
+                    enableAlerts: true,
+                    alertChannels: [.email("invalid@invalid")],
+                    thresholds: AlertThresholds(
+                        criticalThreshold: -1.0, // Invalid threshold
+                        warningThreshold: -1.0, // Invalid threshold
+                        infoThreshold: -1.0 // Invalid threshold
+                    ),
+                    escalationPolicy: EscalationPolicy(
+                        autoEscalate: true,
+                        levels: []
+                    )
+                ),
+                dashboardConfiguration: DashboardConfiguration(
+                    enableRealTimeMonitoring: true,
+                    refreshInterval: -1.0 // Invalid interval
+                )
+            )
+        )
+        
+        let failingDeploymentManager = AnimationDeploymentManager(
+            configuration: failingConfig,
+            ciPipeline: ciPipeline
+        )
+        
+        // When: Running deployment with failing configuration
+        let results = await failingDeploymentManager.deploy()
+        
+        // Then: Deployment should fail
+        XCTAssertFalse(results.success)
+        XCTAssertFalse(results.failureReason?.isEmpty ?? true, "failureReason should not be empty")
+        XCTAssertNotNil(results.startTime)
+        XCTAssertNotNil(results.endTime)
+        XCTAssertEqual(results.environment, .production)
+        
+        // Verify deployment state
+        XCTAssertFalse(failingDeploymentManager.isDeploying)
+        XCTAssertNil(failingDeploymentManager.currentStep)
+        XCTAssertNotNil(failingDeploymentManager.deploymentResults)
+        
+        // Verify error logging
+        let errorLogs = failingDeploymentManager.deploymentLogs.filter { $0.level == .error }
+        XCTAssertGreaterThan(errorLogs.count, 0)
+    }
+    
+    // MARK: - Environment-Specific Tests
+    
+    func testDeploymentToDifferentEnvironments() async throws {
+        // Test deployment to different environments
+        let environments: [SiriMacApp.DeploymentEnvironment] = [.development, .staging, .production]
+        
+        for environment in environments {
+            let envConfig = AnimationDeploymentConfiguration(
+                environment: environment,
+                buildConfiguration: SiriMacApp.BuildConfiguration(
+                    scheme: "SiriMacApp",
+                    configuration: environment == .development ? "Debug" : "Release",
+                    destination: "platform=macOS",
+                    enableCodeCoverage: environment != .production,
+                    enableParallelTesting: true,
+                    buildSettings: [:]
+                ),
+                signingConfiguration: environment == .development ? nil : SigningConfiguration(
+                    teamId: "TEAM123",
+                    certificateName: "Certificate",
+                    provisioningProfile: "Profile",
+                    entitlements: "SiriMacApp.entitlements"
+                ),
+                distributionConfiguration: DistributionConfiguration(
+                    method: environment == .development ? .development : (environment == .staging ? .adHoc : .appStore),
+                    exportOptions: ExportOptions(
+                        method: environment == .development ? "development" : (environment == .staging ? "ad-hoc" : "app-store"),
+                        teamId: "TEAM123",
+                        compileBitcode: environment == .production,
+                        uploadBitcode: environment == .production,
+                        uploadSymbols: environment != .development,
+                        manageVersionAndBuildNumber: environment != .development
+                    ),
+                    uploadConfiguration: environment == .production ? UploadConfiguration(
+                        destination: .appStore,
+                        credentials: UploadCredentials(
+                            apiKey: "API_KEY",
+                            apiIssuer: "API_ISSUER",
+                            keyId: "KEY_ID"
+                        ),
+                        metadata: UploadMetadata(
+                            version: "1.0.0",
+                            buildNumber: "100",
+                            releaseNotes: "Release",
+                            whatsNew: "Features"
+                        )
+                    ) : nil
+                ),
+                monitoringConfiguration: MonitoringConfiguration(
+                    enableCrashReporting: environment != .development,
+                    enableAnalytics: environment != .development,
+                    enablePerformanceMonitoring: environment != .development,
+                    enableErrorTracking: environment != .development,
+                    alertConfiguration: AlertConfiguration(
+                        enableAlerts: environment != .development,
+                        alertChannels: environment == .production ? [.email("prod@example.com")] : [],
+                        thresholds: AlertThresholds(
+                            criticalThreshold: environment == .production ? 0.5 : 1.0,
+                            warningThreshold: environment == .production ? 0.2 : 0.3,
+                            infoThreshold: environment == .production ? 0.1 : 0.2
+                        ),
+                        escalationPolicy: EscalationPolicy(
+                            autoEscalate: environment == .production,
+                            levels: []
+                        )
+                    ),
+                    dashboardConfiguration: DashboardConfiguration(
+                        enableRealTimeMonitoring: environment != .development,
+                        refreshInterval: environment == .production ? 30.0 : 60.0
+                    )
+                )
+            )
+            
+            let envDeploymentManager = AnimationDeploymentManager(
+                configuration: envConfig,
+                ciPipeline: ciPipeline
+            )
+            
+            let results = await envDeploymentManager.deploy()
+            
+            // All environments should deploy successfully (even with different configurations)
+            XCTAssertTrue(results.success)
+            XCTAssertEqual(results.environment, environment)
+        }
+    }
+    
+    // MARK: - Performance Tests
+    
+    func testDeploymentPerformance() async throws {
+        // Given: Deployment manager ready
+        let startTime = CFAbsoluteTimeGetCurrent()
+        
+        // When: Running deployment
+        _ = await deploymentManager.deploy()
+        
+        // Then: Deployment should complete within reasonable time
+        let endTime = CFAbsoluteTimeGetCurrent()
+        let executionTime = endTime - startTime
+        
+        // Deployment should complete within 30 seconds (allowing for simulation delays)
+        XCTAssertLessThan(executionTime, 30.0, "Deployment execution took too long: \(executionTime)s")
+        
+        // Verify reasonable execution time (should be at least 1 second due to simulation delays)
+        XCTAssertGreaterThan(executionTime, 1.0, "Deployment execution was too fast: \(executionTime)s")
+    }
+    
+    // MARK: - Error Handling Tests
+    
+    func testDeploymentErrorHandling() async throws {
+        // Given: Deployment manager with invalid configuration
+        let invalidConfig = AnimationDeploymentConfiguration(
+            environment: .development,
+            buildConfiguration: SiriMacApp.BuildConfiguration(
+                scheme: "", // Empty scheme
+                configuration: "", // Empty configuration
+                destination: "", // Empty destination
+                enableCodeCoverage: true,
+                enableParallelTesting: true,
+                buildSettings: [:]
+            ),
+            signingConfiguration: nil,
+            distributionConfiguration: DistributionConfiguration(
+                method: .development,
+                exportOptions: ExportOptions(
+                    method: "", // Empty method
+                    teamId: "", // Empty team ID
+                    compileBitcode: false,
+                    uploadBitcode: false,
+                    uploadSymbols: false,
+                    manageVersionAndBuildNumber: false
+                ),
+                uploadConfiguration: nil
+            ),
+            monitoringConfiguration: MonitoringConfiguration(
+                enableCrashReporting: false,
+                enableAnalytics: false,
+                enablePerformanceMonitoring: false,
+                enableErrorTracking: false,
+                alertConfiguration: AlertConfiguration(
+                    enableAlerts: false,
+                    alertChannels: [],
+                    thresholds: AlertThresholds(
+                        criticalThreshold: -1.0, // Invalid threshold
+                        warningThreshold: -1.0, // Invalid threshold
+                        infoThreshold: -1.0 // Invalid threshold
+                    ),
+                    escalationPolicy: EscalationPolicy(
+                        autoEscalate: false,
+                        levels: []
+                    )
+                ),
+                dashboardConfiguration: DashboardConfiguration(
+                    enableRealTimeMonitoring: false,
+                    refreshInterval: 0
+                )
+            )
+        )
+        
+        let invalidDeploymentManager = AnimationDeploymentManager(
+            configuration: invalidConfig,
+            ciPipeline: ciPipeline
+        )
+        
+        // When: Running deployment with invalid configuration
+        let results = await invalidDeploymentManager.deploy()
+        
+        // Then: Deployment should handle errors gracefully
+        XCTAssertFalse(results.success)
+        XCTAssertNotNil(results.failureReason)
+        
+        // Verify error logging
+        let errorLogs = invalidDeploymentManager.deploymentLogs.filter { $0.level == .error }
+        XCTAssertGreaterThan(errorLogs.count, 0)
+    }
+}
+
+// MARK: - Test Extensions
+
+extension AnimationDeploymentManager {
+    func getConfiguration() -> AnimationDeploymentConfiguration {
+        // Expose configuration for testing
+        return self.configuration
+    }
+} 

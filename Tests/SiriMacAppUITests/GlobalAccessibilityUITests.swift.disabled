@@ -1,0 +1,372 @@
+import XCTest
+
+@MainActor
+final class GlobalAccessibilityUITests: XCTestCase {
+    var app: XCUIApplication!
+    
+    override func setUp() async throws {
+        try await super.setUp()
+        app = XCUIApplication()
+        app.launch()
+        continueAfterFailure = false
+    }
+    
+    override func tearDown() async throws {
+        app = nil
+        try await super.tearDown()
+    }
+    
+    // MARK: - Global Hotkey Tests
+    
+    func testGlobalHotkeyTriggersFloatingMenu() {
+        // Given
+        let floatingMenu = app.windows["FloatingMenu"]
+        
+        // When - Simulate global hotkey (Cmd+Shift+Space)
+        let hotkey = XCUIApplication()
+        hotkey.typeKey(" ", modifierFlags: [.command, .shift])
+        
+        // Then
+        XCTAssertTrue(floatingMenu.exists)
+        XCTAssertTrue(floatingMenu.isHittable)
+    }
+    
+    func testFloatingMenuContainsAllFunctionalityOptions() {
+        // Given
+        let floatingMenu = app.windows["FloatingMenu"]
+        
+        // When - Show floating menu
+        let hotkey = XCUIApplication()
+        hotkey.typeKey(" ", modifierFlags: [.command, .shift])
+        
+        // Then - Verify all functionality options are present
+        XCTAssertTrue(floatingMenu.buttons["AI Chat"].exists)
+        XCTAssertTrue(floatingMenu.buttons["Task Management"].exists)
+        XCTAssertTrue(floatingMenu.buttons["Text Summarization"].exists)
+        XCTAssertTrue(floatingMenu.buttons["Weather"].exists)
+        XCTAssertTrue(floatingMenu.buttons["File Management"].exists)
+        XCTAssertTrue(floatingMenu.buttons["Project Management"].exists)
+        XCTAssertTrue(floatingMenu.buttons["Notes"].exists)
+        XCTAssertTrue(floatingMenu.buttons["System Integration"].exists)
+    }
+    
+    func testFloatingMenuPositioningAtMouseLocation() {
+        // Given
+        let floatingMenu = app.windows["FloatingMenu"]
+        let mousePosition = CGPoint(x: 500, y: 300)
+        
+        // When - Move mouse and trigger hotkey
+        let hotkey = XCUIApplication()
+        hotkey.typeKey(" ", modifierFlags: [.command, .shift])
+        
+        // Then - Menu should appear near mouse position
+        XCTAssertTrue(floatingMenu.exists)
+        let menuFrame = floatingMenu.frame
+        XCTAssertTrue(menuFrame.contains(mousePosition) || 
+                     menuFrame.intersects(CGRect(x: mousePosition.x - 50, y: mousePosition.y - 50, width: 100, height: 100)))
+    }
+    
+    // MARK: - Cross-App Functionality Access Tests
+    
+    func testAIFunctionalityAccessFromFloatingMenu() {
+        // Given
+        let floatingMenu = app.windows["FloatingMenu"]
+        let aiChatButton = floatingMenu.buttons["AI Chat"]
+        
+        // When - Show menu and click AI Chat
+        let hotkey = XCUIApplication()
+        hotkey.typeKey(" ", modifierFlags: [.command, .shift])
+        aiChatButton.tap()
+        
+        // Then - AI Chat window should appear
+        let aiChatWindow = app.windows["AI Chat"]
+        XCTAssertTrue(aiChatWindow.exists)
+        XCTAssertTrue(aiChatWindow.isHittable)
+    }
+    
+    func testTaskManagementAccessFromFloatingMenu() {
+        // Given
+        let floatingMenu = app.windows["FloatingMenu"]
+        let taskManagementButton = floatingMenu.buttons["Task Management"]
+        
+        // When - Show menu and click Task Management
+        let hotkey = XCUIApplication()
+        hotkey.typeKey(" ", modifierFlags: [.command, .shift])
+        taskManagementButton.tap()
+        
+        // Then - Task Management window should appear
+        let taskWindow = app.windows["Task Management"]
+        XCTAssertTrue(taskWindow.exists)
+        XCTAssertTrue(taskWindow.isHittable)
+    }
+    
+    func testTextSummarizationAccessFromFloatingMenu() {
+        // Given
+        let floatingMenu = app.windows["FloatingMenu"]
+        let summarizationButton = floatingMenu.buttons["Text Summarization"]
+        
+        // When - Show menu and click Text Summarization
+        let hotkey = XCUIApplication()
+        hotkey.typeKey(" ", modifierFlags: [.command, .shift])
+        summarizationButton.tap()
+        
+        // Then - Text Summarization window should appear
+        let summarizationWindow = app.windows["Text Summarization"]
+        XCTAssertTrue(summarizationWindow.exists)
+        XCTAssertTrue(summarizationWindow.isHittable)
+    }
+    
+    func testWeatherAccessFromFloatingMenu() {
+        // Given
+        let floatingMenu = app.windows["FloatingMenu"]
+        let weatherButton = floatingMenu.buttons["Weather"]
+        
+        // When - Show menu and click Weather
+        let hotkey = XCUIApplication()
+        hotkey.typeKey(" ", modifierFlags: [.command, .shift])
+        weatherButton.tap()
+        
+        // Then - Weather window should appear
+        let weatherWindow = app.windows["Weather"]
+        XCTAssertTrue(weatherWindow.exists)
+        XCTAssertTrue(weatherWindow.isHittable)
+    }
+    
+    func testFileManagementAccessFromFloatingMenu() {
+        // Given
+        let floatingMenu = app.windows["FloatingMenu"]
+        let fileManagementButton = floatingMenu.buttons["File Management"]
+        
+        // When - Show menu and click File Management
+        let hotkey = XCUIApplication()
+        hotkey.typeKey(" ", modifierFlags: [.command, .shift])
+        fileManagementButton.tap()
+        
+        // Then - File Management window should appear
+        let fileWindow = app.windows["File Management"]
+        XCTAssertTrue(fileWindow.exists)
+        XCTAssertTrue(fileWindow.isHittable)
+    }
+    
+    func testProjectManagementAccessFromFloatingMenu() {
+        // Given
+        let floatingMenu = app.windows["FloatingMenu"]
+        let projectManagementButton = floatingMenu.buttons["Project Management"]
+        
+        // When - Show menu and click Project Management
+        let hotkey = XCUIApplication()
+        hotkey.typeKey(" ", modifierFlags: [.command, .shift])
+        projectManagementButton.tap()
+        
+        // Then - Project Management window should appear
+        let projectWindow = app.windows["Project Management"]
+        XCTAssertTrue(projectWindow.exists)
+        XCTAssertTrue(projectWindow.isHittable)
+    }
+    
+    func testNotesAccessFromFloatingMenu() {
+        // Given
+        let floatingMenu = app.windows["FloatingMenu"]
+        let notesButton = floatingMenu.buttons["Notes"]
+        
+        // When - Show menu and click Notes
+        let hotkey = XCUIApplication()
+        hotkey.typeKey(" ", modifierFlags: [.command, .shift])
+        notesButton.tap()
+        
+        // Then - Notes window should appear
+        let notesWindow = app.windows["Notes"]
+        XCTAssertTrue(notesWindow.exists)
+        XCTAssertTrue(notesWindow.isHittable)
+    }
+    
+    func testSystemIntegrationAccessFromFloatingMenu() {
+        // Given
+        let floatingMenu = app.windows["FloatingMenu"]
+        let systemIntegrationButton = floatingMenu.buttons["System Integration"]
+        
+        // When - Show menu and click System Integration
+        let hotkey = XCUIApplication()
+        hotkey.typeKey(" ", modifierFlags: [.command, .shift])
+        systemIntegrationButton.tap()
+        
+        // Then - System Integration window should appear
+        let systemWindow = app.windows["System Integration"]
+        XCTAssertTrue(systemWindow.exists)
+        XCTAssertTrue(systemWindow.isHittable)
+    }
+    
+    // MARK: - Menu Interaction Tests
+    
+    func testFloatingMenuClosesOnOutsideClick() {
+        // Given
+        let floatingMenu = app.windows["FloatingMenu"]
+        
+        // When - Show menu
+        let hotkey = XCUIApplication()
+        hotkey.typeKey(" ", modifierFlags: [.command, .shift])
+        XCTAssertTrue(floatingMenu.exists)
+        
+        // Then - Click outside menu
+        let outsidePoint = CGPoint(x: 100, y: 100)
+        app.coordinate(withNormalizedOffset: CGVector(dx: outsidePoint.x / 1920, dy: outsidePoint.y / 1080)).tap()
+        
+        // Menu should close
+        XCTAssertFalse(floatingMenu.exists)
+    }
+    
+    func testFloatingMenuClosesOnEscapeKey() {
+        // Given
+        let floatingMenu = app.windows["FloatingMenu"]
+        
+        // When - Show menu and press Escape
+        let hotkey = XCUIApplication()
+        hotkey.typeKey(" ", modifierFlags: [.command, .shift])
+        XCTAssertTrue(floatingMenu.exists)
+        
+        app.typeKey(.escape, modifierFlags: [])
+        
+        // Then - Menu should close
+        XCTAssertFalse(floatingMenu.exists)
+    }
+    
+    func testFloatingMenuStaysOpenOnInsideClick() {
+        // Given
+        let floatingMenu = app.windows["FloatingMenu"]
+        
+        // When - Show menu and click inside
+        let hotkey = XCUIApplication()
+        hotkey.typeKey(" ", modifierFlags: [.command, .shift])
+        XCTAssertTrue(floatingMenu.exists)
+        
+        // Click inside menu (on a button)
+        let aiChatButton = floatingMenu.buttons["AI Chat"]
+        aiChatButton.tap()
+        
+        // Then - Menu should stay open or close appropriately
+        // (This depends on the implementation - menu might close after selection)
+        // For now, we'll just verify the button was clickable
+        XCTAssertTrue(aiChatButton.isHittable)
+    }
+    
+    // MARK: - Accessibility Features Tests
+    
+    func testFloatingMenuAccessibilityLabels() {
+        // Given
+        let floatingMenu = app.windows["FloatingMenu"]
+        
+        // When - Show menu
+        let hotkey = XCUIApplication()
+        hotkey.typeKey(" ", modifierFlags: [.command, .shift])
+        
+        // Then - All buttons should have proper accessibility labels
+        let aiChatButton = floatingMenu.buttons["AI Chat"]
+        let taskButton = floatingMenu.buttons["Task Management"]
+        let summarizationButton = floatingMenu.buttons["Text Summarization"]
+        
+        XCTAssertTrue(aiChatButton.exists)
+        XCTAssertTrue(taskButton.exists)
+        XCTAssertTrue(summarizationButton.exists)
+        
+        XCTAssertTrue(aiChatButton.isHittable)
+        XCTAssertTrue(taskButton.isHittable)
+        XCTAssertTrue(summarizationButton.isHittable)
+    }
+    
+    func testFloatingMenuKeyboardNavigation() {
+        // Given
+        let floatingMenu = app.windows["FloatingMenu"]
+        
+        // When - Show menu and use arrow keys
+        let hotkey = XCUIApplication()
+        hotkey.typeKey(" ", modifierFlags: [.command, .shift])
+        XCTAssertTrue(floatingMenu.exists)
+        
+        // Navigate with arrow keys
+        app.typeKey(.downArrow, modifierFlags: [])
+        app.typeKey(.downArrow, modifierFlags: [])
+        
+        // Then - Focus should move through menu items
+        // (Implementation dependent - this tests that keyboard navigation works)
+        XCTAssertTrue(floatingMenu.exists)
+    }
+    
+    // MARK: - Performance Tests
+    
+    func testFloatingMenuAppearanceSpeed() {
+        // Given
+        let floatingMenu = app.windows["FloatingMenu"]
+        
+        // When - Measure time to show menu
+        let startTime = CFAbsoluteTimeGetCurrent()
+        
+        let hotkey = XCUIApplication()
+        hotkey.typeKey(" ", modifierFlags: [.command, .shift])
+        
+        // Wait for menu to appear
+        let predicate = NSPredicate(format: "exists == true")
+        expectation(for: predicate, evaluatedWith: floatingMenu, handler: nil)
+        waitForExpectations(timeout: 1.0, handler: nil)
+        
+        let endTime = CFAbsoluteTimeGetCurrent()
+        let appearanceTime = endTime - startTime
+        
+        // Then - Menu should appear quickly
+        XCTAssertLessThan(appearanceTime, 0.5) // Should appear within 500ms
+        XCTAssertTrue(floatingMenu.exists)
+    }
+    
+    func testFunctionalityWindowOpeningSpeed() {
+        // Given
+        let floatingMenu = app.windows["FloatingMenu"]
+        let aiChatButton = floatingMenu.buttons["AI Chat"]
+        
+        // When - Show menu and measure time to open AI Chat
+        let hotkey = XCUIApplication()
+        hotkey.typeKey(" ", modifierFlags: [.command, .shift])
+        
+        let startTime = CFAbsoluteTimeGetCurrent()
+        aiChatButton.tap()
+        
+        let aiChatWindow = app.windows["AI Chat"]
+        let predicate = NSPredicate(format: "exists == true")
+        expectation(for: predicate, evaluatedWith: aiChatWindow, handler: nil)
+        waitForExpectations(timeout: 2.0, handler: nil)
+        
+        let endTime = CFAbsoluteTimeGetCurrent()
+        let openingTime = endTime - startTime
+        
+        // Then - Window should open quickly
+        XCTAssertLessThan(openingTime, 1.0) // Should open within 1 second
+        XCTAssertTrue(aiChatWindow.exists)
+    }
+    
+    // MARK: - Error Handling Tests
+    
+    func testFloatingMenuHandlesInvalidHotkey() {
+        // Given - Try to trigger with invalid hotkey combination
+        
+        // When - Use invalid hotkey
+        let hotkey = XCUIApplication()
+        hotkey.typeKey("a", modifierFlags: [.command, .shift]) // Invalid combination
+        
+        // Then - Menu should not appear
+        let floatingMenu = app.windows["FloatingMenu"]
+        XCTAssertFalse(floatingMenu.exists)
+    }
+    
+    func testFloatingMenuHandlesMultipleHotkeyPresses() {
+        // Given
+        let floatingMenu = app.windows["FloatingMenu"]
+        
+        // When - Press hotkey multiple times rapidly
+        let hotkey = XCUIApplication()
+        for _ in 0..<3 {
+            hotkey.typeKey(" ", modifierFlags: [.command, .shift])
+        }
+        
+        // Then - Menu should handle multiple presses gracefully
+        // (Should either stay open or toggle appropriately)
+        XCTAssertTrue(floatingMenu.exists)
+    }
+} 

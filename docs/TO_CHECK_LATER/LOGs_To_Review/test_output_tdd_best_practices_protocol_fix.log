@@ -1,0 +1,1974 @@
+Command line invocation:
+    /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild test -scheme SiriMacAppUITestRunner -destination platform=macOS
+
+ComputePackagePrebuildTargetDependencyGraph
+
+Prepare packages
+
+CreateBuildRequest
+
+SendProjectDescription
+
+CreateBuildOperation
+
+ComputeTargetDependencyGraph
+note: Building targets in dependency order
+note: Target dependency graph (2 targets)
+    Target 'SiriMacAppUITestRunnerUITests' in project 'SiriMacAppUITestRunner'
+        ➜ Explicit dependency on target 'SiriMacAppUITestRunner' in project 'SiriMacAppUITestRunner'
+    Target 'SiriMacAppUITestRunner' in project 'SiriMacAppUITestRunner' (no dependencies)
+
+GatherProvisioningInputs
+
+CreateBuildDescription
+
+ClangStatCache /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX15.5.sdk /Users/sergioabad/Library/Developer/Xcode/DerivedData/SDKStatCaches.noindex/macosx15.5-24F74-8254517eb8b97d462ccbc072ba9094c9.sdkstatcache
+    cd /Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/SiriMacAppUITestRunner.xcodeproj
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX15.5.sdk -o /Users/sergioabad/Library/Developer/Xcode/DerivedData/SDKStatCaches.noindex/macosx15.5-24F74-8254517eb8b97d462ccbc072ba9094c9.sdkstatcache
+
+2025-07-12 20:12:45.107944+0200 SiriMacAppUITestRunnerUITests-Runner[11864:182981] [Default] Running tests...
+Test Suite 'All tests' started at 2025-07-12 20:12:45.253.
+Test Suite 'SiriMacAppUITestRunnerUITests.xctest' started at 2025-07-12 20:12:45.254.
+Test Suite 'SiriMacAppUITestRunnerUITests' started at 2025-07-12 20:12:45.254.
+Test Case '-[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testAccessibilityFeatures_AccessibilityInterface]' started.
+    t =     0.00s Start Test at 2025-07-12 20:12:45.255
+    t =     0.45s Set Up
+    t =     0.45s Open com.example.SiriMacAppUITestRunner
+    t =     0.45s     Launch com.example.SiriMacAppUITestRunner
+    t =     0.74s         Wait for accessibility to load
+    t =     1.19s         Setting up automation session
+    t =     1.21s         Wait for com.example.SiriMacAppUITestRunner to idle
+    t =     2.72s Checking existence of `"Accessibility Interface" Other`
+    t =     2.92s Accessibility interface not present; skipping accessibility checks.
+    t =     2.92s Tear Down
+Test Case '-[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testAccessibilityFeatures_AccessibilityInterface]' passed (3.218 seconds).
+Test Case '-[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testAdditionalSanityCheck]' started.
+    t =     0.00s Start Test at 2025-07-12 20:12:48.475
+    t =     0.28s Set Up
+    t =     0.28s Tear Down
+Test Case '-[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testAdditionalSanityCheck]' passed (0.381 seconds).
+Test Case '-[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testAIChatInterface_ChatFunctionality]' started.
+    t =     0.00s Start Test at 2025-07-12 20:12:48.856
+    t =     0.26s Set Up
+    t =     0.26s Open com.example.SiriMacAppUITestRunner
+    t =     0.26s     Launch com.example.SiriMacAppUITestRunner
+    t =     0.26s         Terminate com.example.SiriMacAppUITestRunner:11866
+    t =     1.57s         Wait for accessibility to load
+    t =     1.80s         Setting up automation session
+    t =     1.82s         Wait for com.example.SiriMacAppUITestRunner to idle
+    t =     2.80s Checking existence of `"Chat Interface" Other`
+    t =     2.97s Chat interface not present; skipping chat functionality checks.
+    t =     2.98s Tear Down
+Test Case '-[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testAIChatInterface_ChatFunctionality]' passed (3.226 seconds).
+Test Case '-[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testAppNavigation_NavigationInterface]' started.
+    t =     0.00s Start Test at 2025-07-12 20:12:52.082
+    t =     0.28s Set Up
+    t =     0.28s Open com.example.SiriMacAppUITestRunner
+    t =     0.28s     Launch com.example.SiriMacAppUITestRunner
+    t =     0.28s         Terminate com.example.SiriMacAppUITestRunner:11870
+    t =     1.58s         Wait for accessibility to load
+    t =     1.78s         Setting up automation session
+    t =     1.80s         Wait for com.example.SiriMacAppUITestRunner to idle
+    t =     2.66s Checking existence of `"Navigation Interface" Other`
+    t =     2.87s Navigation interface not present; skipping navigation checks.
+    t =     2.87s Tear Down
+Test Case '-[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testAppNavigation_NavigationInterface]' passed (3.158 seconds).
+Test Case '-[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testEdgeCase_AccessibilityEdgeCases]' started.
+    t =     0.00s Start Test at 2025-07-12 20:12:55.241
+    t =     0.27s Set Up
+    t =     0.27s Open com.example.SiriMacAppUITestRunner
+    t =     0.27s     Launch com.example.SiriMacAppUITestRunner
+    t =     0.27s         Terminate com.example.SiriMacAppUITestRunner:11875
+    t =     1.67s         Wait for accessibility to load
+    t =     2.14s         Setting up automation session
+    t =     2.15s         Wait for com.example.SiriMacAppUITestRunner to idle
+    t =     2.15s Checking existence of `Window (First Match)`
+/Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/SiriMacAppUITestRunnerUITests/SiriMacAppUITestRunnerUITests.swift:1404: error: -[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testEdgeCase_AccessibilityEdgeCases] : XCTAssertTrue failed - Main window should exist
+    t =     3.88s Tear Down
+Test Case '-[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testEdgeCase_AccessibilityEdgeCases]' failed (4.147 seconds).
+Test Case '-[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testEdgeCase_ConcurrencyEdgeCases]' started.
+    t =     0.00s Start Test at 2025-07-12 20:12:59.388
+    t =     0.31s Set Up
+    t =     0.31s Open com.example.SiriMacAppUITestRunner
+    t =     0.31s     Launch com.example.SiriMacAppUITestRunner
+    t =     0.31s         Terminate com.example.SiriMacAppUITestRunner:11878
+    t =     1.66s         Wait for accessibility to load
+    t =     2.10s         Setting up automation session
+    t =     2.11s         Wait for com.example.SiriMacAppUITestRunner to idle
+    t =     3.34s Checking existence of `Window (First Match)`
+/Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/SiriMacAppUITestRunnerUITests/SiriMacAppUITestRunnerUITests.swift:1608: error: -[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testEdgeCase_ConcurrencyEdgeCases] : XCTAssertTrue failed - Main window should exist
+    t =     3.54s Tear Down
+Test Case '-[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testEdgeCase_ConcurrencyEdgeCases]' failed (3.844 seconds).
+Test Case '-[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testEdgeCase_DataEdgeCases]' started.
+    t =     0.00s Start Test at 2025-07-12 20:13:03.231
+    t =     0.29s Set Up
+    t =     0.29s Open com.example.SiriMacAppUITestRunner
+    t =     0.29s     Launch com.example.SiriMacAppUITestRunner
+    t =     0.29s         Terminate com.example.SiriMacAppUITestRunner:11883
+    t =     2.14s         Wait for accessibility to load
+    t =     2.42s         Setting up automation session
+    t =     2.45s         Wait for com.example.SiriMacAppUITestRunner to idle
+    t =     2.83s Checking existence of `Window (First Match)`
+/Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/SiriMacAppUITestRunnerUITests/SiriMacAppUITestRunnerUITests.swift:1563: error: -[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testEdgeCase_DataEdgeCases] : XCTAssertTrue failed - Main window should exist
+    t =     4.26s Tear Down
+Test Case '-[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testEdgeCase_DataEdgeCases]' failed (4.551 seconds).
+Test Case '-[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testEdgeCase_ErrorRecoveryEdgeCases]' started.
+    t =     0.00s Start Test at 2025-07-12 20:13:07.783
+    t =     0.30s Set Up
+    t =     0.31s Open com.example.SiriMacAppUITestRunner
+    t =     0.31s     Launch com.example.SiriMacAppUITestRunner
+    t =     0.31s         Terminate com.example.SiriMacAppUITestRunner:11886
+    t =     1.93s         Wait for accessibility to load
+    t =     2.08s         Setting up automation session
+    t =     2.11s         Wait for com.example.SiriMacAppUITestRunner to idle
+    t =     3.10s Checking existence of `Window (First Match)`
+/Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/SiriMacAppUITestRunnerUITests/SiriMacAppUITestRunnerUITests.swift:1726: error: -[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testEdgeCase_ErrorRecoveryEdgeCases] : XCTAssertTrue failed - Main window should exist
+    t =     3.41s Tear Down
+Test Case '-[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testEdgeCase_ErrorRecoveryEdgeCases]' failed (3.688 seconds).
+Test Case '-[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testEdgeCase_IntegrationEdgeCases]' started.
+    t =     0.00s Start Test at 2025-07-12 20:13:11.472
+    t =     0.29s Set Up
+    t =     0.29s Open com.example.SiriMacAppUITestRunner
+    t =     0.29s     Launch com.example.SiriMacAppUITestRunner
+    t =     0.29s         Terminate com.example.SiriMacAppUITestRunner:11891
+    t =     1.69s         Wait for accessibility to load
+    t =     1.82s         Setting up automation session
+    t =     1.84s         Wait for com.example.SiriMacAppUITestRunner to idle
+    t =     3.10s Checking existence of `Window (First Match)`
+/Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/SiriMacAppUITestRunnerUITests/SiriMacAppUITestRunnerUITests.swift:1528: error: -[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testEdgeCase_IntegrationEdgeCases] : XCTAssertTrue failed - Main window should exist
+    t =     3.29s Tear Down
+Test Case '-[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testEdgeCase_IntegrationEdgeCases]' failed (3.572 seconds).
+Test Case '-[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testEdgeCase_InternationalizationEdgeCases]' started.
+    t =     0.00s Start Test at 2025-07-12 20:13:15.044
+    t =     0.26s Set Up
+    t =     0.26s Open com.example.SiriMacAppUITestRunner
+    t =     0.26s     Launch com.example.SiriMacAppUITestRunner
+    t =     0.27s         Terminate com.example.SiriMacAppUITestRunner:11895
+    t =     1.65s         Wait for accessibility to load
+    t =     1.86s         Setting up automation session
+    t =     1.88s         Wait for com.example.SiriMacAppUITestRunner to idle
+    t =     2.08s Checking existence of `Window (First Match)`
+/Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/SiriMacAppUITestRunnerUITests/SiriMacAppUITestRunnerUITests.swift:1694: error: -[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testEdgeCase_InternationalizationEdgeCases] : XCTAssertTrue failed - Main window should exist
+    t =     4.73s Tear Down
+Test Case '-[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testEdgeCase_InternationalizationEdgeCases]' failed (5.047 seconds).
+Test Case '-[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testEdgeCase_MemoryPressureHandling]' started.
+    t =     0.00s Start Test at 2025-07-12 20:13:20.095
+    t =     0.31s Set Up
+    t =     0.32s Open com.example.SiriMacAppUITestRunner
+    t =     0.32s     Launch com.example.SiriMacAppUITestRunner
+    t =     0.33s         Terminate com.example.SiriMacAppUITestRunner:11899
+    t =     1.69s         Wait for accessibility to load
+    t =     1.89s         Setting up automation session
+    t =     1.91s         Wait for com.example.SiriMacAppUITestRunner to idle
+    t =     1.93s Checking existence of `Window (First Match)`
+/Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/SiriMacAppUITestRunnerUITests/SiriMacAppUITestRunnerUITests.swift:1351: error: -[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testEdgeCase_MemoryPressureHandling] : XCTAssertTrue failed - Main window should exist
+    t =     3.21s Tear Down
+Test Case '-[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testEdgeCase_MemoryPressureHandling]' failed (3.488 seconds).
+Test Case '-[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testEdgeCase_NetworkErrorScenarios]' started.
+    t =     0.00s Start Test at 2025-07-12 20:13:23.580
+    t =     0.25s Set Up
+    t =     0.25s Open com.example.SiriMacAppUITestRunner
+    t =     0.26s     Launch com.example.SiriMacAppUITestRunner
+    t =     0.26s         Terminate com.example.SiriMacAppUITestRunner:11912
+    t =     1.60s         Wait for accessibility to load
+    t =     1.76s         Setting up automation session
+    t =     1.78s         Wait for com.example.SiriMacAppUITestRunner to idle
+    t =     2.63s Checking existence of `Window (First Match)`
+/Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/SiriMacAppUITestRunnerUITests/SiriMacAppUITestRunnerUITests.swift:1377: error: -[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testEdgeCase_NetworkErrorScenarios] : XCTAssertTrue failed - Main window should exist
+    t =     2.82s Tear Down
+Test Case '-[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testEdgeCase_NetworkErrorScenarios]' failed (3.093 seconds).
+Test Case '-[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testEdgeCase_PerformanceEdgeCases]' started.
+    t =     0.00s Start Test at 2025-07-12 20:13:26.674
+    t =     0.26s Set Up
+    t =     0.26s Open com.example.SiriMacAppUITestRunner
+    t =     0.26s     Launch com.example.SiriMacAppUITestRunner
+    t =     0.26s         Terminate com.example.SiriMacAppUITestRunner:11916
+    t =     1.66s         Wait for accessibility to load
+    t =     1.83s         Setting up automation session
+    t =     1.85s         Wait for com.example.SiriMacAppUITestRunner to idle
+    t =     2.66s Waiting 10.0s for Window (First Match) to exist
+    t =     3.74s     Checking `Expect predicate `existsNoRetry == 1` for object Window (First Match)`
+    t =     3.74s         Checking existence of `Window (First Match)`
+    t =     3.92s         Capturing element debug description
+    t =     4.75s     Checking `Expect predicate `existsNoRetry == 1` for object Window (First Match)`
+    t =     4.75s         Checking existence of `Window (First Match)`
+    t =     4.85s         Capturing element debug description
+    t =     5.67s     Checking `Expect predicate `existsNoRetry == 1` for object Window (First Match)`
+    t =     5.67s         Checking existence of `Window (First Match)`
+    t =     5.74s         Capturing element debug description
+    t =     6.67s     Checking `Expect predicate `existsNoRetry == 1` for object Window (First Match)`
+    t =     6.67s         Checking existence of `Window (First Match)`
+    t =     6.74s         Capturing element debug description
+    t =     7.74s     Checking `Expect predicate `existsNoRetry == 1` for object Window (First Match)`
+    t =     7.74s         Checking existence of `Window (First Match)`
+    t =     7.82s         Capturing element debug description
+    t =     8.73s     Checking `Expect predicate `existsNoRetry == 1` for object Window (First Match)`
+    t =     8.73s         Checking existence of `Window (First Match)`
+    t =     8.81s         Capturing element debug description
+    t =     9.73s     Checking `Expect predicate `existsNoRetry == 1` for object Window (First Match)`
+    t =     9.74s         Checking existence of `Window (First Match)`
+    t =     9.81s         Capturing element debug description
+    t =    10.73s     Checking `Expect predicate `existsNoRetry == 1` for object Window (First Match)`
+    t =    10.74s         Checking existence of `Window (First Match)`
+    t =    10.81s         Capturing element debug description
+    t =    11.72s     Checking `Expect predicate `existsNoRetry == 1` for object Window (First Match)`
+    t =    11.72s         Checking existence of `Window (First Match)`
+    t =    11.79s         Capturing element debug description
+    t =    12.67s     Checking `Expect predicate `existsNoRetry == 1` for object Window (First Match)`
+    t =    12.67s         Checking existence of `Window (First Match)`
+    t =    12.74s         Capturing element debug description
+    t =    12.74s     Checking existence of `Window (First Match)`
+    t =    12.81s Collecting debug information to assist test failure triage
+    t =    12.81s     Requesting snapshot of accessibility hierarchy for app with pid 11920
+/Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/SiriMacAppUITestRunnerUITests/SiriMacAppUITestRunnerUITests.swift:1456: error: -[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testEdgeCase_PerformanceEdgeCases] : XCTAssertTrue failed - Window should appear within 10 seconds under stress
+    t =    12.92s Tear Down
+Test Case '-[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testEdgeCase_PerformanceEdgeCases]' failed (13.175 seconds).
+Test Case '-[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testEdgeCase_RapidUserInteractions]' started.
+    t =     0.00s Start Test at 2025-07-12 20:13:39.850
+    t =     0.24s Set Up
+    t =     0.24s Open com.example.SiriMacAppUITestRunner
+    t =     0.24s     Launch com.example.SiriMacAppUITestRunner
+    t =     0.24s         Terminate com.example.SiriMacAppUITestRunner:11920
+    t =     1.57s         Wait for accessibility to load
+    t =     1.82s         Setting up automation session
+    t =     1.85s         Wait for com.example.SiriMacAppUITestRunner to idle
+    t =     3.09s Checking existence of `Window (First Match)`
+/Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/SiriMacAppUITestRunnerUITests/SiriMacAppUITestRunnerUITests.swift:1315: error: -[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testEdgeCase_RapidUserInteractions] : XCTAssertTrue failed - Main window should exist
+    t =     3.28s Tear Down
+Test Case '-[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testEdgeCase_RapidUserInteractions]' failed (3.594 seconds).
+Test Case '-[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testEdgeCase_SecurityEdgeCases]' started.
+    t =     0.00s Start Test at 2025-07-12 20:13:43.444
+    t =     0.29s Set Up
+    t =     0.29s Open com.example.SiriMacAppUITestRunner
+    t =     0.29s     Launch com.example.SiriMacAppUITestRunner
+    t =     0.30s         Terminate com.example.SiriMacAppUITestRunner:11934
+    t =     1.62s         Wait for accessibility to load
+    t =     1.81s         Setting up automation session
+    t =     1.85s         Wait for com.example.SiriMacAppUITestRunner to idle
+    t =     2.69s Checking existence of `Window (First Match)`
+/Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/SiriMacAppUITestRunnerUITests/SiriMacAppUITestRunnerUITests.swift:1654: error: -[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testEdgeCase_SecurityEdgeCases] : XCTAssertTrue failed - Main window should exist
+    t =     2.92s Tear Down
+Test Case '-[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testEdgeCase_SecurityEdgeCases]' failed (3.177 seconds).
+Test Case '-[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testEdgeCase_VisualEdgeCases]' started.
+    t =     0.00s Start Test at 2025-07-12 20:13:46.621
+    t =     0.28s Set Up
+    t =     0.28s Open com.example.SiriMacAppUITestRunner
+    t =     0.28s     Launch com.example.SiriMacAppUITestRunner
+    t =     0.28s         Terminate com.example.SiriMacAppUITestRunner:11937
+    t =     1.57s         Wait for accessibility to load
+    t =     1.72s         Setting up automation session
+    t =     1.74s         Wait for com.example.SiriMacAppUITestRunner to idle
+    t =     2.75s Checking existence of `Window (First Match)`
+/Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/SiriMacAppUITestRunnerUITests/SiriMacAppUITestRunnerUITests.swift:1487: error: -[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testEdgeCase_VisualEdgeCases] : XCTAssertTrue failed - Main window should exist
+    t =     3.07s Tear Down
+Test Case '-[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testEdgeCase_VisualEdgeCases]' failed (3.342 seconds).
+Test Case '-[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testErrorHandling_ErrorInterface]' started.
+    t =     0.00s Start Test at 2025-07-12 20:13:49.963
+    t =     0.27s Set Up
+    t =     0.27s Open com.example.SiriMacAppUITestRunner
+    t =     0.28s     Launch com.example.SiriMacAppUITestRunner
+    t =     0.28s         Terminate com.example.SiriMacAppUITestRunner:11941
+    t =     1.68s         Wait for accessibility to load
+    t =     1.84s         Setting up automation session
+    t =     1.87s         Wait for com.example.SiriMacAppUITestRunner to idle
+    t =     1.87s Checking existence of `"Error Interface" Other`
+    t =     2.92s Error interface not present; skipping error handling checks.
+    t =     2.92s Tear Down
+Test Case '-[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testErrorHandling_ErrorInterface]' passed (3.178 seconds).
+Test Case '-[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testExample]' started.
+    t =     0.00s Start Test at 2025-07-12 20:13:53.142
+    t =     0.26s Set Up
+    t =     0.26s Open com.example.SiriMacAppUITestRunner
+    t =     0.26s     Launch com.example.SiriMacAppUITestRunner
+    t =     0.26s         Terminate com.example.SiriMacAppUITestRunner:11945
+    t =     1.53s         Wait for accessibility to load
+    t =     1.85s         Setting up automation session
+    t =     1.86s         Wait for com.example.SiriMacAppUITestRunner to idle
+    t =     2.98s Tear Down
+Test Case '-[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testExample]' passed (3.228 seconds).
+Test Case '-[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testFileAttachment_FileManagement]' started.
+    t =     0.00s Start Test at 2025-07-12 20:13:56.370
+    t =     0.26s Set Up
+    t =     0.27s Open com.example.SiriMacAppUITestRunner
+    t =     0.27s     Launch com.example.SiriMacAppUITestRunner
+    t =     0.27s         Terminate com.example.SiriMacAppUITestRunner:11948
+    t =     1.54s         Wait for accessibility to load
+    t =     1.84s         Setting up automation session
+    t =     1.86s         Wait for com.example.SiriMacAppUITestRunner to idle
+    t =     2.75s Checking existence of `"File Interface" Other`
+    t =     3.04s File interface not present; skipping file management checks.
+    t =     3.04s Tear Down
+Test Case '-[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testFileAttachment_FileManagement]' passed (3.297 seconds).
+Test Case '-[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testHotkeyFunctionality_GlobalHotkeys]' started.
+    t =     0.00s Start Test at 2025-07-12 20:13:59.667
+    t =     0.27s Set Up
+    t =     0.27s Open com.example.SiriMacAppUITestRunner
+    t =     0.27s     Launch com.example.SiriMacAppUITestRunner
+    t =     0.27s         Terminate com.example.SiriMacAppUITestRunner:11952
+    t =     1.56s         Wait for accessibility to load
+    t =     1.82s         Setting up automation session
+    t =     1.83s         Wait for com.example.SiriMacAppUITestRunner to idle
+    t =     2.68s Tear Down
+Test Case '-[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testHotkeyFunctionality_GlobalHotkeys]' passed (2.932 seconds).
+Test Case '-[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testLaunchPerformance]' started.
+    t =     0.00s Start Test at 2025-07-12 20:14:02.599
+    t =     0.29s Set Up
+    t =     0.30s Open com.example.SiriMacAppUITestRunner
+    t =     0.30s     Launch com.example.SiriMacAppUITestRunner
+    t =     0.30s         Terminate com.example.SiriMacAppUITestRunner:11957
+    t =     1.64s         Wait for accessibility to load
+    t =     1.94s         Setting up automation session
+    t =     1.96s         Wait for com.example.SiriMacAppUITestRunner to idle
+    t =     4.02s Open com.example.SiriMacAppUITestRunner
+    t =     4.03s     Launch com.example.SiriMacAppUITestRunner
+    t =     4.03s         Terminate com.example.SiriMacAppUITestRunner:11959
+    t =     5.29s         Wait for accessibility to load
+    t =     5.59s         Setting up automation session
+    t =     5.60s         Wait for com.example.SiriMacAppUITestRunner to idle
+    t =     7.44s Open com.example.SiriMacAppUITestRunner
+    t =     7.44s     Launch com.example.SiriMacAppUITestRunner
+    t =     7.44s         Terminate com.example.SiriMacAppUITestRunner:11965
+    t =     8.74s         Wait for accessibility to load
+    t =     8.99s         Setting up automation session
+    t =     9.00s         Wait for com.example.SiriMacAppUITestRunner to idle
+    t =    10.64s Open com.example.SiriMacAppUITestRunner
+    t =    10.64s     Launch com.example.SiriMacAppUITestRunner
+    t =    10.64s         Terminate com.example.SiriMacAppUITestRunner:11969
+    t =    12.01s         Wait for accessibility to load
+    t =    12.29s         Setting up automation session
+    t =    12.30s         Wait for com.example.SiriMacAppUITestRunner to idle
+    t =    13.18s Open com.example.SiriMacAppUITestRunner
+    t =    13.19s     Launch com.example.SiriMacAppUITestRunner
+    t =    13.19s         Terminate com.example.SiriMacAppUITestRunner:11986
+    t =    14.48s         Wait for accessibility to load
+    t =    14.77s         Setting up automation session
+    t =    14.79s         Wait for com.example.SiriMacAppUITestRunner to idle
+    t =    16.56s Open com.example.SiriMacAppUITestRunner
+    t =    16.57s     Launch com.example.SiriMacAppUITestRunner
+    t =    16.57s         Terminate com.example.SiriMacAppUITestRunner:11989
+    t =    17.91s         Wait for accessibility to load
+    t =    18.21s         Setting up automation session
+    t =    18.23s         Wait for com.example.SiriMacAppUITestRunner to idle
+/Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/SiriMacAppUITestRunnerUITests/SiriMacAppUITestRunnerUITests.swift:24: Test Case '-[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testLaunchPerformance]' measured [Duration (ApplicationLaunch), s] average: 0.403, relative standard deviation: 8.212%, values: [0.349349, 0.415485, 0.419378, 0.385372, 0.446220], performanceMetricID:com.apple.dt.XCTMetric_ApplicationLaunch-ApplicationLaunch.duration, baselineName: "", baselineAverage: , polarity: prefers smaller, maxPercentRegression: 10.000%, maxPercentRelativeStandardDeviation: 10.000%, maxRegression: 0.000, maxStandardDeviation: 0.000
+    t =    20.00s Tear Down
+Test Case '-[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testLaunchPerformance]' passed (20.273 seconds).
+Test Case '-[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testPerformanceMonitoring_PerformanceInterface]' started.
+    t =     0.00s Start Test at 2025-07-12 20:14:22.873
+    t =     0.26s Set Up
+    t =     0.27s Open com.example.SiriMacAppUITestRunner
+    t =     0.27s     Launch com.example.SiriMacAppUITestRunner
+    t =     0.27s         Terminate com.example.SiriMacAppUITestRunner:11992
+    t =     1.58s         Wait for accessibility to load
+    t =     1.82s         Setting up automation session
+    t =     1.83s         Wait for com.example.SiriMacAppUITestRunner to idle
+    t =     2.67s Checking existence of `"Performance Interface" Other`
+    t =     2.90s Performance interface not present; skipping performance checks.
+    t =     2.90s Tear Down
+Test Case '-[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testPerformanceMonitoring_PerformanceInterface]' passed (3.169 seconds).
+Test Case '-[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testPermissionDialog_AccessibilityAndKeyboardNavigation]' started.
+    t =     0.00s Start Test at 2025-07-12 20:14:26.043
+    t =     0.25s Set Up
+    t =     0.26s Open com.example.SiriMacAppUITestRunner
+    t =     0.26s     Launch com.example.SiriMacAppUITestRunner
+    t =     0.26s         Terminate com.example.SiriMacAppUITestRunner:11996
+    t =     1.60s         Wait for accessibility to load
+    t =     1.85s         Setting up automation session
+    t =     1.86s         Wait for com.example.SiriMacAppUITestRunner to idle
+    t =     2.78s Checking existence of `"Accessibility Permission" Dialog`
+    t =     3.02s Permission dialog not present; skipping accessibility checks.
+    t =     3.02s Tear Down
+Test Case '-[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testPermissionDialog_AccessibilityAndKeyboardNavigation]' passed (3.282 seconds).
+Test Case '-[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testPermissionDialog_AccessibilityCompliance]' started.
+    t =     0.00s Start Test at 2025-07-12 20:14:29.325
+    t =     0.26s Set Up
+    t =     0.26s Open com.example.SiriMacAppUITestRunner
+    t =     0.26s     Launch com.example.SiriMacAppUITestRunner
+    t =     0.27s         Terminate com.example.SiriMacAppUITestRunner:12002
+    t =     1.56s         Wait for accessibility to load
+    t =     1.80s         Setting up automation session
+    t =     1.81s         Wait for com.example.SiriMacAppUITestRunner to idle
+    t =     2.67s Checking existence of `"Accessibility Permission" Dialog`
+    t =     2.93s Permission dialog not present; skipping accessibility compliance checks.
+    t =     2.94s Tear Down
+Test Case '-[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testPermissionDialog_AccessibilityCompliance]' passed (3.208 seconds).
+Test Case '-[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testPermissionDialog_AccessibilityFeatures]' started.
+    t =     0.00s Start Test at 2025-07-12 20:14:32.534
+    t =     0.29s Set Up
+    t =     0.29s Open com.example.SiriMacAppUITestRunner
+    t =     0.30s     Launch com.example.SiriMacAppUITestRunner
+    t =     0.30s         Terminate com.example.SiriMacAppUITestRunner:12005
+    t =     1.63s         Wait for accessibility to load
+    t =     1.89s         Setting up automation session
+    t =     1.90s         Wait for com.example.SiriMacAppUITestRunner to idle
+    t =     3.22s Checking existence of `"Accessibility Permission" Dialog`
+    t =     3.45s Permission dialog not present; skipping accessibility features checks.
+    t =     3.45s Tear Down
+Test Case '-[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testPermissionDialog_AccessibilityFeatures]' passed (3.719 seconds).
+Test Case '-[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testPermissionDialog_AccessibilityTesting]' started.
+    t =     0.00s Start Test at 2025-07-12 20:14:36.252
+    t =     0.30s Set Up
+    t =     0.30s Open com.example.SiriMacAppUITestRunner
+    t =     0.31s     Launch com.example.SiriMacAppUITestRunner
+    t =     0.31s         Terminate com.example.SiriMacAppUITestRunner:12010
+    t =     1.65s         Wait for accessibility to load
+    t =     1.92s         Setting up automation session
+    t =     1.93s         Wait for com.example.SiriMacAppUITestRunner to idle
+    t =     3.29s Checking existence of `"Accessibility Permission" Dialog`
+    t =     3.50s Permission dialog not present; skipping accessibility testing checks.
+    t =     3.50s Tear Down
+Test Case '-[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testPermissionDialog_AccessibilityTesting]' passed (3.748 seconds).
+Test Case '-[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testPermissionDialog_AppIntegration]' started.
+    t =     0.00s Start Test at 2025-07-12 20:14:40.001
+    t =     0.26s Set Up
+    t =     0.26s Open com.example.SiriMacAppUITestRunner
+    t =     0.26s     Launch com.example.SiriMacAppUITestRunner
+    t =     0.26s         Terminate com.example.SiriMacAppUITestRunner:12016
+    t =     1.57s         Wait for accessibility to load
+    t =     1.77s         Setting up automation session
+    t =     1.78s         Wait for com.example.SiriMacAppUITestRunner to idle
+    t =     3.03s Checking existence of `"Accessibility Permission" Dialog`
+    t =     3.25s Permission dialog not present; skipping app integration checks.
+    t =     3.25s Tear Down
+Test Case '-[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testPermissionDialog_AppIntegration]' passed (3.513 seconds).
+Test Case '-[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testPermissionDialog_ButtonOrderAndDismissal]' started.
+    t =     0.00s Start Test at 2025-07-12 20:14:43.514
+    t =     0.27s Set Up
+    t =     0.27s Open com.example.SiriMacAppUITestRunner
+    t =     0.27s     Launch com.example.SiriMacAppUITestRunner
+    t =     0.27s         Terminate com.example.SiriMacAppUITestRunner:12021
+    t =     1.58s         Wait for accessibility to load
+    t =     1.81s         Setting up automation session
+    t =     1.82s         Wait for com.example.SiriMacAppUITestRunner to idle
+    t =     3.10s Checking existence of `"Accessibility Permission" Dialog`
+    t =     3.31s Permission dialog not present; skipping button order and dismissal checks.
+    t =     3.31s Tear Down
+Test Case '-[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testPermissionDialog_ButtonOrderAndDismissal]' passed (3.584 seconds).
+Test Case '-[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testPermissionDialog_EdgeCases]' started.
+    t =     0.00s Start Test at 2025-07-12 20:14:47.098
+    t =     0.27s Set Up
+    t =     0.27s Open com.example.SiriMacAppUITestRunner
+    t =     0.27s     Launch com.example.SiriMacAppUITestRunner
+    t =     0.27s         Terminate com.example.SiriMacAppUITestRunner:12025
+    t =     1.56s         Wait for accessibility to load
+    t =     1.78s         Setting up automation session
+    t =     1.79s         Wait for com.example.SiriMacAppUITestRunner to idle
+    t =     2.95s Checking existence of `"Accessibility Permission" Dialog`
+    t =     3.31s Permission dialog not present; skipping edge case checks.
+    t =     3.31s Tear Down
+Test Case '-[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testPermissionDialog_EdgeCases]' passed (3.589 seconds).
+Test Case '-[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testPermissionDialog_ErrorHandling]' started.
+    t =     0.00s Start Test at 2025-07-12 20:14:50.687
+    t =     0.27s Set Up
+    t =     0.28s Open com.example.SiriMacAppUITestRunner
+    t =     0.28s     Launch com.example.SiriMacAppUITestRunner
+    t =     0.28s         Terminate com.example.SiriMacAppUITestRunner:12030
+    t =     1.55s         Wait for accessibility to load
+    t =     1.82s         Setting up automation session
+    t =     1.83s         Wait for com.example.SiriMacAppUITestRunner to idle
+    t =     3.26s Checking existence of `"Accessibility Permission" Dialog`
+    t =     3.54s Permission dialog not present; skipping error handling checks.
+    t =     3.54s Tear Down
+Test Case '-[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testPermissionDialog_ErrorHandling]' passed (3.795 seconds).
+Test Case '-[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testPermissionDialog_GrantAndDeny]' started.
+    t =     0.00s Start Test at 2025-07-12 20:14:54.484
+    t =     0.29s Set Up
+    t =     0.29s Open com.example.SiriMacAppUITestRunner
+    t =     0.29s     Launch com.example.SiriMacAppUITestRunner
+    t =     0.29s         Terminate com.example.SiriMacAppUITestRunner:12035
+    t =     1.57s         Wait for accessibility to load
+    t =     1.85s         Setting up automation session
+    t =     1.87s         Wait for com.example.SiriMacAppUITestRunner to idle
+    t =     3.15s Waiting 5.0s for Application 'com.example.SiriMacAppUITestRunner' to exist
+    t =     4.21s     Checking `Expect predicate `existsNoRetry == 1` for object Application 'com.example.SiriMacAppUITestRunner'`
+    t =     4.21s         Checking existence of `Application 'com.example.SiriMacAppUITestRunner'`
+    t =     4.53s Tear Down
+Test Case '-[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testPermissionDialog_GrantAndDeny]' passed (4.969 seconds).
+Test Case '-[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testPermissionDialog_Internationalization]' started.
+    t =     0.00s Start Test at 2025-07-12 20:14:59.454
+    t =     0.75s Set Up
+    t =     0.76s Open com.example.SiriMacAppUITestRunner
+    t =     0.76s     Launch com.example.SiriMacAppUITestRunner
+    t =     0.76s         Terminate com.example.SiriMacAppUITestRunner:12041
+    t =     2.11s         Wait for accessibility to load
+    t =     2.40s         Setting up automation session
+    t =     2.42s         Wait for com.example.SiriMacAppUITestRunner to idle
+    t =     3.71s Checking existence of `"Accessibility Permission" Dialog`
+    t =     4.00s Permission dialog not present; skipping internationalization checks.
+    t =     4.00s Tear Down
+Test Case '-[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testPermissionDialog_Internationalization]' passed (4.259 seconds).
+Test Case '-[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testPermissionDialog_PerformanceAndResponsiveness]' started.
+    t =     0.00s Start Test at 2025-07-12 20:15:03.714
+    t =     0.31s Set Up
+    t =     0.31s Open com.example.SiriMacAppUITestRunner
+    t =     0.32s     Launch com.example.SiriMacAppUITestRunner
+    t =     0.32s         Terminate com.example.SiriMacAppUITestRunner:12054
+    t =     1.62s         Wait for accessibility to load
+    t =     1.91s         Setting up automation session
+    t =     1.93s         Wait for com.example.SiriMacAppUITestRunner to idle
+    t =     3.21s Checking existence of `"Accessibility Permission" Dialog`
+    t =     3.46s Permission dialog not present; skipping performance checks.
+    t =     3.46s Tear Down
+Test Case '-[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testPermissionDialog_PerformanceAndResponsiveness]' passed (3.723 seconds).
+Test Case '-[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testPermissionDialog_PerformanceOptimization]' started.
+    t =     0.00s Start Test at 2025-07-12 20:15:07.437
+    t =     0.30s Set Up
+    t =     0.30s Open com.example.SiriMacAppUITestRunner
+    t =     0.30s     Launch com.example.SiriMacAppUITestRunner
+    t =     0.30s         Terminate com.example.SiriMacAppUITestRunner:12064
+    t =     1.79s         Wait for accessibility to load
+    t =     2.06s         Setting up automation session
+    t =     2.08s         Wait for com.example.SiriMacAppUITestRunner to idle
+    t =     3.48s Checking existence of `"Accessibility Permission" Dialog`
+    t =     3.72s Permission dialog not present; skipping performance optimization checks.
+    t =     3.73s Tear Down
+Test Case '-[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testPermissionDialog_PerformanceOptimization]' passed (4.003 seconds).
+Test Case '-[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testPermissionDialog_ResponsiveDesign]' started.
+    t =     0.00s Start Test at 2025-07-12 20:15:11.441
+    t =     0.30s Set Up
+    t =     0.30s Open com.example.SiriMacAppUITestRunner
+    t =     0.30s     Launch com.example.SiriMacAppUITestRunner
+    t =     0.30s         Terminate com.example.SiriMacAppUITestRunner:12068
+    t =     1.66s         Wait for accessibility to load
+    t =     1.97s         Setting up automation session
+    t =     1.98s         Wait for com.example.SiriMacAppUITestRunner to idle
+    t =     2.85s Checking existence of `"Accessibility Permission" Dialog`
+    t =     4.02s Permission dialog not present; skipping responsive design checks.
+    t =     4.03s Tear Down
+Test Case '-[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testPermissionDialog_ResponsiveDesign]' passed (4.333 seconds).
+Test Case '-[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testPermissionDialog_SecurityAndPrivacy]' started.
+    t =     0.00s Start Test at 2025-07-12 20:15:15.775
+    t =     0.37s Set Up
+    t =     0.37s Open com.example.SiriMacAppUITestRunner
+    t =     0.37s     Launch com.example.SiriMacAppUITestRunner
+    t =     0.37s         Terminate com.example.SiriMacAppUITestRunner:12073
+    t =     2.57s         Wait for accessibility to load
+    t =     2.93s         Setting up automation session
+    t =     2.95s         Wait for com.example.SiriMacAppUITestRunner to idle
+    t =     4.26s Checking existence of `"Accessibility Permission" Dialog`
+    t =     4.51s Permission dialog not present; skipping security and privacy checks.
+    t =     4.51s Tear Down
+Test Case '-[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testPermissionDialog_SecurityAndPrivacy]' passed (4.773 seconds).
+Test Case '-[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testPermissionDialog_StateManagement]' started.
+    t =     0.00s Start Test at 2025-07-12 20:15:20.548
+    t =     0.25s Set Up
+    t =     0.26s Open com.example.SiriMacAppUITestRunner
+    t =     0.26s     Launch com.example.SiriMacAppUITestRunner
+    t =     0.26s         Terminate com.example.SiriMacAppUITestRunner:12079
+    t =     1.66s         Wait for accessibility to load
+    t =     2.34s         Setting up automation session
+    t =     2.37s         Wait for com.example.SiriMacAppUITestRunner to idle
+    t =     2.38s Checking existence of `"Accessibility Permission" Dialog`
+    t =     4.54s Permission dialog not present; skipping state management checks.
+    t =     4.54s Tear Down
+Test Case '-[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testPermissionDialog_StateManagement]' passed (4.848 seconds).
+Test Case '-[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testPermissionDialog_SystemIntegration]' started.
+    t =     0.00s Start Test at 2025-07-12 20:15:25.397
+    t =     0.31s Set Up
+    t =     0.32s Open com.example.SiriMacAppUITestRunner
+    t =     0.32s     Launch com.example.SiriMacAppUITestRunner
+    t =     0.32s         Terminate com.example.SiriMacAppUITestRunner:12084
+    t =     1.63s         Wait for accessibility to load
+    t =     1.88s         Setting up automation session
+    t =     1.89s         Wait for com.example.SiriMacAppUITestRunner to idle
+    t =     3.05s Checking existence of `"Accessibility Permission" Dialog`
+    t =     3.30s Permission dialog not present; skipping system integration checks.
+    t =     3.30s Tear Down
+Test Case '-[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testPermissionDialog_SystemIntegration]' passed (3.670 seconds).
+Test Case '-[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testPermissionDialog_UserInteractionScenarios]' started.
+    t =     0.00s Start Test at 2025-07-12 20:15:29.067
+    t =     0.27s Set Up
+    t =     0.28s Open com.example.SiriMacAppUITestRunner
+    t =     0.28s     Launch com.example.SiriMacAppUITestRunner
+    t =     0.28s         Terminate com.example.SiriMacAppUITestRunner:12090
+    t =     1.67s         Wait for accessibility to load
+    t =     2.14s         Setting up automation session
+    t =     2.15s         Wait for com.example.SiriMacAppUITestRunner to idle
+    t =     3.42s Checking existence of `"Accessibility Permission" Dialog`
+    t =     3.64s Permission dialog not present; skipping user interaction checks.
+    t =     3.64s Tear Down
+Test Case '-[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testPermissionDialog_UserInteractionScenarios]' passed (3.919 seconds).
+Test Case '-[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testPermissionDialog_UserWorkflows]' started.
+    t =     0.00s Start Test at 2025-07-12 20:15:32.987
+    t =     0.25s Set Up
+    t =     0.26s Open com.example.SiriMacAppUITestRunner
+    t =     0.26s     Launch com.example.SiriMacAppUITestRunner
+    t =     0.26s         Terminate com.example.SiriMacAppUITestRunner:12094
+    t =     1.61s         Wait for accessibility to load
+    t =     1.87s         Setting up automation session
+    t =     1.89s         Wait for com.example.SiriMacAppUITestRunner to idle
+    t =     2.78s Unable to monitor event loop
+    t =     2.79s Checking existence of `"Accessibility Permission" Dialog`
+    t =     3.79s Checking existence of `"Accessibility Permission" Dialog` (retry 1)
+    t =     4.80s Checking existence of `"Accessibility Permission" Dialog` (retry 2)
+/Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/SiriMacAppUITestRunnerUITests/SiriMacAppUITestRunnerUITests.swift:466: error: -[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testPermissionDialog_UserWorkflows] : Failed to get matching snapshots: Lost connection to the application (pid 12098). (Underlying Error: Couldn’t communicate with a helper application. Try your operation again. If that fails, quit and relaunch the application and try again. connection to service created from an endpoint)
+    t =     4.82s Tear Down
+Test Case '-[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testPermissionDialog_UserWorkflows]' failed (5.028 seconds).
+Test Case '-[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testSettingsManagement_SettingsInterface]' started.
+    t =     0.00s Start Test at 2025-07-12 20:15:38.015
+    t =     0.01s Set Up
+    t =     0.01s Open com.example.SiriMacAppUITestRunner
+    t =     0.01s     Launch com.example.SiriMacAppUITestRunner
+    t =     0.01s         Terminate com.example.SiriMacAppUITestRunner:12098
+/Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/SiriMacAppUITestRunnerUITests/SiriMacAppUITestRunnerUITests.swift:760: error: -[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testSettingsManagement_SettingsInterface] : Failed to load AX for com.example.SiriMacAppUITestRunner (pid:12104): Not authorized for performing UI testing actions.
+    t =     1.33s Tear Down
+Test Case '-[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testSettingsManagement_SettingsInterface]' failed (1.336 seconds).
+Test Case '-[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testTextSummarization_SummarizationInterface]' started.
+    t =     0.00s Start Test at 2025-07-12 20:15:39.351
+    t =     0.00s Set Up
+    t =     0.01s         Open com.example.SiriMacAppUITestRunner
+    t =     0.01s             Launch com.example.SiriMacAppUITestRunner
+    t =     0.01s                 Terminate com.example.SiriMacAppUITestRunner:12104
+/Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/SiriMacAppUITestRunnerUITests/SiriMacAppUITestRunnerUITests.swift:689: error: -[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testTextSummarization_SummarizationInterface] : Failed to load AX for com.example.SiriMacAppUITestRunner (pid:12106): Not authorized for performing UI testing actions.
+    t =     1.29s Tear Down
+Test Case '-[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testTextSummarization_SummarizationInterface]' failed (1.293 seconds).
+Test Case '-[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testUIRegression_AccessibilityConsistency]' started.
+    t =     0.00s Start Test at 2025-07-12 20:15:40.645
+    t =     0.00s Set Up
+    t =     0.01s                 Open com.example.SiriMacAppUITestRunner
+    t =     0.01s                     Launch com.example.SiriMacAppUITestRunner
+    t =     0.01s                         Terminate com.example.SiriMacAppUITestRunner:12106
+/Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/SiriMacAppUITestRunnerUITests/SiriMacAppUITestRunnerUITests.swift:1044: error: -[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testUIRegression_AccessibilityConsistency] : Failed to load AX for com.example.SiriMacAppUITestRunner (pid:12109): Not authorized for performing UI testing actions.
+    t =     1.30s Tear Down
+Test Case '-[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testUIRegression_AccessibilityConsistency]' failed (1.303 seconds).
+Test Case '-[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testUIRegression_AutomatedAccessibilityAudit]' started.
+    t =     0.00s Start Test at 2025-07-12 20:15:41.948
+    t =     0.00s Set Up
+    t =     0.01s                         Open com.example.SiriMacAppUITestRunner
+    t =     0.01s                             Launch com.example.SiriMacAppUITestRunner
+    t =     0.01s                                 Terminate com.example.SiriMacAppUITestRunner:12109
+/Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/SiriMacAppUITestRunnerUITests/SiriMacAppUITestRunnerUITests.swift:1177: error: -[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testUIRegression_AutomatedAccessibilityAudit] : Failed to load AX for com.example.SiriMacAppUITestRunner (pid:12110): Not authorized for performing UI testing actions.
+    t =     1.29s Tear Down
+Test Case '-[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testUIRegression_AutomatedAccessibilityAudit]' failed (1.294 seconds).
+Test Case '-[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testUIRegression_AutomatedLayoutValidation]' started.
+    t =     0.00s Start Test at 2025-07-12 20:15:43.242
+    t =     0.00s Set Up
+    t =     0.01s                                 Open com.example.SiriMacAppUITestRunner
+    t =     0.01s                                     Launch com.example.SiriMacAppUITestRunner
+    t =     0.01s                                         Terminate com.example.SiriMacAppUITestRunner:12110
+/Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/SiriMacAppUITestRunnerUITests/SiriMacAppUITestRunnerUITests.swift:1258: error: -[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testUIRegression_AutomatedLayoutValidation] : Failed to load AX for com.example.SiriMacAppUITestRunner (pid:12111): Not authorized for performing UI testing actions.
+    t =     1.33s Tear Down
+Test Case '-[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testUIRegression_AutomatedLayoutValidation]' failed (1.329 seconds).
+Test Case '-[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testUIRegression_AutomatedPerformanceBenchmark]' started.
+    t =     0.00s Start Test at 2025-07-12 20:15:44.572
+    t =     0.00s Set Up
+    t =     0.01s                                         Open com.example.SiriMacAppUITestRunner
+    t =     0.01s                                             Launch com.example.SiriMacAppUITestRunner
+    t =     0.01s                                                 Terminate com.example.SiriMacAppUITestRunner:12111
+/Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/SiriMacAppUITestRunnerUITests/SiriMacAppUITestRunnerUITests.swift:1220: error: -[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testUIRegression_AutomatedPerformanceBenchmark] : Failed to load AX for com.example.SiriMacAppUITestRunner (pid:12113): Not authorized for performing UI testing actions.
+    t =     1.29s Tear Down
+Test Case '-[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testUIRegression_AutomatedPerformanceBenchmark]' failed (1.296 seconds).
+Test Case '-[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testUIRegression_AutomatedScreenshotComparison]' started.
+    t =     0.00s Start Test at 2025-07-12 20:15:45.869
+    t =     0.01s Set Up
+    t =     0.01s                                                 Open com.example.SiriMacAppUITestRunner
+    t =     0.01s                                                     Launch com.example.SiriMacAppUITestRunner
+    t =     0.02s                                                         Terminate com.example.SiriMacAppUITestRunner:12113
+/Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/SiriMacAppUITestRunnerUITests/SiriMacAppUITestRunnerUITests.swift:1137: error: -[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testUIRegression_AutomatedScreenshotComparison] : Failed to load AX for com.example.SiriMacAppUITestRunner (pid:12117): Not authorized for performing UI testing actions.
+    t =     1.34s Tear Down
+Test Case '-[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testUIRegression_AutomatedScreenshotComparison]' failed (1.340 seconds).
+Test Case '-[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testUIRegression_CrossPlatformConsistency]' started.
+    t =     0.00s Start Test at 2025-07-12 20:15:47.210
+    t =     0.01s Set Up
+    t =     0.01s                                                         Open com.example.SiriMacAppUITestRunner
+    t =     0.02s                                                             Launch com.example.SiriMacAppUITestRunner
+    t =     0.02s                                                                 Terminate com.example.SiriMacAppUITestRunner:12117
+/Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/SiriMacAppUITestRunnerUITests/SiriMacAppUITestRunnerUITests.swift:1105: error: -[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testUIRegression_CrossPlatformConsistency] : Failed to load AX for com.example.SiriMacAppUITestRunner (pid:12119): Not authorized for performing UI testing actions.
+    t =     1.32s Tear Down
+Test Case '-[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testUIRegression_CrossPlatformConsistency]' failed (1.320 seconds).
+Test Case '-[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testUIRegression_LayoutStability]' started.
+    t =     0.00s Start Test at 2025-07-12 20:15:48.530
+    t =     0.01s Set Up
+    t =     0.01s                                                                 Open com.example.SiriMacAppUITestRunner
+    t =     0.01s                                                                     Launch com.example.SiriMacAppUITestRunner
+    t =     0.01s                                                                         Terminate com.example.SiriMacAppUITestRunner:12119
+/Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/SiriMacAppUITestRunnerUITests/SiriMacAppUITestRunnerUITests.swift:994: error: -[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testUIRegression_LayoutStability] : Failed to load AX for com.example.SiriMacAppUITestRunner (pid:12120): Not authorized for performing UI testing actions.
+    t =     1.30s Tear Down
+Test Case '-[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testUIRegression_LayoutStability]' failed (1.304 seconds).
+Test Case '-[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testUIRegression_PerformanceStability]' started.
+    t =     0.00s Start Test at 2025-07-12 20:15:49.834
+    t =     0.00s Set Up
+    t =     0.01s                                                                         Open com.example.SiriMacAppUITestRunner
+    t =     0.01s                                                                             Launch com.example.SiriMacAppUITestRunner
+    t =     0.01s                                                                                 Terminate com.example.SiriMacAppUITestRunner:12120
+/Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/SiriMacAppUITestRunnerUITests/SiriMacAppUITestRunnerUITests.swift:1078: error: -[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testUIRegression_PerformanceStability] : Failed to load AX for com.example.SiriMacAppUITestRunner (pid:12124): Not authorized for performing UI testing actions.
+    t =     1.33s Tear Down
+Test Case '-[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testUIRegression_PerformanceStability]' failed (1.332 seconds).
+Test Case '-[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testUIRegression_VisualConsistency]' started.
+    t =     0.00s Start Test at 2025-07-12 20:15:51.167
+    t =     0.01s Set Up
+    t =     0.01s                                                                                 Open com.example.SiriMacAppUITestRunner
+    t =     0.01s                                                                                     Launch com.example.SiriMacAppUITestRunner
+    t =     0.01s                                                                                         Terminate com.example.SiriMacAppUITestRunner:12124
+/Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/SiriMacAppUITestRunnerUITests/SiriMacAppUITestRunnerUITests.swift:955: error: -[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testUIRegression_VisualConsistency] : Failed to load AX for com.example.SiriMacAppUITestRunner (pid:12125): Not authorized for performing UI testing actions.
+    t =     1.30s Tear Down
+Test Case '-[SiriMacAppUITestRunnerUITests.SiriMacAppUITestRunnerUITests testUIRegression_VisualConsistency]' failed (1.305 seconds).
+Test Suite 'SiriMacAppUITestRunnerUITests' failed at 2025-07-12 20:15:52.472.
+	 Executed 51 tests, with 24 failures (0 unexpected) in 187.191 (187.217) seconds
+Test Suite 'TaskDetailsUITests' started at 2025-07-12 20:15:52.472.
+Test Case '-[SiriMacAppUITestRunnerUITests.TaskDetailsUITests testClickingTaskShowsDetailsPage]' started.
+    t =     0.00s Start Test at 2025-07-12 20:15:52.473
+    t =     0.01s Set Up
+    t =     0.01s                                                                                             Open com.example.SiriMacAppUITestRunner
+    t =     0.01s                                                                                                 Launch com.example.SiriMacAppUITestRunner
+    t =     0.01s                                                                                                     Terminate com.example.SiriMacAppUITestRunner:12125
+/Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/SiriMacAppUITestRunnerUITests/TaskDetailsUITests.swift:9: error: -[SiriMacAppUITestRunnerUITests.TaskDetailsUITests testClickingTaskShowsDetailsPage] : Failed to load AX for com.example.SiriMacAppUITestRunner (pid:12126): Not authorized for performing UI testing actions.
+    t =     1.29s Tear Down
+Test Case '-[SiriMacAppUITestRunnerUITests.TaskDetailsUITests testClickingTaskShowsDetailsPage]' failed (1.289 seconds).
+Test Suite 'TaskDetailsUITests' failed at 2025-07-12 20:15:53.763.
+	 Executed 1 test, with 1 failure (0 unexpected) in 1.289 (1.290) seconds
+Test Suite 'TaskNameEditingUITests' started at 2025-07-12 20:15:53.763.
+Test Case '-[SiriMacAppUITestRunnerUITests.TaskNameEditingUITests testEditButton_IsAccessible]' started.
+    t =     0.00s Start Test at 2025-07-12 20:15:53.764
+    t =     0.00s Set Up
+2025-07-12 20:15:53.770124+0200 SiriMacAppUITestRunnerUITests-Runner[11864:182981] [general] *** Assertion failure in -[XCUIApplication init], XCUIApplication.m:113
+/Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/SiriMacAppUITestRunnerUITests/TaskNameEditingUITests.swift:9: error: -[SiriMacAppUITestRunnerUITests.TaskNameEditingUITests testEditButton_IsAccessible] : No target application path specified via test configuration: <XCTestConfiguration: 0x7fe964e04510>
+	                  testBundleURL:file:///Users/sergioabad/Library/Developer/Xcode/DerivedData/SiriMacAppUITestRunner-bugbodoakkkalqakmwliiqlwjsgr/Build/Products/Debug/SiriMacAppUITestRunnerUITests-Runner.app/Contents/PlugIns/SiriMacAppUITestRunnerUITests.xctest/
+	         testBundleRelativePath:Contents/PlugIns/SiriMacAppUITestRunnerUITests.xctest
+	              productModuleName:SiriMacAppUITestRunnerUITests
+	                  testSelection:<XCTTestSelection: 0x600003a508d0>
+	            identifiersToRun:(null)
+	            identifiersToSkip:
+	            tagsToRun:(null)
+	            tagsToSkip:<XCTTagSelection: 0x600003450500>
+	            mode:and
+	            tags:{(
+)}
+	  includeXCTests:NO
+
+
+	             reportResultsToIDE:YES
+	               testsDrivenByIDE:NO
+	inProcessParallelizationEnabled:YES
+	              sessionIdentifier:6DF64ECB-DEE0-42F7-836A-CAB82958360F
+	      disablePerformanceMetrics:NO
+	treatMissingBaselinesAsFailures:NO
+	                baselineFileURL:(null)
+	       baselineFileRelativePath:(null)
+	          targetApplicationPath:(null)
+	      targetApplicationBundleID:(null)
+	 testApplicationDependencies:
+{
+    "com.example.SiriMacAppUITestRunner" = "/Users/sergioabad/Library/Developer/Xcode/DerivedData/SiriMacAppUITestRunner-bugbodoakkkalqakmwliiqlwjsgr/Build/Products/Debug/SiriMacAppUITestRunner.app";
+    "com.example.SiriMacAppUITestRunnerUITests.xctrunner" = "/Users/sergioabad/Library/Developer/Xcode/DerivedData/SiriMacAppUITestRunner-bugbodoakkkalqakmwliiqlwjsgr/Build/Products/Debug/SiriMacAppUITestRunnerUITests-Runner.app";
+}
+	 bundleIDsForCrashReportEmphasis:
+{(
+    "com.example.SiriMacAppUITestRunnerUITests",
+    "com.example.SiriMacAppUITestRunner"
+)}
+	 testApplicationUserOverrides:(null)
+	     targetApplicationArguments:
+	   targetApplicationEnvironment:
+{
+    "APP_DISTRIBUTOR_ID_OVERRIDE" = "com.apple.AppStore";
+    "DYLD_FRAMEWORK_PATH" = "/Users/sergioabad/Library/Developer/Xcode/DerivedData/SiriMacAppUITestRunner-bugbodoakkkalqakmwliiqlwjsgr/Build/Products/Debug";
+    "DYLD_LIBRARY_PATH" = "/Users/sergioabad/Library/Developer/Xcode/DerivedData/SiriMacAppUITestRunner-bugbodoakkkalqakmwliiqlwjsgr/Build/Products/Debug";
+    "XCODE_SCHEME_NAME" = SiriMacAppUITestRunner;
+    "__XCODE_BUILT_PRODUCTS_DIR_PATHS" = "/Users/sergioabad/Library/Developer/Xcode/DerivedData/SiriMacAppUITestRunner-bugbodoakkkalqakmwliiqlwjsgr/Build/Products/Debug";
+    "__XPC_DYLD_FRAMEWORK_PATH" = "/Users/sergioabad/Library/Developer/Xcode/DerivedData/SiriMacAppUITestRunner-bugbodoakkkalqakmwliiqlwjsgr/Build/Products/Debug";
+    "__XPC_DYLD_LIBRARY_PATH" = "/Users/sergioabad/Library/Developer/Xcode/DerivedData/SiriMacAppUITestRunner-bugbodoakkkalqakmwliiqlwjsgr/Build/Products/Debug";
+}
+	                  reportActivities:YES
+	          testsMustRunOnMainThread:YES
+	            initializeForUITesting:YES
+	            traceCollectionEnabled:(null)
+	 enablePerformanceTestsDiagnostics:(null)
+	 aggregateStatisticsBeforeCrash:
+{
+    XCSuiteRecordsKey =     {
+    };
+}
+	        automationFrameworkPath:/System/Library/PrivateFrameworks/XCTAutomationSupport.framework
+	                     emitOSLogs:NO
+	       systemAttachmentLifetime:deleteOnSuccess
+	         userAttachmentLifetime:deleteOnSuccess
+	   preferredScreenCaptureFormat:screenRecording
+	   gatherLocalizableStringsData:NO
+	          testExecutionOrdering:alphabetical
+	    randomExecutionOrderingSeed:(null)
+	               repetitionPolicy:<XCTRepetitionPolicy: 0x600003450560>
+	            mode:None
+	            maximumIterations:1
+	            repeatInNewRunnerProcess:NO
+
+	    runtimeIssueDetectionPolicy: <XCTRuntimeIssueDetectionPolicy: 0x6000034507a0>
+	            detectionEnabled:NO
+	            severity:failure
+
+	            testTimeoutsEnabled:NO
+	              leaksCheckingMode:off
+	 defaultTestExecutionTimeAllowance:600
+	 maximumTestExecutionTimeAllowance:0
+	                IDECapabilities:<XCTCapabilities: 0x6000036501b0>: {
+    "XCTIssue capability" = 1;
+    "daemon container sandbox extension" = 1;
+    "delayed attachment transfer" = 1;
+    "expected failure test capability" = 1;
+    "in-process test parallelization capability" = 1;
+    "request diagnostics for specific devices" = 1;
+    "runner plan" = 1;
+    "skipped suite capability" = 1;
+    "skipped test capability" = 1;
+    "test case run configurations" = 1;
+    "test iterations" = 2;
+    "test timeout capability" = 1;
+    traits = 1;
+    "ubiquitous test identifiers" = 1;
+}
+	         applicationBundleInfos:
+{
+    "com.example.SiriMacAppUITestRunner" = "<XCTApplicationBundleInfo localizations:[en] infoDictionary:[]>";
+    "com.example.SiriMacAppUITestRunnerUITests.xctrunner" = "<XCTApplicationBundleInfo localizations:[en] infoDictionary:[]>";
+}
+ (NSInternalInconsistencyException)
+    t =     0.03s Tear Down
+Test Case '-[SiriMacAppUITestRunnerUITests.TaskNameEditingUITests testEditButton_IsAccessible]' failed (0.028 seconds).
+Test Case '-[SiriMacAppUITestRunnerUITests.TaskNameEditingUITests testEditButton_IsVisibleForTasks]' started.
+    t =     0.00s Start Test at 2025-07-12 20:15:53.792
+    t =     0.00s Set Up
+2025-07-12 20:15:53.797311+0200 SiriMacAppUITestRunnerUITests-Runner[11864:182981] [general] *** Assertion failure in -[XCUIApplication init], XCUIApplication.m:113
+/Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/SiriMacAppUITestRunnerUITests/TaskNameEditingUITests.swift:9: error: -[SiriMacAppUITestRunnerUITests.TaskNameEditingUITests testEditButton_IsVisibleForTasks] : No target application path specified via test configuration: <XCTestConfiguration: 0x7fe964e04510>
+	                  testBundleURL:file:///Users/sergioabad/Library/Developer/Xcode/DerivedData/SiriMacAppUITestRunner-bugbodoakkkalqakmwliiqlwjsgr/Build/Products/Debug/SiriMacAppUITestRunnerUITests-Runner.app/Contents/PlugIns/SiriMacAppUITestRunnerUITests.xctest/
+	         testBundleRelativePath:Contents/PlugIns/SiriMacAppUITestRunnerUITests.xctest
+	              productModuleName:SiriMacAppUITestRunnerUITests
+	                  testSelection:<XCTTestSelection: 0x600003a508d0>
+	            identifiersToRun:(null)
+	            identifiersToSkip:
+	            tagsToRun:(null)
+	            tagsToSkip:<XCTTagSelection: 0x600003450500>
+	            mode:and
+	            tags:{(
+)}
+	  includeXCTests:NO
+
+
+	             reportResultsToIDE:YES
+	               testsDrivenByIDE:NO
+	inProcessParallelizationEnabled:YES
+	              sessionIdentifier:6DF64ECB-DEE0-42F7-836A-CAB82958360F
+	      disablePerformanceMetrics:NO
+	treatMissingBaselinesAsFailures:NO
+	                baselineFileURL:(null)
+	       baselineFileRelativePath:(null)
+	          targetApplicationPath:(null)
+	      targetApplicationBundleID:(null)
+	 testApplicationDependencies:
+{
+    "com.example.SiriMacAppUITestRunner" = "/Users/sergioabad/Library/Developer/Xcode/DerivedData/SiriMacAppUITestRunner-bugbodoakkkalqakmwliiqlwjsgr/Build/Products/Debug/SiriMacAppUITestRunner.app";
+    "com.example.SiriMacAppUITestRunnerUITests.xctrunner" = "/Users/sergioabad/Library/Developer/Xcode/DerivedData/SiriMacAppUITestRunner-bugbodoakkkalqakmwliiqlwjsgr/Build/Products/Debug/SiriMacAppUITestRunnerUITests-Runner.app";
+}
+	 bundleIDsForCrashReportEmphasis:
+{(
+    "com.example.SiriMacAppUITestRunnerUITests",
+    "com.example.SiriMacAppUITestRunner"
+)}
+	 testApplicationUserOverrides:(null)
+	     targetApplicationArguments:
+	   targetApplicationEnvironment:
+{
+    "APP_DISTRIBUTOR_ID_OVERRIDE" = "com.apple.AppStore";
+    "DYLD_FRAMEWORK_PATH" = "/Users/sergioabad/Library/Developer/Xcode/DerivedData/SiriMacAppUITestRunner-bugbodoakkkalqakmwliiqlwjsgr/Build/Products/Debug";
+    "DYLD_LIBRARY_PATH" = "/Users/sergioabad/Library/Developer/Xcode/DerivedData/SiriMacAppUITestRunner-bugbodoakkkalqakmwliiqlwjsgr/Build/Products/Debug";
+    "XCODE_SCHEME_NAME" = SiriMacAppUITestRunner;
+    "__XCODE_BUILT_PRODUCTS_DIR_PATHS" = "/Users/sergioabad/Library/Developer/Xcode/DerivedData/SiriMacAppUITestRunner-bugbodoakkkalqakmwliiqlwjsgr/Build/Products/Debug";
+    "__XPC_DYLD_FRAMEWORK_PATH" = "/Users/sergioabad/Library/Developer/Xcode/DerivedData/SiriMacAppUITestRunner-bugbodoakkkalqakmwliiqlwjsgr/Build/Products/Debug";
+    "__XPC_DYLD_LIBRARY_PATH" = "/Users/sergioabad/Library/Developer/Xcode/DerivedData/SiriMacAppUITestRunner-bugbodoakkkalqakmwliiqlwjsgr/Build/Products/Debug";
+}
+	                  reportActivities:YES
+	          testsMustRunOnMainThread:YES
+	            initializeForUITesting:YES
+	            traceCollectionEnabled:(null)
+	 enablePerformanceTestsDiagnostics:(null)
+	 aggregateStatisticsBeforeCrash:
+{
+    XCSuiteRecordsKey =     {
+    };
+}
+	        automationFrameworkPath:/System/Library/PrivateFrameworks/XCTAutomationSupport.framework
+	                     emitOSLogs:NO
+	       systemAttachmentLifetime:deleteOnSuccess
+	         userAttachmentLifetime:deleteOnSuccess
+	   preferredScreenCaptureFormat:screenRecording
+	   gatherLocalizableStringsData:NO
+	          testExecutionOrdering:alphabetical
+	    randomExecutionOrderingSeed:(null)
+	               repetitionPolicy:<XCTRepetitionPolicy: 0x600003450560>
+	            mode:None
+	            maximumIterations:1
+	            repeatInNewRunnerProcess:NO
+
+	    runtimeIssueDetectionPolicy: <XCTRuntimeIssueDetectionPolicy: 0x6000034507a0>
+	            detectionEnabled:NO
+	            severity:failure
+
+	            testTimeoutsEnabled:NO
+	              leaksCheckingMode:off
+	 defaultTestExecutionTimeAllowance:600
+	 maximumTestExecutionTimeAllowance:0
+	                IDECapabilities:<XCTCapabilities: 0x6000036501b0>: {
+    "XCTIssue capability" = 1;
+    "daemon container sandbox extension" = 1;
+    "delayed attachment transfer" = 1;
+    "expected failure test capability" = 1;
+    "in-process test parallelization capability" = 1;
+    "request diagnostics for specific devices" = 1;
+    "runner plan" = 1;
+    "skipped suite capability" = 1;
+    "skipped test capability" = 1;
+    "test case run configurations" = 1;
+    "test iterations" = 2;
+    "test timeout capability" = 1;
+    traits = 1;
+    "ubiquitous test identifiers" = 1;
+}
+	         applicationBundleInfos:
+{
+    "com.example.SiriMacAppUITestRunner" = "<XCTApplicationBundleInfo localizations:[en] infoDictionary:[]>";
+    "com.example.SiriMacAppUITestRunnerUITests.xctrunner" = "<XCTApplicationBundleInfo localizations:[en] infoDictionary:[]>";
+}
+ (NSInternalInconsistencyException)
+    t =     0.02s Tear Down
+Test Case '-[SiriMacAppUITestRunnerUITests.TaskNameEditingUITests testEditButton_IsVisibleForTasks]' failed (0.027 seconds).
+Test Case '-[SiriMacAppUITestRunnerUITests.TaskNameEditingUITests testEditMode_EntersWhenEditButtonTapped]' started.
+    t =     0.00s Start Test at 2025-07-12 20:15:53.820
+    t =     0.01s Set Up
+2025-07-12 20:15:53.825514+0200 SiriMacAppUITestRunnerUITests-Runner[11864:182981] [general] *** Assertion failure in -[XCUIApplication init], XCUIApplication.m:113
+/Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/SiriMacAppUITestRunnerUITests/TaskNameEditingUITests.swift:9: error: -[SiriMacAppUITestRunnerUITests.TaskNameEditingUITests testEditMode_EntersWhenEditButtonTapped] : No target application path specified via test configuration: <XCTestConfiguration: 0x7fe964e04510>
+	                  testBundleURL:file:///Users/sergioabad/Library/Developer/Xcode/DerivedData/SiriMacAppUITestRunner-bugbodoakkkalqakmwliiqlwjsgr/Build/Products/Debug/SiriMacAppUITestRunnerUITests-Runner.app/Contents/PlugIns/SiriMacAppUITestRunnerUITests.xctest/
+	         testBundleRelativePath:Contents/PlugIns/SiriMacAppUITestRunnerUITests.xctest
+	              productModuleName:SiriMacAppUITestRunnerUITests
+	                  testSelection:<XCTTestSelection: 0x600003a508d0>
+	            identifiersToRun:(null)
+	            identifiersToSkip:
+	            tagsToRun:(null)
+	            tagsToSkip:<XCTTagSelection: 0x600003450500>
+	            mode:and
+	            tags:{(
+)}
+	  includeXCTests:NO
+
+
+	             reportResultsToIDE:YES
+	               testsDrivenByIDE:NO
+	inProcessParallelizationEnabled:YES
+	              sessionIdentifier:6DF64ECB-DEE0-42F7-836A-CAB82958360F
+	      disablePerformanceMetrics:NO
+	treatMissingBaselinesAsFailures:NO
+	                baselineFileURL:(null)
+	       baselineFileRelativePath:(null)
+	          targetApplicationPath:(null)
+	      targetApplicationBundleID:(null)
+	 testApplicationDependencies:
+{
+    "com.example.SiriMacAppUITestRunner" = "/Users/sergioabad/Library/Developer/Xcode/DerivedData/SiriMacAppUITestRunner-bugbodoakkkalqakmwliiqlwjsgr/Build/Products/Debug/SiriMacAppUITestRunner.app";
+    "com.example.SiriMacAppUITestRunnerUITests.xctrunner" = "/Users/sergioabad/Library/Developer/Xcode/DerivedData/SiriMacAppUITestRunner-bugbodoakkkalqakmwliiqlwjsgr/Build/Products/Debug/SiriMacAppUITestRunnerUITests-Runner.app";
+}
+	 bundleIDsForCrashReportEmphasis:
+{(
+    "com.example.SiriMacAppUITestRunnerUITests",
+    "com.example.SiriMacAppUITestRunner"
+)}
+	 testApplicationUserOverrides:(null)
+	     targetApplicationArguments:
+	   targetApplicationEnvironment:
+{
+    "APP_DISTRIBUTOR_ID_OVERRIDE" = "com.apple.AppStore";
+    "DYLD_FRAMEWORK_PATH" = "/Users/sergioabad/Library/Developer/Xcode/DerivedData/SiriMacAppUITestRunner-bugbodoakkkalqakmwliiqlwjsgr/Build/Products/Debug";
+    "DYLD_LIBRARY_PATH" = "/Users/sergioabad/Library/Developer/Xcode/DerivedData/SiriMacAppUITestRunner-bugbodoakkkalqakmwliiqlwjsgr/Build/Products/Debug";
+    "XCODE_SCHEME_NAME" = SiriMacAppUITestRunner;
+    "__XCODE_BUILT_PRODUCTS_DIR_PATHS" = "/Users/sergioabad/Library/Developer/Xcode/DerivedData/SiriMacAppUITestRunner-bugbodoakkkalqakmwliiqlwjsgr/Build/Products/Debug";
+    "__XPC_DYLD_FRAMEWORK_PATH" = "/Users/sergioabad/Library/Developer/Xcode/DerivedData/SiriMacAppUITestRunner-bugbodoakkkalqakmwliiqlwjsgr/Build/Products/Debug";
+    "__XPC_DYLD_LIBRARY_PATH" = "/Users/sergioabad/Library/Developer/Xcode/DerivedData/SiriMacAppUITestRunner-bugbodoakkkalqakmwliiqlwjsgr/Build/Products/Debug";
+}
+	                  reportActivities:YES
+	          testsMustRunOnMainThread:YES
+	            initializeForUITesting:YES
+	            traceCollectionEnabled:(null)
+	 enablePerformanceTestsDiagnostics:(null)
+	 aggregateStatisticsBeforeCrash:
+{
+    XCSuiteRecordsKey =     {
+    };
+}
+	        automationFrameworkPath:/System/Library/PrivateFrameworks/XCTAutomationSupport.framework
+	                     emitOSLogs:NO
+	       systemAttachmentLifetime:deleteOnSuccess
+	         userAttachmentLifetime:deleteOnSuccess
+	   preferredScreenCaptureFormat:screenRecording
+	   gatherLocalizableStringsData:NO
+	          testExecutionOrdering:alphabetical
+	    randomExecutionOrderingSeed:(null)
+	               repetitionPolicy:<XCTRepetitionPolicy: 0x600003450560>
+	            mode:None
+	            maximumIterations:1
+	            repeatInNewRunnerProcess:NO
+
+	    runtimeIssueDetectionPolicy: <XCTRuntimeIssueDetectionPolicy: 0x6000034507a0>
+	            detectionEnabled:NO
+	            severity:failure
+
+	            testTimeoutsEnabled:NO
+	              leaksCheckingMode:off
+	 defaultTestExecutionTimeAllowance:600
+	 maximumTestExecutionTimeAllowance:0
+	                IDECapabilities:<XCTCapabilities: 0x6000036501b0>: {
+    "XCTIssue capability" = 1;
+    "daemon container sandbox extension" = 1;
+    "delayed attachment transfer" = 1;
+    "expected failure test capability" = 1;
+    "in-process test parallelization capability" = 1;
+    "request diagnostics for specific devices" = 1;
+    "runner plan" = 1;
+    "skipped suite capability" = 1;
+    "skipped test capability" = 1;
+    "test case run configurations" = 1;
+    "test iterations" = 2;
+    "test timeout capability" = 1;
+    traits = 1;
+    "ubiquitous test identifiers" = 1;
+}
+	         applicationBundleInfos:
+{
+    "com.example.SiriMacAppUITestRunner" = "<XCTApplicationBundleInfo localizations:[en] infoDictionary:[]>";
+    "com.example.SiriMacAppUITestRunnerUITests.xctrunner" = "<XCTApplicationBundleInfo localizations:[en] infoDictionary:[]>";
+}
+ (NSInternalInconsistencyException)
+    t =     0.03s Tear Down
+Test Case '-[SiriMacAppUITestRunnerUITests.TaskNameEditingUITests testEditMode_EntersWhenEditButtonTapped]' failed (0.028 seconds).
+Test Case '-[SiriMacAppUITestRunnerUITests.TaskNameEditingUITests testEditMode_ExitsWhenCancelButtonTapped]' started.
+    t =     0.00s Start Test at 2025-07-12 20:15:53.849
+    t =     0.01s Set Up
+2025-07-12 20:15:53.854459+0200 SiriMacAppUITestRunnerUITests-Runner[11864:182981] [general] *** Assertion failure in -[XCUIApplication init], XCUIApplication.m:113
+/Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/SiriMacAppUITestRunnerUITests/TaskNameEditingUITests.swift:9: error: -[SiriMacAppUITestRunnerUITests.TaskNameEditingUITests testEditMode_ExitsWhenCancelButtonTapped] : No target application path specified via test configuration: <XCTestConfiguration: 0x7fe964e04510>
+	                  testBundleURL:file:///Users/sergioabad/Library/Developer/Xcode/DerivedData/SiriMacAppUITestRunner-bugbodoakkkalqakmwliiqlwjsgr/Build/Products/Debug/SiriMacAppUITestRunnerUITests-Runner.app/Contents/PlugIns/SiriMacAppUITestRunnerUITests.xctest/
+	         testBundleRelativePath:Contents/PlugIns/SiriMacAppUITestRunnerUITests.xctest
+	              productModuleName:SiriMacAppUITestRunnerUITests
+	                  testSelection:<XCTTestSelection: 0x600003a508d0>
+	            identifiersToRun:(null)
+	            identifiersToSkip:
+	            tagsToRun:(null)
+	            tagsToSkip:<XCTTagSelection: 0x600003450500>
+	            mode:and
+	            tags:{(
+)}
+	  includeXCTests:NO
+
+
+	             reportResultsToIDE:YES
+	               testsDrivenByIDE:NO
+	inProcessParallelizationEnabled:YES
+	              sessionIdentifier:6DF64ECB-DEE0-42F7-836A-CAB82958360F
+	      disablePerformanceMetrics:NO
+	treatMissingBaselinesAsFailures:NO
+	                baselineFileURL:(null)
+	       baselineFileRelativePath:(null)
+	          targetApplicationPath:(null)
+	      targetApplicationBundleID:(null)
+	 testApplicationDependencies:
+{
+    "com.example.SiriMacAppUITestRunner" = "/Users/sergioabad/Library/Developer/Xcode/DerivedData/SiriMacAppUITestRunner-bugbodoakkkalqakmwliiqlwjsgr/Build/Products/Debug/SiriMacAppUITestRunner.app";
+    "com.example.SiriMacAppUITestRunnerUITests.xctrunner" = "/Users/sergioabad/Library/Developer/Xcode/DerivedData/SiriMacAppUITestRunner-bugbodoakkkalqakmwliiqlwjsgr/Build/Products/Debug/SiriMacAppUITestRunnerUITests-Runner.app";
+}
+	 bundleIDsForCrashReportEmphasis:
+{(
+    "com.example.SiriMacAppUITestRunnerUITests",
+    "com.example.SiriMacAppUITestRunner"
+)}
+	 testApplicationUserOverrides:(null)
+	     targetApplicationArguments:
+	   targetApplicationEnvironment:
+{
+    "APP_DISTRIBUTOR_ID_OVERRIDE" = "com.apple.AppStore";
+    "DYLD_FRAMEWORK_PATH" = "/Users/sergioabad/Library/Developer/Xcode/DerivedData/SiriMacAppUITestRunner-bugbodoakkkalqakmwliiqlwjsgr/Build/Products/Debug";
+    "DYLD_LIBRARY_PATH" = "/Users/sergioabad/Library/Developer/Xcode/DerivedData/SiriMacAppUITestRunner-bugbodoakkkalqakmwliiqlwjsgr/Build/Products/Debug";
+    "XCODE_SCHEME_NAME" = SiriMacAppUITestRunner;
+    "__XCODE_BUILT_PRODUCTS_DIR_PATHS" = "/Users/sergioabad/Library/Developer/Xcode/DerivedData/SiriMacAppUITestRunner-bugbodoakkkalqakmwliiqlwjsgr/Build/Products/Debug";
+    "__XPC_DYLD_FRAMEWORK_PATH" = "/Users/sergioabad/Library/Developer/Xcode/DerivedData/SiriMacAppUITestRunner-bugbodoakkkalqakmwliiqlwjsgr/Build/Products/Debug";
+    "__XPC_DYLD_LIBRARY_PATH" = "/Users/sergioabad/Library/Developer/Xcode/DerivedData/SiriMacAppUITestRunner-bugbodoakkkalqakmwliiqlwjsgr/Build/Products/Debug";
+}
+	                  reportActivities:YES
+	          testsMustRunOnMainThread:YES
+	            initializeForUITesting:YES
+	            traceCollectionEnabled:(null)
+	 enablePerformanceTestsDiagnostics:(null)
+	 aggregateStatisticsBeforeCrash:
+{
+    XCSuiteRecordsKey =     {
+    };
+}
+	        automationFrameworkPath:/System/Library/PrivateFrameworks/XCTAutomationSupport.framework
+	                     emitOSLogs:NO
+	       systemAttachmentLifetime:deleteOnSuccess
+	         userAttachmentLifetime:deleteOnSuccess
+	   preferredScreenCaptureFormat:screenRecording
+	   gatherLocalizableStringsData:NO
+	          testExecutionOrdering:alphabetical
+	    randomExecutionOrderingSeed:(null)
+	               repetitionPolicy:<XCTRepetitionPolicy: 0x600003450560>
+	            mode:None
+	            maximumIterations:1
+	            repeatInNewRunnerProcess:NO
+
+	    runtimeIssueDetectionPolicy: <XCTRuntimeIssueDetectionPolicy: 0x6000034507a0>
+	            detectionEnabled:NO
+	            severity:failure
+
+	            testTimeoutsEnabled:NO
+	              leaksCheckingMode:off
+	 defaultTestExecutionTimeAllowance:600
+	 maximumTestExecutionTimeAllowance:0
+	                IDECapabilities:<XCTCapabilities: 0x6000036501b0>: {
+    "XCTIssue capability" = 1;
+    "daemon container sandbox extension" = 1;
+    "delayed attachment transfer" = 1;
+    "expected failure test capability" = 1;
+    "in-process test parallelization capability" = 1;
+    "request diagnostics for specific devices" = 1;
+    "runner plan" = 1;
+    "skipped suite capability" = 1;
+    "skipped test capability" = 1;
+    "test case run configurations" = 1;
+    "test iterations" = 2;
+    "test timeout capability" = 1;
+    traits = 1;
+    "ubiquitous test identifiers" = 1;
+}
+	         applicationBundleInfos:
+{
+    "com.example.SiriMacAppUITestRunner" = "<XCTApplicationBundleInfo localizations:[en] infoDictionary:[]>";
+    "com.example.SiriMacAppUITestRunnerUITests.xctrunner" = "<XCTApplicationBundleInfo localizations:[en] infoDictionary:[]>";
+}
+ (NSInternalInconsistencyException)
+    t =     0.03s Tear Down
+Test Case '-[SiriMacAppUITestRunnerUITests.TaskNameEditingUITests testEditMode_ExitsWhenCancelButtonTapped]' failed (0.034 seconds).
+Test Case '-[SiriMacAppUITestRunnerUITests.TaskNameEditingUITests testEditTaskName_EmptyNameShowsError]' started.
+    t =     0.00s Start Test at 2025-07-12 20:15:53.883
+    t =     0.01s Set Up
+2025-07-12 20:15:53.889981+0200 SiriMacAppUITestRunnerUITests-Runner[11864:182981] [general] *** Assertion failure in -[XCUIApplication init], XCUIApplication.m:113
+/Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/SiriMacAppUITestRunnerUITests/TaskNameEditingUITests.swift:9: error: -[SiriMacAppUITestRunnerUITests.TaskNameEditingUITests testEditTaskName_EmptyNameShowsError] : No target application path specified via test configuration: <XCTestConfiguration: 0x7fe964e04510>
+	                  testBundleURL:file:///Users/sergioabad/Library/Developer/Xcode/DerivedData/SiriMacAppUITestRunner-bugbodoakkkalqakmwliiqlwjsgr/Build/Products/Debug/SiriMacAppUITestRunnerUITests-Runner.app/Contents/PlugIns/SiriMacAppUITestRunnerUITests.xctest/
+	         testBundleRelativePath:Contents/PlugIns/SiriMacAppUITestRunnerUITests.xctest
+	              productModuleName:SiriMacAppUITestRunnerUITests
+	                  testSelection:<XCTTestSelection: 0x600003a508d0>
+	            identifiersToRun:(null)
+	            identifiersToSkip:
+	            tagsToRun:(null)
+	            tagsToSkip:<XCTTagSelection: 0x600003450500>
+	            mode:and
+	            tags:{(
+)}
+	  includeXCTests:NO
+
+
+	             reportResultsToIDE:YES
+	               testsDrivenByIDE:NO
+	inProcessParallelizationEnabled:YES
+	              sessionIdentifier:6DF64ECB-DEE0-42F7-836A-CAB82958360F
+	      disablePerformanceMetrics:NO
+	treatMissingBaselinesAsFailures:NO
+	                baselineFileURL:(null)
+	       baselineFileRelativePath:(null)
+	          targetApplicationPath:(null)
+	      targetApplicationBundleID:(null)
+	 testApplicationDependencies:
+{
+    "com.example.SiriMacAppUITestRunner" = "/Users/sergioabad/Library/Developer/Xcode/DerivedData/SiriMacAppUITestRunner-bugbodoakkkalqakmwliiqlwjsgr/Build/Products/Debug/SiriMacAppUITestRunner.app";
+    "com.example.SiriMacAppUITestRunnerUITests.xctrunner" = "/Users/sergioabad/Library/Developer/Xcode/DerivedData/SiriMacAppUITestRunner-bugbodoakkkalqakmwliiqlwjsgr/Build/Products/Debug/SiriMacAppUITestRunnerUITests-Runner.app";
+}
+	 bundleIDsForCrashReportEmphasis:
+{(
+    "com.example.SiriMacAppUITestRunnerUITests",
+    "com.example.SiriMacAppUITestRunner"
+)}
+	 testApplicationUserOverrides:(null)
+	     targetApplicationArguments:
+	   targetApplicationEnvironment:
+{
+    "APP_DISTRIBUTOR_ID_OVERRIDE" = "com.apple.AppStore";
+    "DYLD_FRAMEWORK_PATH" = "/Users/sergioabad/Library/Developer/Xcode/DerivedData/SiriMacAppUITestRunner-bugbodoakkkalqakmwliiqlwjsgr/Build/Products/Debug";
+    "DYLD_LIBRARY_PATH" = "/Users/sergioabad/Library/Developer/Xcode/DerivedData/SiriMacAppUITestRunner-bugbodoakkkalqakmwliiqlwjsgr/Build/Products/Debug";
+    "XCODE_SCHEME_NAME" = SiriMacAppUITestRunner;
+    "__XCODE_BUILT_PRODUCTS_DIR_PATHS" = "/Users/sergioabad/Library/Developer/Xcode/DerivedData/SiriMacAppUITestRunner-bugbodoakkkalqakmwliiqlwjsgr/Build/Products/Debug";
+    "__XPC_DYLD_FRAMEWORK_PATH" = "/Users/sergioabad/Library/Developer/Xcode/DerivedData/SiriMacAppUITestRunner-bugbodoakkkalqakmwliiqlwjsgr/Build/Products/Debug";
+    "__XPC_DYLD_LIBRARY_PATH" = "/Users/sergioabad/Library/Developer/Xcode/DerivedData/SiriMacAppUITestRunner-bugbodoakkkalqakmwliiqlwjsgr/Build/Products/Debug";
+}
+	                  reportActivities:YES
+	          testsMustRunOnMainThread:YES
+	            initializeForUITesting:YES
+	            traceCollectionEnabled:(null)
+	 enablePerformanceTestsDiagnostics:(null)
+	 aggregateStatisticsBeforeCrash:
+{
+    XCSuiteRecordsKey =     {
+    };
+}
+	        automationFrameworkPath:/System/Library/PrivateFrameworks/XCTAutomationSupport.framework
+	                     emitOSLogs:NO
+	       systemAttachmentLifetime:deleteOnSuccess
+	         userAttachmentLifetime:deleteOnSuccess
+	   preferredScreenCaptureFormat:screenRecording
+	   gatherLocalizableStringsData:NO
+	          testExecutionOrdering:alphabetical
+	    randomExecutionOrderingSeed:(null)
+	               repetitionPolicy:<XCTRepetitionPolicy: 0x600003450560>
+	            mode:None
+	            maximumIterations:1
+	            repeatInNewRunnerProcess:NO
+
+	    runtimeIssueDetectionPolicy: <XCTRuntimeIssueDetectionPolicy: 0x6000034507a0>
+	            detectionEnabled:NO
+	            severity:failure
+
+	            testTimeoutsEnabled:NO
+	              leaksCheckingMode:off
+	 defaultTestExecutionTimeAllowance:600
+	 maximumTestExecutionTimeAllowance:0
+	                IDECapabilities:<XCTCapabilities: 0x6000036501b0>: {
+    "XCTIssue capability" = 1;
+    "daemon container sandbox extension" = 1;
+    "delayed attachment transfer" = 1;
+    "expected failure test capability" = 1;
+    "in-process test parallelization capability" = 1;
+    "request diagnostics for specific devices" = 1;
+    "runner plan" = 1;
+    "skipped suite capability" = 1;
+    "skipped test capability" = 1;
+    "test case run configurations" = 1;
+    "test iterations" = 2;
+    "test timeout capability" = 1;
+    traits = 1;
+    "ubiquitous test identifiers" = 1;
+}
+	         applicationBundleInfos:
+{
+    "com.example.SiriMacAppUITestRunner" = "<XCTApplicationBundleInfo localizations:[en] infoDictionary:[]>";
+    "com.example.SiriMacAppUITestRunnerUITests.xctrunner" = "<XCTApplicationBundleInfo localizations:[en] infoDictionary:[]>";
+}
+ (NSInternalInconsistencyException)
+    t =     0.03s Tear Down
+Test Case '-[SiriMacAppUITestRunnerUITests.TaskNameEditingUITests testEditTaskName_EmptyNameShowsError]' failed (0.031 seconds).
+Test Case '-[SiriMacAppUITestRunnerUITests.TaskNameEditingUITests testEditTaskName_EscapeKeyCancels]' started.
+    t =     0.00s Start Test at 2025-07-12 20:15:53.915
+    t =     0.00s Set Up
+2025-07-12 20:15:53.920367+0200 SiriMacAppUITestRunnerUITests-Runner[11864:182981] [general] *** Assertion failure in -[XCUIApplication init], XCUIApplication.m:113
+/Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/SiriMacAppUITestRunnerUITests/TaskNameEditingUITests.swift:9: error: -[SiriMacAppUITestRunnerUITests.TaskNameEditingUITests testEditTaskName_EscapeKeyCancels] : No target application path specified via test configuration: <XCTestConfiguration: 0x7fe964e04510>
+	                  testBundleURL:file:///Users/sergioabad/Library/Developer/Xcode/DerivedData/SiriMacAppUITestRunner-bugbodoakkkalqakmwliiqlwjsgr/Build/Products/Debug/SiriMacAppUITestRunnerUITests-Runner.app/Contents/PlugIns/SiriMacAppUITestRunnerUITests.xctest/
+	         testBundleRelativePath:Contents/PlugIns/SiriMacAppUITestRunnerUITests.xctest
+	              productModuleName:SiriMacAppUITestRunnerUITests
+	                  testSelection:<XCTTestSelection: 0x600003a508d0>
+	            identifiersToRun:(null)
+	            identifiersToSkip:
+	            tagsToRun:(null)
+	            tagsToSkip:<XCTTagSelection: 0x600003450500>
+	            mode:and
+	            tags:{(
+)}
+	  includeXCTests:NO
+
+
+	             reportResultsToIDE:YES
+	               testsDrivenByIDE:NO
+	inProcessParallelizationEnabled:YES
+	              sessionIdentifier:6DF64ECB-DEE0-42F7-836A-CAB82958360F
+	      disablePerformanceMetrics:NO
+	treatMissingBaselinesAsFailures:NO
+	                baselineFileURL:(null)
+	       baselineFileRelativePath:(null)
+	          targetApplicationPath:(null)
+	      targetApplicationBundleID:(null)
+	 testApplicationDependencies:
+{
+    "com.example.SiriMacAppUITestRunner" = "/Users/sergioabad/Library/Developer/Xcode/DerivedData/SiriMacAppUITestRunner-bugbodoakkkalqakmwliiqlwjsgr/Build/Products/Debug/SiriMacAppUITestRunner.app";
+    "com.example.SiriMacAppUITestRunnerUITests.xctrunner" = "/Users/sergioabad/Library/Developer/Xcode/DerivedData/SiriMacAppUITestRunner-bugbodoakkkalqakmwliiqlwjsgr/Build/Products/Debug/SiriMacAppUITestRunnerUITests-Runner.app";
+}
+	 bundleIDsForCrashReportEmphasis:
+{(
+    "com.example.SiriMacAppUITestRunnerUITests",
+    "com.example.SiriMacAppUITestRunner"
+)}
+	 testApplicationUserOverrides:(null)
+	     targetApplicationArguments:
+	   targetApplicationEnvironment:
+{
+    "APP_DISTRIBUTOR_ID_OVERRIDE" = "com.apple.AppStore";
+    "DYLD_FRAMEWORK_PATH" = "/Users/sergioabad/Library/Developer/Xcode/DerivedData/SiriMacAppUITestRunner-bugbodoakkkalqakmwliiqlwjsgr/Build/Products/Debug";
+    "DYLD_LIBRARY_PATH" = "/Users/sergioabad/Library/Developer/Xcode/DerivedData/SiriMacAppUITestRunner-bugbodoakkkalqakmwliiqlwjsgr/Build/Products/Debug";
+    "XCODE_SCHEME_NAME" = SiriMacAppUITestRunner;
+    "__XCODE_BUILT_PRODUCTS_DIR_PATHS" = "/Users/sergioabad/Library/Developer/Xcode/DerivedData/SiriMacAppUITestRunner-bugbodoakkkalqakmwliiqlwjsgr/Build/Products/Debug";
+    "__XPC_DYLD_FRAMEWORK_PATH" = "/Users/sergioabad/Library/Developer/Xcode/DerivedData/SiriMacAppUITestRunner-bugbodoakkkalqakmwliiqlwjsgr/Build/Products/Debug";
+    "__XPC_DYLD_LIBRARY_PATH" = "/Users/sergioabad/Library/Developer/Xcode/DerivedData/SiriMacAppUITestRunner-bugbodoakkkalqakmwliiqlwjsgr/Build/Products/Debug";
+}
+	                  reportActivities:YES
+	          testsMustRunOnMainThread:YES
+	            initializeForUITesting:YES
+	            traceCollectionEnabled:(null)
+	 enablePerformanceTestsDiagnostics:(null)
+	 aggregateStatisticsBeforeCrash:
+{
+    XCSuiteRecordsKey =     {
+    };
+}
+	        automationFrameworkPath:/System/Library/PrivateFrameworks/XCTAutomationSupport.framework
+	                     emitOSLogs:NO
+	       systemAttachmentLifetime:deleteOnSuccess
+	         userAttachmentLifetime:deleteOnSuccess
+	   preferredScreenCaptureFormat:screenRecording
+	   gatherLocalizableStringsData:NO
+	          testExecutionOrdering:alphabetical
+	    randomExecutionOrderingSeed:(null)
+	               repetitionPolicy:<XCTRepetitionPolicy: 0x600003450560>
+	            mode:None
+	            maximumIterations:1
+	            repeatInNewRunnerProcess:NO
+
+	    runtimeIssueDetectionPolicy: <XCTRuntimeIssueDetectionPolicy: 0x6000034507a0>
+	            detectionEnabled:NO
+	            severity:failure
+
+	            testTimeoutsEnabled:NO
+	              leaksCheckingMode:off
+	 defaultTestExecutionTimeAllowance:600
+	 maximumTestExecutionTimeAllowance:0
+	                IDECapabilities:<XCTCapabilities: 0x6000036501b0>: {
+    "XCTIssue capability" = 1;
+    "daemon container sandbox extension" = 1;
+    "delayed attachment transfer" = 1;
+    "expected failure test capability" = 1;
+    "in-process test parallelization capability" = 1;
+    "request diagnostics for specific devices" = 1;
+    "runner plan" = 1;
+    "skipped suite capability" = 1;
+    "skipped test capability" = 1;
+    "test case run configurations" = 1;
+    "test iterations" = 2;
+    "test timeout capability" = 1;
+    traits = 1;
+    "ubiquitous test identifiers" = 1;
+}
+	         applicationBundleInfos:
+{
+    "com.example.SiriMacAppUITestRunner" = "<XCTApplicationBundleInfo localizations:[en] infoDictionary:[]>";
+    "com.example.SiriMacAppUITestRunnerUITests.xctrunner" = "<XCTApplicationBundleInfo localizations:[en] infoDictionary:[]>";
+}
+ (NSInternalInconsistencyException)
+    t =     0.02s Tear Down
+Test Case '-[SiriMacAppUITestRunnerUITests.TaskNameEditingUITests testEditTaskName_EscapeKeyCancels]' failed (0.025 seconds).
+Test Case '-[SiriMacAppUITestRunnerUITests.TaskNameEditingUITests testEditTaskName_MultipleTasksIndependent]' started.
+    t =     0.00s Start Test at 2025-07-12 20:15:53.940
+    t =     0.00s Set Up
+2025-07-12 20:15:53.945391+0200 SiriMacAppUITestRunnerUITests-Runner[11864:182981] [general] *** Assertion failure in -[XCUIApplication init], XCUIApplication.m:113
+/Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/SiriMacAppUITestRunnerUITests/TaskNameEditingUITests.swift:9: error: -[SiriMacAppUITestRunnerUITests.TaskNameEditingUITests testEditTaskName_MultipleTasksIndependent] : No target application path specified via test configuration: <XCTestConfiguration: 0x7fe964e04510>
+	                  testBundleURL:file:///Users/sergioabad/Library/Developer/Xcode/DerivedData/SiriMacAppUITestRunner-bugbodoakkkalqakmwliiqlwjsgr/Build/Products/Debug/SiriMacAppUITestRunnerUITests-Runner.app/Contents/PlugIns/SiriMacAppUITestRunnerUITests.xctest/
+	         testBundleRelativePath:Contents/PlugIns/SiriMacAppUITestRunnerUITests.xctest
+	              productModuleName:SiriMacAppUITestRunnerUITests
+	                  testSelection:<XCTTestSelection: 0x600003a508d0>
+	            identifiersToRun:(null)
+	            identifiersToSkip:
+	            tagsToRun:(null)
+	            tagsToSkip:<XCTTagSelection: 0x600003450500>
+	            mode:and
+	            tags:{(
+)}
+	  includeXCTests:NO
+
+
+	             reportResultsToIDE:YES
+	               testsDrivenByIDE:NO
+	inProcessParallelizationEnabled:YES
+	              sessionIdentifier:6DF64ECB-DEE0-42F7-836A-CAB82958360F
+	      disablePerformanceMetrics:NO
+	treatMissingBaselinesAsFailures:NO
+	                baselineFileURL:(null)
+	       baselineFileRelativePath:(null)
+	          targetApplicationPath:(null)
+	      targetApplicationBundleID:(null)
+	 testApplicationDependencies:
+{
+    "com.example.SiriMacAppUITestRunner" = "/Users/sergioabad/Library/Developer/Xcode/DerivedData/SiriMacAppUITestRunner-bugbodoakkkalqakmwliiqlwjsgr/Build/Products/Debug/SiriMacAppUITestRunner.app";
+    "com.example.SiriMacAppUITestRunnerUITests.xctrunner" = "/Users/sergioabad/Library/Developer/Xcode/DerivedData/SiriMacAppUITestRunner-bugbodoakkkalqakmwliiqlwjsgr/Build/Products/Debug/SiriMacAppUITestRunnerUITests-Runner.app";
+}
+	 bundleIDsForCrashReportEmphasis:
+{(
+    "com.example.SiriMacAppUITestRunnerUITests",
+    "com.example.SiriMacAppUITestRunner"
+)}
+	 testApplicationUserOverrides:(null)
+	     targetApplicationArguments:
+	   targetApplicationEnvironment:
+{
+    "APP_DISTRIBUTOR_ID_OVERRIDE" = "com.apple.AppStore";
+    "DYLD_FRAMEWORK_PATH" = "/Users/sergioabad/Library/Developer/Xcode/DerivedData/SiriMacAppUITestRunner-bugbodoakkkalqakmwliiqlwjsgr/Build/Products/Debug";
+    "DYLD_LIBRARY_PATH" = "/Users/sergioabad/Library/Developer/Xcode/DerivedData/SiriMacAppUITestRunner-bugbodoakkkalqakmwliiqlwjsgr/Build/Products/Debug";
+    "XCODE_SCHEME_NAME" = SiriMacAppUITestRunner;
+    "__XCODE_BUILT_PRODUCTS_DIR_PATHS" = "/Users/sergioabad/Library/Developer/Xcode/DerivedData/SiriMacAppUITestRunner-bugbodoakkkalqakmwliiqlwjsgr/Build/Products/Debug";
+    "__XPC_DYLD_FRAMEWORK_PATH" = "/Users/sergioabad/Library/Developer/Xcode/DerivedData/SiriMacAppUITestRunner-bugbodoakkkalqakmwliiqlwjsgr/Build/Products/Debug";
+    "__XPC_DYLD_LIBRARY_PATH" = "/Users/sergioabad/Library/Developer/Xcode/DerivedData/SiriMacAppUITestRunner-bugbodoakkkalqakmwliiqlwjsgr/Build/Products/Debug";
+}
+	                  reportActivities:YES
+	          testsMustRunOnMainThread:YES
+	            initializeForUITesting:YES
+	            traceCollectionEnabled:(null)
+	 enablePerformanceTestsDiagnostics:(null)
+	 aggregateStatisticsBeforeCrash:
+{
+    XCSuiteRecordsKey =     {
+    };
+}
+	        automationFrameworkPath:/System/Library/PrivateFrameworks/XCTAutomationSupport.framework
+	                     emitOSLogs:NO
+	       systemAttachmentLifetime:deleteOnSuccess
+	         userAttachmentLifetime:deleteOnSuccess
+	   preferredScreenCaptureFormat:screenRecording
+	   gatherLocalizableStringsData:NO
+	          testExecutionOrdering:alphabetical
+	    randomExecutionOrderingSeed:(null)
+	               repetitionPolicy:<XCTRepetitionPolicy: 0x600003450560>
+	            mode:None
+	            maximumIterations:1
+	            repeatInNewRunnerProcess:NO
+
+	    runtimeIssueDetectionPolicy: <XCTRuntimeIssueDetectionPolicy: 0x6000034507a0>
+	            detectionEnabled:NO
+	            severity:failure
+
+	            testTimeoutsEnabled:NO
+	              leaksCheckingMode:off
+	 defaultTestExecutionTimeAllowance:600
+	 maximumTestExecutionTimeAllowance:0
+	                IDECapabilities:<XCTCapabilities: 0x6000036501b0>: {
+    "XCTIssue capability" = 1;
+    "daemon container sandbox extension" = 1;
+    "delayed attachment transfer" = 1;
+    "expected failure test capability" = 1;
+    "in-process test parallelization capability" = 1;
+    "request diagnostics for specific devices" = 1;
+    "runner plan" = 1;
+    "skipped suite capability" = 1;
+    "skipped test capability" = 1;
+    "test case run configurations" = 1;
+    "test iterations" = 2;
+    "test timeout capability" = 1;
+    traits = 1;
+    "ubiquitous test identifiers" = 1;
+}
+	         applicationBundleInfos:
+{
+    "com.example.SiriMacAppUITestRunner" = "<XCTApplicationBundleInfo localizations:[en] infoDictionary:[]>";
+    "com.example.SiriMacAppUITestRunnerUITests.xctrunner" = "<XCTApplicationBundleInfo localizations:[en] infoDictionary:[]>";
+}
+ (NSInternalInconsistencyException)
+    t =     0.02s Tear Down
+Test Case '-[SiriMacAppUITestRunnerUITests.TaskNameEditingUITests testEditTaskName_MultipleTasksIndependent]' failed (0.025 seconds).
+Test Case '-[SiriMacAppUITestRunnerUITests.TaskNameEditingUITests testEditTaskName_SuccessfulUpdate]' started.
+    t =     0.00s Start Test at 2025-07-12 20:15:53.966
+    t =     0.01s Set Up
+2025-07-12 20:15:53.972424+0200 SiriMacAppUITestRunnerUITests-Runner[11864:182981] [general] *** Assertion failure in -[XCUIApplication init], XCUIApplication.m:113
+/Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/SiriMacAppUITestRunnerUITests/TaskNameEditingUITests.swift:9: error: -[SiriMacAppUITestRunnerUITests.TaskNameEditingUITests testEditTaskName_SuccessfulUpdate] : No target application path specified via test configuration: <XCTestConfiguration: 0x7fe964e04510>
+	                  testBundleURL:file:///Users/sergioabad/Library/Developer/Xcode/DerivedData/SiriMacAppUITestRunner-bugbodoakkkalqakmwliiqlwjsgr/Build/Products/Debug/SiriMacAppUITestRunnerUITests-Runner.app/Contents/PlugIns/SiriMacAppUITestRunnerUITests.xctest/
+	         testBundleRelativePath:Contents/PlugIns/SiriMacAppUITestRunnerUITests.xctest
+	              productModuleName:SiriMacAppUITestRunnerUITests
+	                  testSelection:<XCTTestSelection: 0x600003a508d0>
+	            identifiersToRun:(null)
+	            identifiersToSkip:
+	            tagsToRun:(null)
+	            tagsToSkip:<XCTTagSelection: 0x600003450500>
+	            mode:and
+	            tags:{(
+)}
+	  includeXCTests:NO
+
+
+	             reportResultsToIDE:YES
+	               testsDrivenByIDE:NO
+	inProcessParallelizationEnabled:YES
+	              sessionIdentifier:6DF64ECB-DEE0-42F7-836A-CAB82958360F
+	      disablePerformanceMetrics:NO
+	treatMissingBaselinesAsFailures:NO
+	                baselineFileURL:(null)
+	       baselineFileRelativePath:(null)
+	          targetApplicationPath:(null)
+	      targetApplicationBundleID:(null)
+	 testApplicationDependencies:
+{
+    "com.example.SiriMacAppUITestRunner" = "/Users/sergioabad/Library/Developer/Xcode/DerivedData/SiriMacAppUITestRunner-bugbodoakkkalqakmwliiqlwjsgr/Build/Products/Debug/SiriMacAppUITestRunner.app";
+    "com.example.SiriMacAppUITestRunnerUITests.xctrunner" = "/Users/sergioabad/Library/Developer/Xcode/DerivedData/SiriMacAppUITestRunner-bugbodoakkkalqakmwliiqlwjsgr/Build/Products/Debug/SiriMacAppUITestRunnerUITests-Runner.app";
+}
+	 bundleIDsForCrashReportEmphasis:
+{(
+    "com.example.SiriMacAppUITestRunnerUITests",
+    "com.example.SiriMacAppUITestRunner"
+)}
+	 testApplicationUserOverrides:(null)
+	     targetApplicationArguments:
+	   targetApplicationEnvironment:
+{
+    "APP_DISTRIBUTOR_ID_OVERRIDE" = "com.apple.AppStore";
+    "DYLD_FRAMEWORK_PATH" = "/Users/sergioabad/Library/Developer/Xcode/DerivedData/SiriMacAppUITestRunner-bugbodoakkkalqakmwliiqlwjsgr/Build/Products/Debug";
+    "DYLD_LIBRARY_PATH" = "/Users/sergioabad/Library/Developer/Xcode/DerivedData/SiriMacAppUITestRunner-bugbodoakkkalqakmwliiqlwjsgr/Build/Products/Debug";
+    "XCODE_SCHEME_NAME" = SiriMacAppUITestRunner;
+    "__XCODE_BUILT_PRODUCTS_DIR_PATHS" = "/Users/sergioabad/Library/Developer/Xcode/DerivedData/SiriMacAppUITestRunner-bugbodoakkkalqakmwliiqlwjsgr/Build/Products/Debug";
+    "__XPC_DYLD_FRAMEWORK_PATH" = "/Users/sergioabad/Library/Developer/Xcode/DerivedData/SiriMacAppUITestRunner-bugbodoakkkalqakmwliiqlwjsgr/Build/Products/Debug";
+    "__XPC_DYLD_LIBRARY_PATH" = "/Users/sergioabad/Library/Developer/Xcode/DerivedData/SiriMacAppUITestRunner-bugbodoakkkalqakmwliiqlwjsgr/Build/Products/Debug";
+}
+	                  reportActivities:YES
+	          testsMustRunOnMainThread:YES
+	            initializeForUITesting:YES
+	            traceCollectionEnabled:(null)
+	 enablePerformanceTestsDiagnostics:(null)
+	 aggregateStatisticsBeforeCrash:
+{
+    XCSuiteRecordsKey =     {
+    };
+}
+	        automationFrameworkPath:/System/Library/PrivateFrameworks/XCTAutomationSupport.framework
+	                     emitOSLogs:NO
+	       systemAttachmentLifetime:deleteOnSuccess
+	         userAttachmentLifetime:deleteOnSuccess
+	   preferredScreenCaptureFormat:screenRecording
+	   gatherLocalizableStringsData:NO
+	          testExecutionOrdering:alphabetical
+	    randomExecutionOrderingSeed:(null)
+	               repetitionPolicy:<XCTRepetitionPolicy: 0x600003450560>
+	            mode:None
+	            maximumIterations:1
+	            repeatInNewRunnerProcess:NO
+
+	    runtimeIssueDetectionPolicy: <XCTRuntimeIssueDetectionPolicy: 0x6000034507a0>
+	            detectionEnabled:NO
+	            severity:failure
+
+	            testTimeoutsEnabled:NO
+	              leaksCheckingMode:off
+	 defaultTestExecutionTimeAllowance:600
+	 maximumTestExecutionTimeAllowance:0
+	                IDECapabilities:<XCTCapabilities: 0x6000036501b0>: {
+    "XCTIssue capability" = 1;
+    "daemon container sandbox extension" = 1;
+    "delayed attachment transfer" = 1;
+    "expected failure test capability" = 1;
+    "in-process test parallelization capability" = 1;
+    "request diagnostics for specific devices" = 1;
+    "runner plan" = 1;
+    "skipped suite capability" = 1;
+    "skipped test capability" = 1;
+    "test case run configurations" = 1;
+    "test iterations" = 2;
+    "test timeout capability" = 1;
+    traits = 1;
+    "ubiquitous test identifiers" = 1;
+}
+	         applicationBundleInfos:
+{
+    "com.example.SiriMacAppUITestRunner" = "<XCTApplicationBundleInfo localizations:[en] infoDictionary:[]>";
+    "com.example.SiriMacAppUITestRunnerUITests.xctrunner" = "<XCTApplicationBundleInfo localizations:[en] infoDictionary:[]>";
+}
+ (NSInternalInconsistencyException)
+    t =     0.03s Tear Down
+Test Case '-[SiriMacAppUITestRunnerUITests.TaskNameEditingUITests testEditTaskName_SuccessfulUpdate]' failed (0.032 seconds).
+Test Case '-[SiriMacAppUITestRunnerUITests.TaskNameEditingUITests testEditTaskName_TrimsWhitespace]' started.
+    t =     0.00s Start Test at 2025-07-12 20:15:53.998
+    t =     0.01s Set Up
+2025-07-12 20:15:54.004034+0200 SiriMacAppUITestRunnerUITests-Runner[11864:182981] [general] *** Assertion failure in -[XCUIApplication init], XCUIApplication.m:113
+/Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/SiriMacAppUITestRunnerUITests/TaskNameEditingUITests.swift:9: error: -[SiriMacAppUITestRunnerUITests.TaskNameEditingUITests testEditTaskName_TrimsWhitespace] : No target application path specified via test configuration: <XCTestConfiguration: 0x7fe964e04510>
+	                  testBundleURL:file:///Users/sergioabad/Library/Developer/Xcode/DerivedData/SiriMacAppUITestRunner-bugbodoakkkalqakmwliiqlwjsgr/Build/Products/Debug/SiriMacAppUITestRunnerUITests-Runner.app/Contents/PlugIns/SiriMacAppUITestRunnerUITests.xctest/
+	         testBundleRelativePath:Contents/PlugIns/SiriMacAppUITestRunnerUITests.xctest
+	              productModuleName:SiriMacAppUITestRunnerUITests
+	                  testSelection:<XCTTestSelection: 0x600003a508d0>
+	            identifiersToRun:(null)
+	            identifiersToSkip:
+	            tagsToRun:(null)
+	            tagsToSkip:<XCTTagSelection: 0x600003450500>
+	            mode:and
+	            tags:{(
+)}
+	  includeXCTests:NO
+
+
+	             reportResultsToIDE:YES
+	               testsDrivenByIDE:NO
+	inProcessParallelizationEnabled:YES
+	              sessionIdentifier:6DF64ECB-DEE0-42F7-836A-CAB82958360F
+	      disablePerformanceMetrics:NO
+	treatMissingBaselinesAsFailures:NO
+	                baselineFileURL:(null)
+	       baselineFileRelativePath:(null)
+	          targetApplicationPath:(null)
+	      targetApplicationBundleID:(null)
+	 testApplicationDependencies:
+{
+    "com.example.SiriMacAppUITestRunner" = "/Users/sergioabad/Library/Developer/Xcode/DerivedData/SiriMacAppUITestRunner-bugbodoakkkalqakmwliiqlwjsgr/Build/Products/Debug/SiriMacAppUITestRunner.app";
+    "com.example.SiriMacAppUITestRunnerUITests.xctrunner" = "/Users/sergioabad/Library/Developer/Xcode/DerivedData/SiriMacAppUITestRunner-bugbodoakkkalqakmwliiqlwjsgr/Build/Products/Debug/SiriMacAppUITestRunnerUITests-Runner.app";
+}
+	 bundleIDsForCrashReportEmphasis:
+{(
+    "com.example.SiriMacAppUITestRunnerUITests",
+    "com.example.SiriMacAppUITestRunner"
+)}
+	 testApplicationUserOverrides:(null)
+	     targetApplicationArguments:
+	   targetApplicationEnvironment:
+{
+    "APP_DISTRIBUTOR_ID_OVERRIDE" = "com.apple.AppStore";
+    "DYLD_FRAMEWORK_PATH" = "/Users/sergioabad/Library/Developer/Xcode/DerivedData/SiriMacAppUITestRunner-bugbodoakkkalqakmwliiqlwjsgr/Build/Products/Debug";
+    "DYLD_LIBRARY_PATH" = "/Users/sergioabad/Library/Developer/Xcode/DerivedData/SiriMacAppUITestRunner-bugbodoakkkalqakmwliiqlwjsgr/Build/Products/Debug";
+    "XCODE_SCHEME_NAME" = SiriMacAppUITestRunner;
+    "__XCODE_BUILT_PRODUCTS_DIR_PATHS" = "/Users/sergioabad/Library/Developer/Xcode/DerivedData/SiriMacAppUITestRunner-bugbodoakkkalqakmwliiqlwjsgr/Build/Products/Debug";
+    "__XPC_DYLD_FRAMEWORK_PATH" = "/Users/sergioabad/Library/Developer/Xcode/DerivedData/SiriMacAppUITestRunner-bugbodoakkkalqakmwliiqlwjsgr/Build/Products/Debug";
+    "__XPC_DYLD_LIBRARY_PATH" = "/Users/sergioabad/Library/Developer/Xcode/DerivedData/SiriMacAppUITestRunner-bugbodoakkkalqakmwliiqlwjsgr/Build/Products/Debug";
+}
+	                  reportActivities:YES
+	          testsMustRunOnMainThread:YES
+	            initializeForUITesting:YES
+	            traceCollectionEnabled:(null)
+	 enablePerformanceTestsDiagnostics:(null)
+	 aggregateStatisticsBeforeCrash:
+{
+    XCSuiteRecordsKey =     {
+    };
+}
+	        automationFrameworkPath:/System/Library/PrivateFrameworks/XCTAutomationSupport.framework
+	                     emitOSLogs:NO
+	       systemAttachmentLifetime:deleteOnSuccess
+	         userAttachmentLifetime:deleteOnSuccess
+	   preferredScreenCaptureFormat:screenRecording
+	   gatherLocalizableStringsData:NO
+	          testExecutionOrdering:alphabetical
+	    randomExecutionOrderingSeed:(null)
+	               repetitionPolicy:<XCTRepetitionPolicy: 0x600003450560>
+	            mode:None
+	            maximumIterations:1
+	            repeatInNewRunnerProcess:NO
+
+	    runtimeIssueDetectionPolicy: <XCTRuntimeIssueDetectionPolicy: 0x6000034507a0>
+	            detectionEnabled:NO
+	            severity:failure
+
+	            testTimeoutsEnabled:NO
+	              leaksCheckingMode:off
+	 defaultTestExecutionTimeAllowance:600
+	 maximumTestExecutionTimeAllowance:0
+	                IDECapabilities:<XCTCapabilities: 0x6000036501b0>: {
+    "XCTIssue capability" = 1;
+    "daemon container sandbox extension" = 1;
+    "delayed attachment transfer" = 1;
+    "expected failure test capability" = 1;
+    "in-process test parallelization capability" = 1;
+    "request diagnostics for specific devices" = 1;
+    "runner plan" = 1;
+    "skipped suite capability" = 1;
+    "skipped test capability" = 1;
+    "test case run configurations" = 1;
+    "test iterations" = 2;
+    "test timeout capability" = 1;
+    traits = 1;
+    "ubiquitous test identifiers" = 1;
+}
+	         applicationBundleInfos:
+{
+    "com.example.SiriMacAppUITestRunner" = "<XCTApplicationBundleInfo localizations:[en] infoDictionary:[]>";
+    "com.example.SiriMacAppUITestRunnerUITests.xctrunner" = "<XCTApplicationBundleInfo localizations:[en] infoDictionary:[]>";
+}
+ (NSInternalInconsistencyException)
+    t =     0.03s Tear Down
+Test Case '-[SiriMacAppUITestRunnerUITests.TaskNameEditingUITests testEditTaskName_TrimsWhitespace]' failed (0.029 seconds).
+Test Case '-[SiriMacAppUITestRunnerUITests.TaskNameEditingUITests testEditTaskName_WhitespaceNameShowsError]' started.
+    t =     0.00s Start Test at 2025-07-12 20:15:54.027
+    t =     0.00s Set Up
+2025-07-12 20:15:54.031818+0200 SiriMacAppUITestRunnerUITests-Runner[11864:182981] [general] *** Assertion failure in -[XCUIApplication init], XCUIApplication.m:113
+/Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/SiriMacAppUITestRunnerUITests/TaskNameEditingUITests.swift:9: error: -[SiriMacAppUITestRunnerUITests.TaskNameEditingUITests testEditTaskName_WhitespaceNameShowsError] : No target application path specified via test configuration: <XCTestConfiguration: 0x7fe964e04510>
+	                  testBundleURL:file:///Users/sergioabad/Library/Developer/Xcode/DerivedData/SiriMacAppUITestRunner-bugbodoakkkalqakmwliiqlwjsgr/Build/Products/Debug/SiriMacAppUITestRunnerUITests-Runner.app/Contents/PlugIns/SiriMacAppUITestRunnerUITests.xctest/
+	         testBundleRelativePath:Contents/PlugIns/SiriMacAppUITestRunnerUITests.xctest
+	              productModuleName:SiriMacAppUITestRunnerUITests
+	                  testSelection:<XCTTestSelection: 0x600003a508d0>
+	            identifiersToRun:(null)
+	            identifiersToSkip:
+	            tagsToRun:(null)
+	            tagsToSkip:<XCTTagSelection: 0x600003450500>
+	            mode:and
+	            tags:{(
+)}
+	  includeXCTests:NO
+
+
+	             reportResultsToIDE:YES
+	               testsDrivenByIDE:NO
+	inProcessParallelizationEnabled:YES
+	              sessionIdentifier:6DF64ECB-DEE0-42F7-836A-CAB82958360F
+	      disablePerformanceMetrics:NO
+	treatMissingBaselinesAsFailures:NO
+	                baselineFileURL:(null)
+	       baselineFileRelativePath:(null)
+	          targetApplicationPath:(null)
+	      targetApplicationBundleID:(null)
+	 testApplicationDependencies:
+{
+    "com.example.SiriMacAppUITestRunner" = "/Users/sergioabad/Library/Developer/Xcode/DerivedData/SiriMacAppUITestRunner-bugbodoakkkalqakmwliiqlwjsgr/Build/Products/Debug/SiriMacAppUITestRunner.app";
+    "com.example.SiriMacAppUITestRunnerUITests.xctrunner" = "/Users/sergioabad/Library/Developer/Xcode/DerivedData/SiriMacAppUITestRunner-bugbodoakkkalqakmwliiqlwjsgr/Build/Products/Debug/SiriMacAppUITestRunnerUITests-Runner.app";
+}
+	 bundleIDsForCrashReportEmphasis:
+{(
+    "com.example.SiriMacAppUITestRunnerUITests",
+    "com.example.SiriMacAppUITestRunner"
+)}
+	 testApplicationUserOverrides:(null)
+	     targetApplicationArguments:
+	   targetApplicationEnvironment:
+{
+    "APP_DISTRIBUTOR_ID_OVERRIDE" = "com.apple.AppStore";
+    "DYLD_FRAMEWORK_PATH" = "/Users/sergioabad/Library/Developer/Xcode/DerivedData/SiriMacAppUITestRunner-bugbodoakkkalqakmwliiqlwjsgr/Build/Products/Debug";
+    "DYLD_LIBRARY_PATH" = "/Users/sergioabad/Library/Developer/Xcode/DerivedData/SiriMacAppUITestRunner-bugbodoakkkalqakmwliiqlwjsgr/Build/Products/Debug";
+    "XCODE_SCHEME_NAME" = SiriMacAppUITestRunner;
+    "__XCODE_BUILT_PRODUCTS_DIR_PATHS" = "/Users/sergioabad/Library/Developer/Xcode/DerivedData/SiriMacAppUITestRunner-bugbodoakkkalqakmwliiqlwjsgr/Build/Products/Debug";
+    "__XPC_DYLD_FRAMEWORK_PATH" = "/Users/sergioabad/Library/Developer/Xcode/DerivedData/SiriMacAppUITestRunner-bugbodoakkkalqakmwliiqlwjsgr/Build/Products/Debug";
+    "__XPC_DYLD_LIBRARY_PATH" = "/Users/sergioabad/Library/Developer/Xcode/DerivedData/SiriMacAppUITestRunner-bugbodoakkkalqakmwliiqlwjsgr/Build/Products/Debug";
+}
+	                  reportActivities:YES
+	          testsMustRunOnMainThread:YES
+	            initializeForUITesting:YES
+	            traceCollectionEnabled:(null)
+	 enablePerformanceTestsDiagnostics:(null)
+	 aggregateStatisticsBeforeCrash:
+{
+    XCSuiteRecordsKey =     {
+    };
+}
+	        automationFrameworkPath:/System/Library/PrivateFrameworks/XCTAutomationSupport.framework
+	                     emitOSLogs:NO
+	       systemAttachmentLifetime:deleteOnSuccess
+	         userAttachmentLifetime:deleteOnSuccess
+	   preferredScreenCaptureFormat:screenRecording
+	   gatherLocalizableStringsData:NO
+	          testExecutionOrdering:alphabetical
+	    randomExecutionOrderingSeed:(null)
+	               repetitionPolicy:<XCTRepetitionPolicy: 0x600003450560>
+	            mode:None
+	            maximumIterations:1
+	            repeatInNewRunnerProcess:NO
+
+	    runtimeIssueDetectionPolicy: <XCTRuntimeIssueDetectionPolicy: 0x6000034507a0>
+	            detectionEnabled:NO
+	            severity:failure
+
+	            testTimeoutsEnabled:NO
+	              leaksCheckingMode:off
+	 defaultTestExecutionTimeAllowance:600
+	 maximumTestExecutionTimeAllowance:0
+	                IDECapabilities:<XCTCapabilities: 0x6000036501b0>: {
+    "XCTIssue capability" = 1;
+    "daemon container sandbox extension" = 1;
+    "delayed attachment transfer" = 1;
+    "expected failure test capability" = 1;
+    "in-process test parallelization capability" = 1;
+    "request diagnostics for specific devices" = 1;
+    "runner plan" = 1;
+    "skipped suite capability" = 1;
+    "skipped test capability" = 1;
+    "test case run configurations" = 1;
+    "test iterations" = 2;
+    "test timeout capability" = 1;
+    traits = 1;
+    "ubiquitous test identifiers" = 1;
+}
+	         applicationBundleInfos:
+{
+    "com.example.SiriMacAppUITestRunner" = "<XCTApplicationBundleInfo localizations:[en] infoDictionary:[]>";
+    "com.example.SiriMacAppUITestRunnerUITests.xctrunner" = "<XCTApplicationBundleInfo localizations:[en] infoDictionary:[]>";
+}
+ (NSInternalInconsistencyException)
+    t =     0.02s Tear Down
+Test Case '-[SiriMacAppUITestRunnerUITests.TaskNameEditingUITests testEditTaskName_WhitespaceNameShowsError]' failed (0.025 seconds).
+Test Case '-[SiriMacAppUITestRunnerUITests.TaskNameEditingUITests testEditTaskName_WithEnterKey]' started.
+    t =     0.00s Start Test at 2025-07-12 20:15:54.053
+    t =     0.00s Set Up
+2025-07-12 20:15:54.058362+0200 SiriMacAppUITestRunnerUITests-Runner[11864:182981] [general] *** Assertion failure in -[XCUIApplication init], XCUIApplication.m:113
+/Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/SiriMacAppUITestRunnerUITests/TaskNameEditingUITests.swift:9: error: -[SiriMacAppUITestRunnerUITests.TaskNameEditingUITests testEditTaskName_WithEnterKey] : No target application path specified via test configuration: <XCTestConfiguration: 0x7fe964e04510>
+	                  testBundleURL:file:///Users/sergioabad/Library/Developer/Xcode/DerivedData/SiriMacAppUITestRunner-bugbodoakkkalqakmwliiqlwjsgr/Build/Products/Debug/SiriMacAppUITestRunnerUITests-Runner.app/Contents/PlugIns/SiriMacAppUITestRunnerUITests.xctest/
+	         testBundleRelativePath:Contents/PlugIns/SiriMacAppUITestRunnerUITests.xctest
+	              productModuleName:SiriMacAppUITestRunnerUITests
+	                  testSelection:<XCTTestSelection: 0x600003a508d0>
+	            identifiersToRun:(null)
+	            identifiersToSkip:
+	            tagsToRun:(null)
+	            tagsToSkip:<XCTTagSelection: 0x600003450500>
+	            mode:and
+	            tags:{(
+)}
+	  includeXCTests:NO
+
+
+	             reportResultsToIDE:YES
+	               testsDrivenByIDE:NO
+	inProcessParallelizationEnabled:YES
+	              sessionIdentifier:6DF64ECB-DEE0-42F7-836A-CAB82958360F
+	      disablePerformanceMetrics:NO
+	treatMissingBaselinesAsFailures:NO
+	                baselineFileURL:(null)
+	       baselineFileRelativePath:(null)
+	          targetApplicationPath:(null)
+	      targetApplicationBundleID:(null)
+	 testApplicationDependencies:
+{
+    "com.example.SiriMacAppUITestRunner" = "/Users/sergioabad/Library/Developer/Xcode/DerivedData/SiriMacAppUITestRunner-bugbodoakkkalqakmwliiqlwjsgr/Build/Products/Debug/SiriMacAppUITestRunner.app";
+    "com.example.SiriMacAppUITestRunnerUITests.xctrunner" = "/Users/sergioabad/Library/Developer/Xcode/DerivedData/SiriMacAppUITestRunner-bugbodoakkkalqakmwliiqlwjsgr/Build/Products/Debug/SiriMacAppUITestRunnerUITests-Runner.app";
+}
+	 bundleIDsForCrashReportEmphasis:
+{(
+    "com.example.SiriMacAppUITestRunnerUITests",
+    "com.example.SiriMacAppUITestRunner"
+)}
+	 testApplicationUserOverrides:(null)
+	     targetApplicationArguments:
+	   targetApplicationEnvironment:
+{
+    "APP_DISTRIBUTOR_ID_OVERRIDE" = "com.apple.AppStore";
+    "DYLD_FRAMEWORK_PATH" = "/Users/sergioabad/Library/Developer/Xcode/DerivedData/SiriMacAppUITestRunner-bugbodoakkkalqakmwliiqlwjsgr/Build/Products/Debug";
+    "DYLD_LIBRARY_PATH" = "/Users/sergioabad/Library/Developer/Xcode/DerivedData/SiriMacAppUITestRunner-bugbodoakkkalqakmwliiqlwjsgr/Build/Products/Debug";
+    "XCODE_SCHEME_NAME" = SiriMacAppUITestRunner;
+    "__XCODE_BUILT_PRODUCTS_DIR_PATHS" = "/Users/sergioabad/Library/Developer/Xcode/DerivedData/SiriMacAppUITestRunner-bugbodoakkkalqakmwliiqlwjsgr/Build/Products/Debug";
+    "__XPC_DYLD_FRAMEWORK_PATH" = "/Users/sergioabad/Library/Developer/Xcode/DerivedData/SiriMacAppUITestRunner-bugbodoakkkalqakmwliiqlwjsgr/Build/Products/Debug";
+    "__XPC_DYLD_LIBRARY_PATH" = "/Users/sergioabad/Library/Developer/Xcode/DerivedData/SiriMacAppUITestRunner-bugbodoakkkalqakmwliiqlwjsgr/Build/Products/Debug";
+}
+	                  reportActivities:YES
+	          testsMustRunOnMainThread:YES
+	            initializeForUITesting:YES
+	            traceCollectionEnabled:(null)
+	 enablePerformanceTestsDiagnostics:(null)
+	 aggregateStatisticsBeforeCrash:
+{
+    XCSuiteRecordsKey =     {
+    };
+}
+	        automationFrameworkPath:/System/Library/PrivateFrameworks/XCTAutomationSupport.framework
+	                     emitOSLogs:NO
+	       systemAttachmentLifetime:deleteOnSuccess
+	         userAttachmentLifetime:deleteOnSuccess
+	   preferredScreenCaptureFormat:screenRecording
+	   gatherLocalizableStringsData:NO
+	          testExecutionOrdering:alphabetical
+	    randomExecutionOrderingSeed:(null)
+	               repetitionPolicy:<XCTRepetitionPolicy: 0x600003450560>
+	            mode:None
+	            maximumIterations:1
+	            repeatInNewRunnerProcess:NO
+
+	    runtimeIssueDetectionPolicy: <XCTRuntimeIssueDetectionPolicy: 0x6000034507a0>
+	            detectionEnabled:NO
+	            severity:failure
+
+	            testTimeoutsEnabled:NO
+	              leaksCheckingMode:off
+	 defaultTestExecutionTimeAllowance:600
+	 maximumTestExecutionTimeAllowance:0
+	                IDECapabilities:<XCTCapabilities: 0x6000036501b0>: {
+    "XCTIssue capability" = 1;
+    "daemon container sandbox extension" = 1;
+    "delayed attachment transfer" = 1;
+    "expected failure test capability" = 1;
+    "in-process test parallelization capability" = 1;
+    "request diagnostics for specific devices" = 1;
+    "runner plan" = 1;
+    "skipped suite capability" = 1;
+    "skipped test capability" = 1;
+    "test case run configurations" = 1;
+    "test iterations" = 2;
+    "test timeout capability" = 1;
+    traits = 1;
+    "ubiquitous test identifiers" = 1;
+}
+	         applicationBundleInfos:
+{
+    "com.example.SiriMacAppUITestRunner" = "<XCTApplicationBundleInfo localizations:[en] infoDictionary:[]>";
+    "com.example.SiriMacAppUITestRunnerUITests.xctrunner" = "<XCTApplicationBundleInfo localizations:[en] infoDictionary:[]>";
+}
+ (NSInternalInconsistencyException)
+    t =     0.02s Tear Down
+Test Case '-[SiriMacAppUITestRunnerUITests.TaskNameEditingUITests testEditTaskName_WithEnterKey]' failed (0.024 seconds).
+Test Suite 'TaskNameEditingUITests' failed at 2025-07-12 20:15:54.077.
+	 Executed 11 tests, with 11 failures (11 unexpected) in 0.307 (0.313) seconds
+Test Suite 'UITestSanityCheck' started at 2025-07-12 20:15:54.078.
+Test Case '-[SiriMacAppUITestRunnerUITests.UITestSanityCheck testSanityCheck]' started.
+    t =     0.00s Start Test at 2025-07-12 20:15:54.078
+    t =     0.00s Set Up
+    t =     0.01s Tear Down
+Test Case '-[SiriMacAppUITestRunnerUITests.UITestSanityCheck testSanityCheck]' passed (0.007 seconds).
+Test Suite 'UITestSanityCheck' passed at 2025-07-12 20:15:54.086.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.007 (0.008) seconds
+Test Suite 'SiriMacAppUITestRunnerUITests.xctest' failed at 2025-07-12 20:15:54.086.
+	 Executed 64 tests, with 36 failures (11 unexpected) in 188.795 (188.832) seconds
+Test Suite 'All tests' failed at 2025-07-12 20:15:54.087.
+	 Executed 64 tests, with 36 failures (11 unexpected) in 188.795 (188.834) seconds
+
+Test session results, code coverage, and logs:
+	/Users/sergioabad/Library/Developer/Xcode/DerivedData/SiriMacAppUITestRunner-bugbodoakkkalqakmwliiqlwjsgr/Logs/Test/Test-SiriMacAppUITestRunner-2025.07.12_20-12-41-+0200.xcresult
+
+Testing started
+Test suite 'All tests' started on 'My Mac - SiriMacAppUITestRunnerUITests-Runner (11864)'
+Test suite 'SiriMacAppUITestRunnerUITests.xctest' started on 'My Mac - SiriMacAppUITestRunnerUITests-Runner (11864)'
+Test suite 'SiriMacAppUITestRunnerUITests' started on 'My Mac - SiriMacAppUITestRunnerUITests-Runner (11864)'
+Test case 'SiriMacAppUITestRunnerUITests.testAccessibilityFeatures_AccessibilityInterface()' passed on 'My Mac - SiriMacAppUITestRunnerUITests-Runner (11864)' (3.218 seconds)
+Test case 'SiriMacAppUITestRunnerUITests.testAdditionalSanityCheck()' passed on 'My Mac - SiriMacAppUITestRunnerUITests-Runner (11864)' (0.381 seconds)
+Test case 'SiriMacAppUITestRunnerUITests.testAIChatInterface_ChatFunctionality()' passed on 'My Mac - SiriMacAppUITestRunnerUITests-Runner (11864)' (3.226 seconds)
+Test case 'SiriMacAppUITestRunnerUITests.testAppNavigation_NavigationInterface()' passed on 'My Mac - SiriMacAppUITestRunnerUITests-Runner (11864)' (3.158 seconds)
+Test case 'SiriMacAppUITestRunnerUITests.testEdgeCase_AccessibilityEdgeCases()' failed on 'My Mac - SiriMacAppUITestRunnerUITests-Runner (11864)' (4.147 seconds)
+Test case 'SiriMacAppUITestRunnerUITests.testEdgeCase_ConcurrencyEdgeCases()' failed on 'My Mac - SiriMacAppUITestRunnerUITests-Runner (11864)' (3.844 seconds)
+Test case 'SiriMacAppUITestRunnerUITests.testEdgeCase_DataEdgeCases()' failed on 'My Mac - SiriMacAppUITestRunnerUITests-Runner (11864)' (4.551 seconds)
+Test case 'SiriMacAppUITestRunnerUITests.testEdgeCase_ErrorRecoveryEdgeCases()' failed on 'My Mac - SiriMacAppUITestRunnerUITests-Runner (11864)' (3.688 seconds)
+Test case 'SiriMacAppUITestRunnerUITests.testEdgeCase_IntegrationEdgeCases()' failed on 'My Mac - SiriMacAppUITestRunnerUITests-Runner (11864)' (3.572 seconds)
+Test case 'SiriMacAppUITestRunnerUITests.testEdgeCase_InternationalizationEdgeCases()' failed on 'My Mac - SiriMacAppUITestRunnerUITests-Runner (11864)' (5.047 seconds)
+Test case 'SiriMacAppUITestRunnerUITests.testEdgeCase_MemoryPressureHandling()' failed on 'My Mac - SiriMacAppUITestRunnerUITests-Runner (11864)' (3.488 seconds)
+Test case 'SiriMacAppUITestRunnerUITests.testEdgeCase_NetworkErrorScenarios()' failed on 'My Mac - SiriMacAppUITestRunnerUITests-Runner (11864)' (3.093 seconds)
+Test case 'SiriMacAppUITestRunnerUITests.testEdgeCase_PerformanceEdgeCases()' failed on 'My Mac - SiriMacAppUITestRunnerUITests-Runner (11864)' (13.175 seconds)
+Test case 'SiriMacAppUITestRunnerUITests.testEdgeCase_RapidUserInteractions()' failed on 'My Mac - SiriMacAppUITestRunnerUITests-Runner (11864)' (3.594 seconds)
+Test case 'SiriMacAppUITestRunnerUITests.testEdgeCase_SecurityEdgeCases()' failed on 'My Mac - SiriMacAppUITestRunnerUITests-Runner (11864)' (3.177 seconds)
+Test case 'SiriMacAppUITestRunnerUITests.testEdgeCase_VisualEdgeCases()' failed on 'My Mac - SiriMacAppUITestRunnerUITests-Runner (11864)' (3.342 seconds)
+Test case 'SiriMacAppUITestRunnerUITests.testErrorHandling_ErrorInterface()' passed on 'My Mac - SiriMacAppUITestRunnerUITests-Runner (11864)' (3.178 seconds)
+Test case 'SiriMacAppUITestRunnerUITests.testExample()' passed on 'My Mac - SiriMacAppUITestRunnerUITests-Runner (11864)' (3.228 seconds)
+Test case 'SiriMacAppUITestRunnerUITests.testFileAttachment_FileManagement()' passed on 'My Mac - SiriMacAppUITestRunnerUITests-Runner (11864)' (3.297 seconds)
+Test case 'SiriMacAppUITestRunnerUITests.testHotkeyFunctionality_GlobalHotkeys()' passed on 'My Mac - SiriMacAppUITestRunnerUITests-Runner (11864)' (2.932 seconds)
+Test case 'SiriMacAppUITestRunnerUITests.testLaunchPerformance()' passed on 'My Mac - SiriMacAppUITestRunnerUITests-Runner (11864)' (20.273 seconds)
+Test case 'SiriMacAppUITestRunnerUITests.testPerformanceMonitoring_PerformanceInterface()' passed on 'My Mac - SiriMacAppUITestRunnerUITests-Runner (11864)' (3.169 seconds)
+Test case 'SiriMacAppUITestRunnerUITests.testPermissionDialog_AccessibilityAndKeyboardNavigation()' passed on 'My Mac - SiriMacAppUITestRunnerUITests-Runner (11864)' (3.282 seconds)
+Test case 'SiriMacAppUITestRunnerUITests.testPermissionDialog_AccessibilityCompliance()' passed on 'My Mac - SiriMacAppUITestRunnerUITests-Runner (11864)' (3.208 seconds)
+Test case 'SiriMacAppUITestRunnerUITests.testPermissionDialog_AccessibilityFeatures()' passed on 'My Mac - SiriMacAppUITestRunnerUITests-Runner (11864)' (3.719 seconds)
+Test case 'SiriMacAppUITestRunnerUITests.testPermissionDialog_AccessibilityTesting()' passed on 'My Mac - SiriMacAppUITestRunnerUITests-Runner (11864)' (3.748 seconds)
+Test case 'SiriMacAppUITestRunnerUITests.testPermissionDialog_AppIntegration()' passed on 'My Mac - SiriMacAppUITestRunnerUITests-Runner (11864)' (3.513 seconds)
+Test case 'SiriMacAppUITestRunnerUITests.testPermissionDialog_ButtonOrderAndDismissal()' passed on 'My Mac - SiriMacAppUITestRunnerUITests-Runner (11864)' (3.584 seconds)
+Test case 'SiriMacAppUITestRunnerUITests.testPermissionDialog_EdgeCases()' passed on 'My Mac - SiriMacAppUITestRunnerUITests-Runner (11864)' (3.589 seconds)
+Test case 'SiriMacAppUITestRunnerUITests.testPermissionDialog_ErrorHandling()' passed on 'My Mac - SiriMacAppUITestRunnerUITests-Runner (11864)' (3.795 seconds)
+Test case 'SiriMacAppUITestRunnerUITests.testPermissionDialog_GrantAndDeny()' passed on 'My Mac - SiriMacAppUITestRunnerUITests-Runner (11864)' (4.969 seconds)
+Test case 'SiriMacAppUITestRunnerUITests.testPermissionDialog_Internationalization()' passed on 'My Mac - SiriMacAppUITestRunnerUITests-Runner (11864)' (4.259 seconds)
+Test case 'SiriMacAppUITestRunnerUITests.testPermissionDialog_PerformanceAndResponsiveness()' passed on 'My Mac - SiriMacAppUITestRunnerUITests-Runner (11864)' (3.723 seconds)
+Test case 'SiriMacAppUITestRunnerUITests.testPermissionDialog_PerformanceOptimization()' passed on 'My Mac - SiriMacAppUITestRunnerUITests-Runner (11864)' (4.003 seconds)
+Test case 'SiriMacAppUITestRunnerUITests.testPermissionDialog_ResponsiveDesign()' passed on 'My Mac - SiriMacAppUITestRunnerUITests-Runner (11864)' (4.333 seconds)
+Test case 'SiriMacAppUITestRunnerUITests.testPermissionDialog_SecurityAndPrivacy()' passed on 'My Mac - SiriMacAppUITestRunnerUITests-Runner (11864)' (4.773 seconds)
+Test case 'SiriMacAppUITestRunnerUITests.testPermissionDialog_StateManagement()' passed on 'My Mac - SiriMacAppUITestRunnerUITests-Runner (11864)' (4.848 seconds)
+Test case 'SiriMacAppUITestRunnerUITests.testPermissionDialog_SystemIntegration()' passed on 'My Mac - SiriMacAppUITestRunnerUITests-Runner (11864)' (3.670 seconds)
+Test case 'SiriMacAppUITestRunnerUITests.testPermissionDialog_UserInteractionScenarios()' passed on 'My Mac - SiriMacAppUITestRunnerUITests-Runner (11864)' (3.919 seconds)
+Test case 'SiriMacAppUITestRunnerUITests.testPermissionDialog_UserWorkflows()' failed on 'My Mac - SiriMacAppUITestRunnerUITests-Runner (11864)' (5.028 seconds)
+Test case 'SiriMacAppUITestRunnerUITests.testSettingsManagement_SettingsInterface()' failed on 'My Mac - SiriMacAppUITestRunnerUITests-Runner (11864)' (1.336 seconds)
+Test case 'SiriMacAppUITestRunnerUITests.testTextSummarization_SummarizationInterface()' failed on 'My Mac - SiriMacAppUITestRunnerUITests-Runner (11864)' (1.293 seconds)
+Test case 'SiriMacAppUITestRunnerUITests.testUIRegression_AccessibilityConsistency()' failed on 'My Mac - SiriMacAppUITestRunnerUITests-Runner (11864)' (1.303 seconds)
+Test case 'SiriMacAppUITestRunnerUITests.testUIRegression_AutomatedAccessibilityAudit()' failed on 'My Mac - SiriMacAppUITestRunnerUITests-Runner (11864)' (1.294 seconds)
+Test case 'SiriMacAppUITestRunnerUITests.testUIRegression_AutomatedLayoutValidation()' failed on 'My Mac - SiriMacAppUITestRunnerUITests-Runner (11864)' (1.329 seconds)
+Test case 'SiriMacAppUITestRunnerUITests.testUIRegression_AutomatedPerformanceBenchmark()' failed on 'My Mac - SiriMacAppUITestRunnerUITests-Runner (11864)' (1.296 seconds)
+Test case 'SiriMacAppUITestRunnerUITests.testUIRegression_AutomatedScreenshotComparison()' failed on 'My Mac - SiriMacAppUITestRunnerUITests-Runner (11864)' (1.340 seconds)
+Test case 'SiriMacAppUITestRunnerUITests.testUIRegression_CrossPlatformConsistency()' failed on 'My Mac - SiriMacAppUITestRunnerUITests-Runner (11864)' (1.320 seconds)
+Test case 'SiriMacAppUITestRunnerUITests.testUIRegression_LayoutStability()' failed on 'My Mac - SiriMacAppUITestRunnerUITests-Runner (11864)' (1.304 seconds)
+Test case 'SiriMacAppUITestRunnerUITests.testUIRegression_PerformanceStability()' failed on 'My Mac - SiriMacAppUITestRunnerUITests-Runner (11864)' (1.332 seconds)
+Test case 'SiriMacAppUITestRunnerUITests.testUIRegression_VisualConsistency()' failed on 'My Mac - SiriMacAppUITestRunnerUITests-Runner (11864)' (1.305 seconds)
+Test suite 'TaskDetailsUITests' started on 'My Mac - SiriMacAppUITestRunnerUITests-Runner (11864)'
+Test case 'TaskDetailsUITests.testClickingTaskShowsDetailsPage()' failed on 'My Mac - SiriMacAppUITestRunnerUITests-Runner (11864)' (1.289 seconds)
+Test suite 'TaskNameEditingUITests' started on 'My Mac - SiriMacAppUITestRunnerUITests-Runner (11864)'
+Test case 'TaskNameEditingUITests.testEditButton_IsAccessible()' failed on 'My Mac - SiriMacAppUITestRunnerUITests-Runner (11864)' (0.028 seconds)
+Test case 'TaskNameEditingUITests.testEditButton_IsVisibleForTasks()' failed on 'My Mac - SiriMacAppUITestRunnerUITests-Runner (11864)' (0.027 seconds)
+Test case 'TaskNameEditingUITests.testEditMode_EntersWhenEditButtonTapped()' failed on 'My Mac - SiriMacAppUITestRunnerUITests-Runner (11864)' (0.028 seconds)
+Test case 'TaskNameEditingUITests.testEditMode_ExitsWhenCancelButtonTapped()' failed on 'My Mac - SiriMacAppUITestRunnerUITests-Runner (11864)' (0.034 seconds)
+Test case 'TaskNameEditingUITests.testEditTaskName_EmptyNameShowsError()' failed on 'My Mac - SiriMacAppUITestRunnerUITests-Runner (11864)' (0.031 seconds)
+Test case 'TaskNameEditingUITests.testEditTaskName_EscapeKeyCancels()' failed on 'My Mac - SiriMacAppUITestRunnerUITests-Runner (11864)' (0.025 seconds)
+Test case 'TaskNameEditingUITests.testEditTaskName_MultipleTasksIndependent()' failed on 'My Mac - SiriMacAppUITestRunnerUITests-Runner (11864)' (0.025 seconds)
+Test case 'TaskNameEditingUITests.testEditTaskName_SuccessfulUpdate()' failed on 'My Mac - SiriMacAppUITestRunnerUITests-Runner (11864)' (0.032 seconds)
+Test case 'TaskNameEditingUITests.testEditTaskName_TrimsWhitespace()' failed on 'My Mac - SiriMacAppUITestRunnerUITests-Runner (11864)' (0.029 seconds)
+Test case 'TaskNameEditingUITests.testEditTaskName_WhitespaceNameShowsError()' failed on 'My Mac - SiriMacAppUITestRunnerUITests-Runner (11864)' (0.025 seconds)
+Test case 'TaskNameEditingUITests.testEditTaskName_WithEnterKey()' failed on 'My Mac - SiriMacAppUITestRunnerUITests-Runner (11864)' (0.024 seconds)
+Test suite 'UITestSanityCheck' started on 'My Mac - SiriMacAppUITestRunnerUITests-Runner (11864)'
+Test case 'UITestSanityCheck.testSanityCheck()' passed on 'My Mac - SiriMacAppUITestRunnerUITests-Runner (11864)' (0.007 seconds)

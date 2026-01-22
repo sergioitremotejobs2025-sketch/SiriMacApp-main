@@ -1,0 +1,432 @@
+// Project 3 Task 3.0.9: Animation System CI/CD Testing and Quality Assurance
+// Automated testing for CI dashboard functionality
+
+import XCTest
+@testable import SiriMacApp
+
+@MainActor
+final class AnimationCIDashboardTests: XCTestCase {
+    var ciPipeline: AnimationCIPipeline!
+    var deploymentManager: AnimationDeploymentManager!
+    var releaseManager: AnimationReleaseManager!
+    var monitoringManager: AnimationMonitoringManager!
+    
+    override func setUp() async throws {
+        let qualityManager = AnimationQualityGateManager(
+            analyticsManager: AnimationAnalyticsManager(),
+            themeManager: AnimationThemeManager(),
+            uiPolishManager: UIPolishAndRefinementsManager()
+        )
+        let analyticsManager = AnimationAnalyticsManager()
+        let themeManager = AnimationThemeManager()
+        let uiPolishManager = UIPolishAndRefinementsManager()
+        
+        // Setup CI Pipeline
+        ciPipeline = AnimationCIPipeline(
+            configuration: SiriMacApp.CIPipelineConfiguration(
+                environment: .staging,
+                qualityThresholds: SiriMacApp.QualityThresholds(
+                    minimumQualityScore: 85.0,
+                    maximumFailedGates: 2,
+                    minimumTestCoverage: 80.0,
+                    maximumResponseTime: 0.2
+                ),
+                performanceThresholds: SiriMacApp.PerformanceThresholds(
+                    minimumFrameRate: 50.0,
+                    maximumCPUUsage: 15.0,
+                    maximumMemoryUsage: 150.0,
+                    maximumResponseTime: 0.2
+                ),
+                accessibilityThresholds: SiriMacApp.AccessibilityThresholds(
+                    minimumVoiceOverCompliance: 95.0,
+                    minimumReducedMotionCompliance: 95.0,
+                    minimumHighContrastCompliance: 90.0,
+                    minimumKeyboardNavigationCompliance: 95.0
+                ),
+                testConfiguration: SiriMacApp.TestConfiguration(
+                    runUnitTests: true,
+                    runIntegrationTests: true,
+                    runPerformanceTests: true,
+                    runAccessibilityTests: true,
+                    runQualityTests: true,
+                    generateReports: true
+                )
+            ),
+            qualityManager: qualityManager,
+            analyticsManager: analyticsManager,
+            themeManager: themeManager,
+            uiPolishManager: uiPolishManager
+        )
+        
+        // Setup Deployment Manager
+        deploymentManager = AnimationDeploymentManager(
+            configuration: AnimationDeploymentConfiguration(
+                environment: .staging,
+                buildConfiguration: SiriMacApp.BuildConfiguration(
+                    scheme: "SiriMacApp",
+                    configuration: "Release",
+                    destination: "platform=macOS",
+                    enableCodeCoverage: true,
+                    enableParallelTesting: true,
+                    buildSettings: [:]
+                ),
+                signingConfiguration: SigningConfiguration(
+                    teamId: "TEAM123",
+                    certificateName: "Developer Certificate",
+                    provisioningProfile: "SiriMacApp_Staging",
+                    entitlements: "SiriMacApp.entitlements"
+                ),
+                distributionConfiguration: DistributionConfiguration(
+                    method: .adHoc,
+                    exportOptions: ExportOptions(
+                        method: "ad-hoc",
+                        teamId: "TEAM123",
+                        compileBitcode: false,
+                        uploadBitcode: false,
+                        uploadSymbols: true,
+                        manageVersionAndBuildNumber: true
+                    ),
+                    uploadConfiguration: UploadConfiguration(
+                        destination: .testFlight,
+                        credentials: UploadCredentials(
+                            apiKey: "API_KEY",
+                            apiIssuer: "API_ISSUER",
+                            keyId: "KEY_ID"
+                        ),
+                        metadata: UploadMetadata(
+                            version: "1.3.0",
+                            buildNumber: "150",
+                            releaseNotes: "Test release",
+                            whatsNew: "Test features"
+                        )
+                    )
+                ),
+                monitoringConfiguration: MonitoringConfiguration(
+                    enableCrashReporting: true,
+                    enableAnalytics: true,
+                    enablePerformanceMonitoring: true,
+                    enableErrorTracking: true,
+                    alertConfiguration: AlertConfiguration(
+                        enableAlerts: true,
+                        alertChannels: [
+                            .email("dev@example.com"),
+                            .slack("alerts")
+                        ],
+                        thresholds: AlertThresholds(
+                            criticalThreshold: 90.0,
+                            warningThreshold: 70.0,
+                            infoThreshold: 50.0
+                        ),
+                        escalationPolicy: EscalationPolicy(
+                            autoEscalate: true,
+                            levels: [
+                                EscalationLevel(
+                                    level: 1,
+                                    name: "Initial Alert",
+                                    channels: [.email("dev@example.com")]
+                                )
+                            ]
+                        )
+                    ),
+                    dashboardConfiguration: DashboardConfiguration(
+                        enableRealTimeMonitoring: true,
+                        refreshInterval: 30.0
+                    )
+                )
+            ),
+            ciPipeline: ciPipeline
+        )
+        
+        // Setup Release Manager
+        releaseManager = AnimationReleaseManager(
+            configuration: ReleaseConfiguration(
+                version: "1.3.0",
+                buildNumber: "150",
+                releaseType: .minor,
+                releaseNotes: "Enhanced animation system with improved performance and accessibility features.",
+                changelog: [
+                    ChangelogEntry(
+                        type: .feature,
+                        title: "Enhanced Animation Performance",
+                        description: "Improved frame rates and reduced CPU usage across all animations.",
+                        author: "Animation Team",
+                        date: Date(),
+                        issueNumber: "ANIM-123",
+                        breaking: false
+                    )
+                ],
+                artifacts: [],
+                deploymentTargets: [
+                    DeploymentTarget(
+                        environment: .staging,
+                        configuration: DeploymentConfiguration(
+                            enableAutoDeployment: true,
+                            enableRollback: true,
+                            deploymentStrategy: .blueGreen,
+                            healthCheckTimeout: 60.0,
+                            maxDeploymentAttempts: 3
+                        ),
+                        autoDeploy: true
+                    )
+                ]
+            ),
+            deploymentManager: deploymentManager
+        )
+        
+        // Setup Monitoring Manager
+        monitoringManager = AnimationMonitoringManager(
+            configuration: MonitoringConfiguration(
+                enableCrashReporting: true,
+                enableAnalytics: true,
+                enablePerformanceMonitoring: true,
+                enableErrorTracking: true,
+                alertConfiguration: AlertConfiguration(
+                    enableAlerts: true,
+                    alertChannels: [
+                        .email("dev@example.com"),
+                        .slack("alerts")
+                    ],
+                    thresholds: AlertThresholds(
+                        criticalThreshold: 90.0,
+                        warningThreshold: 70.0,
+                        infoThreshold: 50.0
+                    ),
+                    escalationPolicy: EscalationPolicy(
+                        autoEscalate: true,
+                        levels: [
+                            EscalationLevel(
+                                level: 1,
+                                name: "Initial Alert",
+                                channels: [.email("dev@example.com")]
+                            )
+                        ]
+                    )
+                ),
+                dashboardConfiguration: DashboardConfiguration(
+                    enableRealTimeMonitoring: true,
+                    refreshInterval: 30.0
+                )
+            ),
+            analyticsManager: analyticsManager,
+            qualityManager: qualityManager
+        )
+    }
+    
+    override func tearDown() async throws {
+        monitoringManager.stopMonitoring()
+        ciPipeline = nil
+        deploymentManager = nil
+        releaseManager = nil
+        monitoringManager = nil
+    }
+    
+    // MARK: - Dashboard Initialization Tests
+    
+    func testDashboardInitialization() async throws {
+        // Given: CI dashboard components
+        let dashboard = AnimationCIDashboardView()
+        
+        // When & Then: Dashboard should be properly initialized
+        XCTAssertNotNil(dashboard)
+    }
+    
+    // MARK: - CI Pipeline Tests
+    
+    func testCIPipelineInitialization() async throws {
+        // Given: CI pipeline configuration
+        XCTAssertNotNil(ciPipeline)
+        XCTAssertFalse(ciPipeline.isRunning)
+        XCTAssertNil(ciPipeline.currentStep)
+        XCTAssertNil(ciPipeline.pipelineResults)
+        XCTAssertTrue(ciPipeline.logs.isEmpty)
+    }
+    
+    func testCIPipelineExecution() async throws {
+        // Given: CI pipeline ready
+        XCTAssertFalse(ciPipeline.isRunning)
+        XCTAssertTrue(ciPipeline.logs.isEmpty)
+        
+        // When: Running pipeline
+        let results = await ciPipeline.runPipeline()
+        
+        // Then: Pipeline should complete
+        XCTAssertFalse(ciPipeline.isRunning)
+        XCTAssertNotNil(results)
+        XCTAssertFalse(ciPipeline.logs.isEmpty)
+        
+        // Verify pipeline logs
+        let infoLogs = ciPipeline.logs.filter { $0.level == .info }
+        XCTAssertGreaterThan(infoLogs.count, 0)
+    }
+    
+    func testCIPipelineLogging() async throws {
+        // Given: CI pipeline ready
+        XCTAssertTrue(ciPipeline.logs.isEmpty)
+        
+        // When: Running pipeline
+        _ = await ciPipeline.runPipeline()
+        
+        // Then: Logs should be generated
+        XCTAssertFalse(ciPipeline.logs.isEmpty)
+        
+        // Verify log structure
+        for log in ciPipeline.logs {
+            XCTAssertNotNil(log.timestamp)
+            XCTAssertFalse(log.message.isEmpty)
+        }
+    }
+    
+    // MARK: - Deployment Manager Tests
+    
+    func testDeploymentManagerInitialization() async throws {
+        // Given: Deployment manager configuration
+        XCTAssertNotNil(deploymentManager)
+        XCTAssertFalse(deploymentManager.isDeploying)
+        XCTAssertNil(deploymentManager.currentStep)
+        XCTAssertNil(deploymentManager.deploymentResults)
+        XCTAssertTrue(deploymentManager.deploymentLogs.isEmpty)
+    }
+    
+    func testDeploymentManagerExecution() async throws {
+        // Given: Deployment manager ready
+        XCTAssertFalse(deploymentManager.isDeploying)
+        XCTAssertTrue(deploymentManager.deploymentLogs.isEmpty)
+        
+        // When: Running deployment
+        let results = await deploymentManager.deploy()
+        
+        // Then: Deployment should complete
+        XCTAssertFalse(deploymentManager.isDeploying)
+        XCTAssertNotNil(results)
+        XCTAssertFalse(deploymentManager.deploymentLogs.isEmpty)
+        
+        // Verify deployment logs
+        let infoLogs = deploymentManager.deploymentLogs.filter { $0.level == .info }
+        XCTAssertGreaterThan(infoLogs.count, 0)
+    }
+    
+    // MARK: - Release Manager Tests
+    
+    func testReleaseManagerInitialization() async throws {
+        // Given: Release manager configuration
+        XCTAssertNotNil(releaseManager)
+        XCTAssertFalse(releaseManager.isReleasing)
+        XCTAssertNil(releaseManager.currentStep)
+        XCTAssertNil(releaseManager.releaseResults)
+        XCTAssertTrue(releaseManager.releaseLogs.isEmpty)
+    }
+    
+    func testReleaseManagerExecution() async throws {
+        // Given: Release manager ready
+        XCTAssertFalse(releaseManager.isReleasing)
+        XCTAssertTrue(releaseManager.releaseLogs.isEmpty)
+        
+        // When: Creating release
+        let results = await releaseManager.createRelease()
+        
+        // Then: Release should complete
+        XCTAssertFalse(releaseManager.isReleasing)
+        XCTAssertNotNil(results)
+        XCTAssertFalse(releaseManager.releaseLogs.isEmpty)
+        
+        // Verify release logs
+        let infoLogs = releaseManager.releaseLogs.filter { $0.level == .info }
+        XCTAssertGreaterThan(infoLogs.count, 0)
+    }
+    
+    // MARK: - Monitoring Manager Tests
+    
+    func testMonitoringManagerInitialization() async throws {
+        // Given: Monitoring manager configuration
+        XCTAssertNotNil(monitoringManager)
+        XCTAssertFalse(monitoringManager.isMonitoring)
+        XCTAssertTrue(monitoringManager.activeAlerts.isEmpty)
+        XCTAssertTrue(monitoringManager.monitoringLogs.isEmpty)
+    }
+    
+    func testMonitoringManagerStartStop() async throws {
+        // Given: Monitoring manager ready
+        XCTAssertFalse(monitoringManager.isMonitoring)
+        
+        // When: Starting monitoring
+        monitoringManager.startMonitoring()
+        
+        // Then: Monitoring should be active
+        XCTAssertTrue(monitoringManager.isMonitoring)
+        
+        // When: Stopping monitoring
+        monitoringManager.stopMonitoring()
+        
+        // Then: Monitoring should be inactive
+        XCTAssertFalse(monitoringManager.isMonitoring)
+    }
+    
+    func testMonitoringManagerLogging() async throws {
+        // Given: Monitoring manager ready
+        XCTAssertTrue(monitoringManager.monitoringLogs.isEmpty)
+        
+        // When: Starting monitoring
+        monitoringManager.startMonitoring()
+        
+        // Wait a moment for logs to be generated
+        try await Task.sleep(nanoseconds: 1_000_000_000) // 1 second
+        
+        // Then: Logs should be generated
+        XCTAssertFalse(monitoringManager.monitoringLogs.isEmpty)
+        
+        // Verify log structure
+        for log in monitoringManager.monitoringLogs {
+            XCTAssertNotNil(log.timestamp)
+            XCTAssertFalse(log.message.isEmpty)
+        }
+        
+        // Cleanup
+        monitoringManager.stopMonitoring()
+    }
+    
+    // MARK: - Integration Tests
+    
+    func testDashboardIntegration() async throws {
+        // Given: All components initialized
+        XCTAssertNotNil(ciPipeline)
+        XCTAssertNotNil(deploymentManager)
+        XCTAssertNotNil(releaseManager)
+        XCTAssertNotNil(monitoringManager)
+        
+        // When: Running all components
+        monitoringManager.startMonitoring()
+        
+        let pipelineResults = await ciPipeline.runPipeline()
+        let deploymentResults = await deploymentManager.deploy()
+        let releaseResults = await releaseManager.createRelease()
+        
+        // Then: All components should work together
+        XCTAssertNotNil(pipelineResults)
+        XCTAssertNotNil(deploymentResults)
+        XCTAssertNotNil(releaseResults)
+        XCTAssertTrue(monitoringManager.isMonitoring)
+        
+        // Cleanup
+        monitoringManager.stopMonitoring()
+    }
+    
+    func testErrorHandling() async throws {
+        // Given: Components with potential errors
+        XCTAssertNotNil(ciPipeline)
+        XCTAssertNotNil(deploymentManager)
+        
+        // When: Running components multiple times
+        for _ in 0..<3 {
+            _ = await ciPipeline.runPipeline()
+            _ = await deploymentManager.deploy()
+        }
+        
+        // Then: Components should handle errors gracefully
+        XCTAssertFalse(ciPipeline.isRunning)
+        XCTAssertFalse(deploymentManager.isDeploying)
+        
+        // Components should continue to function even with errors
+        XCTAssertNotNil(ciPipeline.pipelineResults)
+        XCTAssertNotNil(deploymentManager.deploymentResults)
+    }
+} 

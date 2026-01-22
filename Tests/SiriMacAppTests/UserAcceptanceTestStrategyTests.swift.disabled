@@ -1,0 +1,585 @@
+import XCTest
+@testable import SiriMacApp
+
+/// Comprehensive test suite for User Acceptance Test Strategy Design
+/// Following TDD RED-GREEN-REFACTOR cycle with defensive programming principles
+/// Subtask 5.2.1: User Acceptance Test Strategy Design (TDD)
+class UserAcceptanceTestStrategyTests: XCTestCase {
+    
+    // MARK: - Test Setup and Teardown
+    
+    private var uatStrategy: UserAcceptanceTestStrategy!
+    private var mockPersonaRepository: MockUserPersonaRepository!
+    private var mockTestPlanGenerator: MockTestPlanGenerator!
+    private var mockMetricsTracker: MockMetricsTracker!
+    private var mockAccessibilityValidator: MockAccessibilityValidator!
+    
+    override func setUp() {
+        super.setUp()
+        
+        // Initialize mock objects for test isolation
+        mockPersonaRepository = MockUserPersonaRepository()
+        mockTestPlanGenerator = MockTestPlanGenerator()
+        mockMetricsTracker = MockMetricsTracker()
+        mockAccessibilityValidator = MockAccessibilityValidator()
+        
+        // Initialize UAT strategy with dependency injection
+        uatStrategy = UserAcceptanceTestStrategy(
+            personaRepository: mockPersonaRepository,
+            testPlanGenerator: mockTestPlanGenerator,
+            metricsTracker: mockMetricsTracker,
+            accessibilityValidator: mockAccessibilityValidator
+        )
+    }
+    
+    override func tearDown() {
+        uatStrategy = nil
+        mockPersonaRepository = nil
+        mockTestPlanGenerator = nil
+        mockMetricsTracker = nil
+        mockAccessibilityValidator = nil
+        super.tearDown()
+    }
+    
+    // MARK: - Core Strategy Framework Tests
+    
+    /// Test UAT strategy framework initialization and configuration
+    /// Verifies proper dependency injection and initial state setup
+    func testUATStrategyCreation() throws {
+        // Given: Strategy configuration parameters
+        let config = StrategyConfiguration(
+            targetAudience: [.noviceUsers, .expertUsers, .accessibilityUsers],
+            testingScope: .comprehensive,
+            complianceLevel: .wcag21AA,
+            performanceThresholds: PerformanceThresholds(
+                maxResponseTime: 100, // milliseconds
+                minSuccessRate: 0.95,
+                maxErrorRate: 0.05
+            )
+        )
+        
+        // When: Creating UAT strategy with configuration
+        let result = try uatStrategy.createStrategy(with: config)
+        
+        // Then: Strategy should be properly initialized
+        XCTAssertNotNil(result, "UAT strategy should be successfully created")
+        XCTAssertEqual(result.configuration.targetAudience.count, 3, "Should support multiple user personas")
+        XCTAssertEqual(result.configuration.complianceLevel, .wcag21AA, "Should maintain WCAG 2.1 AA compliance")
+        XCTAssertEqual(result.configuration.performanceThresholds.maxResponseTime, 100, "Should enforce 100ms response time")
+        XCTAssertTrue(result.isValid, "Strategy should be valid after creation")
+    }
+    
+    /// Test user persona integration and customization
+    /// Verifies persona-based strategy adaptation and validation
+    func testUserPersonaIntegration() throws {
+        // Given: Multiple user personas with different requirements
+        let personas: [UserPersona] = [
+            UserPersona(id: "novice", name: "Novice User", 
+                       techProficiency: .low, accessibilityNeeds: [], 
+                       primaryGoals: ["Learn basic features", "Complete simple tasks"]),
+            UserPersona(id: "expert", name: "Expert User", 
+                       techProficiency: .high, accessibilityNeeds: [], 
+                       primaryGoals: ["Advanced customization", "Workflow optimization"]),
+            UserPersona(id: "accessibility", name: "Accessibility User", 
+                       techProficiency: .medium, accessibilityNeeds: [.voiceOver, .highContrast], 
+                       primaryGoals: ["Full accessibility support", "Alternative navigation"])
+        ]
+        
+        mockPersonaRepository.personas = personas
+        
+        // When: Integrating personas into strategy
+        let strategy = try uatStrategy.createPersonaBasedStrategy(personas: personas)
+        
+        // Then: Strategy should adapt to persona requirements
+        XCTAssertEqual(strategy.targetPersonas.count, 3, "Should include all provided personas")
+        XCTAssertTrue(strategy.hasAccessibilityRequirements, "Should detect accessibility requirements")
+        XCTAssertTrue(strategy.hasMultipleProficiencyLevels, "Should handle multiple proficiency levels")
+        
+        // Verify persona-specific adaptations
+        let accessibilityPersona = strategy.targetPersonas.first { $0.id == "accessibility" }
+        XCTAssertNotNil(accessibilityPersona, "Should include accessibility persona")
+        XCTAssertTrue(strategy.testScenarios.contains { $0.type == .accessibility }, "Should include accessibility test scenarios")
+    }
+    
+    /// Test comprehensive test plan generation from strategy
+    /// Verifies automated test plan creation and customization
+    func testTestPlanGeneration() throws {
+        // Given: Strategy configuration with specific requirements
+        let config = StrategyConfiguration(
+            targetAudience: [.noviceUsers, .expertUsers],
+            testingScope: .comprehensive,
+            complianceLevel: .wcag21AA,
+            performanceThresholds: PerformanceThresholds(maxResponseTime: 100, minSuccessRate: 0.95, maxErrorRate: 0.05)
+        )
+        
+        let strategy = try uatStrategy.createStrategy(with: config)
+        
+        // When: Generating test plan from strategy
+        let testPlan = try uatStrategy.generateTestPlan(from: strategy)
+        
+        // Then: Test plan should be comprehensive and well-structured
+        XCTAssertNotNil(testPlan, "Test plan should be generated successfully")
+        XCTAssertGreaterThan(testPlan.testCases.count, 0, "Should include multiple test cases")
+        XCTAssertTrue(testPlan.includesAccessibilityTests, "Should include accessibility test cases")
+        XCTAssertTrue(testPlan.includesUsabilityTests, "Should include usability test cases")
+        XCTAssertTrue(testPlan.includesPerformanceTests, "Should include performance validation")
+        
+        // Verify test plan structure and coverage
+        XCTAssertNotNil(testPlan.executionSchedule, "Should include execution schedule")
+        XCTAssertGreaterThan(testPlan.estimatedDuration, 0, "Should provide realistic duration estimate")
+        XCTAssertNotNil(testPlan.successCriteria, "Should define clear success criteria")
+    }
+    
+    /// Test KPI and success criteria establishment
+    /// Verifies comprehensive metrics definition and tracking setup
+    func testSuccessMetricsDefinition() throws {
+        // Given: Strategy with specific success requirements
+        let config = StrategyConfiguration(
+            targetAudience: [.noviceUsers, .expertUsers, .accessibilityUsers],
+            testingScope: .comprehensive,
+            complianceLevel: .wcag21AA,
+            performanceThresholds: PerformanceThresholds(maxResponseTime: 100, minSuccessRate: 0.95, maxErrorRate: 0.05)
+        )
+        
+        let strategy = try uatStrategy.createStrategy(with: config)
+        
+        // When: Defining success metrics for strategy
+        let metrics = try uatStrategy.defineSuccessMetrics(for: strategy)
+        
+        // Then: Metrics should be comprehensive and measurable
+        XCTAssertNotNil(metrics, "Success metrics should be defined")
+        XCTAssertGreaterThan(metrics.kpis.count, 0, "Should include multiple KPIs")
+        
+        // Verify specific metric types
+        XCTAssertTrue(metrics.hasUserSatisfactionMetrics, "Should include user satisfaction KPIs")
+        XCTAssertTrue(metrics.hasAccessibilityMetrics, "Should include accessibility compliance metrics")
+        XCTAssertTrue(metrics.hasPerformanceMetrics, "Should include performance metrics")
+        XCTAssertTrue(metrics.hasUsabilityMetrics, "Should include usability metrics")
+        
+        // Verify metric quality and completeness
+        XCTAssertNotNil(metrics.baselineValues, "Should establish baseline values")
+        XCTAssertNotNil(metrics.targetValues, "Should define target values")
+        XCTAssertNotNil(metrics.measurementMethods, "Should specify measurement methods")
+        
+        // Performance-specific validations
+        XCTAssertEqual(metrics.performanceThresholds.maxResponseTime, 100, "Should maintain 100ms response time requirement")
+        XCTAssertEqual(metrics.performanceThresholds.minSuccessRate, 0.95, "Should require 95% success rate")
+    }
+    
+    /// Test WCAG 2.1 AA compliance integration
+    /// Verifies accessibility compliance validation and enforcement
+    func testAccessibilityComplianceStrategy() throws {
+        // Given: Strategy requiring full accessibility compliance
+        let config = StrategyConfiguration(
+            targetAudience: [.accessibilityUsers],
+            testingScope: .accessibility,
+            complianceLevel: .wcag21AA,
+            performanceThresholds: PerformanceThresholds(maxResponseTime: 100, minSuccessRate: 0.95, maxErrorRate: 0.05)
+        )
+        
+        // Configure mock validator for accessibility testing
+        mockAccessibilityValidator.complianceLevel = .wcag21AA
+        mockAccessibilityValidator.supportedFeatures = [.voiceOver, .keyboardNavigation, .highContrast, .reducedMotion]
+        
+        // When: Creating accessibility-focused strategy
+        let strategy = try uatStrategy.createStrategy(with: config)
+        let accessibilityPlan = try uatStrategy.generateAccessibilityTestPlan(from: strategy)
+        
+        // Then: Strategy should enforce comprehensive accessibility testing
+        XCTAssertNotNil(accessibilityPlan, "Accessibility test plan should be generated")
+        XCTAssertTrue(strategy.requiresAccessibilityCompliance, "Should require accessibility compliance")
+        XCTAssertEqual(strategy.complianceLevel, .wcag21AA, "Should enforce WCAG 2.1 AA compliance")
+        
+        // Verify specific accessibility test coverage
+        XCTAssertTrue(accessibilityPlan.includesVoiceOverTesting, "Should include VoiceOver testing")
+        XCTAssertTrue(accessibilityPlan.includesKeyboardNavigationTesting, "Should include keyboard navigation testing")
+        XCTAssertTrue(accessibilityPlan.includesHighContrastTesting, "Should include high contrast testing")
+        XCTAssertTrue(accessibilityPlan.includesReducedMotionTesting, "Should include reduced motion testing")
+        
+        // Verify compliance validation integration
+        XCTAssertNotNil(accessibilityPlan.validationSteps, "Should include validation steps")
+        XCTAssertGreaterThan(accessibilityPlan.validationSteps.count, 0, "Should have multiple validation steps")
+    }
+    
+    /// Test task-based usability evaluation framework
+    /// Verifies usability testing methodology and task design
+    func testUsabilityTestingStrategy() throws {
+        // Given: Strategy focused on usability evaluation
+        let config = StrategyConfiguration(
+            targetAudience: [.noviceUsers, .expertUsers],
+            testingScope: .usability,
+            complianceLevel: .wcag21AA,
+            performanceThresholds: PerformanceThresholds(maxResponseTime: 100, minSuccessRate: 0.95, maxErrorRate: 0.05)
+        )
+        
+        let strategy = try uatStrategy.createStrategy(with: config)
+        
+        // When: Generating usability testing framework
+        let usabilityFramework = try uatStrategy.generateUsabilityTestingFramework(from: strategy)
+        
+        // Then: Framework should provide comprehensive usability evaluation
+        XCTAssertNotNil(usabilityFramework, "Usability testing framework should be generated")
+        XCTAssertGreaterThan(usabilityFramework.testTasks.count, 0, "Should include multiple test tasks")
+        
+        // Verify task design and coverage
+        XCTAssertTrue(usabilityFramework.hasTaskCompletionMeasurement, "Should measure task completion")
+        XCTAssertTrue(usabilityFramework.hasErrorRateMeasurement, "Should measure error rates")
+        XCTAssertTrue(usabilityFramework.hasEfficiencyMeasurement, "Should measure task efficiency")
+        XCTAssertTrue(usabilityFramework.hasSatisfactionMeasurement, "Should measure user satisfaction")
+        
+        // Verify persona-specific task adaptation
+        let noviceTask = usabilityFramework.testTasks.first { $0.targetPersona == .noviceUsers }
+        let expertTask = usabilityFramework.testTasks.first { $0.targetPersona == .expertUsers }
+        
+        XCTAssertNotNil(noviceTask, "Should include novice-specific tasks")
+        XCTAssertNotNil(expertTask, "Should include expert-specific tasks")
+        XCTAssertNotEqual(noviceTask?.complexity, expertTask?.complexity, "Should adapt task complexity to persona")
+    }
+    
+    /// Test multi-channel feedback integration
+    /// Verifies comprehensive feedback collection strategy
+    func testFeedbackCollectionStrategy() throws {
+        // Given: Strategy requiring comprehensive feedback collection
+        let config = StrategyConfiguration(
+            targetAudience: [.noviceUsers, .expertUsers, .accessibilityUsers],
+            testingScope: .comprehensive,
+            complianceLevel: .wcag21AA,
+            performanceThresholds: PerformanceThresholds(maxResponseTime: 100, minSuccessRate: 0.95, maxErrorRate: 0.05)
+        )
+        
+        let strategy = try uatStrategy.createStrategy(with: config)
+        
+        // When: Creating feedback collection strategy
+        let feedbackStrategy = try uatStrategy.createFeedbackCollectionStrategy(from: strategy)
+        
+        // Then: Strategy should support multiple feedback channels
+        XCTAssertNotNil(feedbackStrategy, "Feedback collection strategy should be created")
+        XCTAssertGreaterThan(feedbackStrategy.collectionMethods.count, 1, "Should support multiple collection methods")
+        
+        // Verify feedback channel diversity
+        XCTAssertTrue(feedbackStrategy.supportsSurveys, "Should support survey feedback")
+        XCTAssertTrue(feedbackStrategy.supportsInAppFeedback, "Should support in-app feedback")
+        XCTAssertTrue(feedbackStrategy.supportsInterviews, "Should support user interviews")
+        XCTAssertTrue(feedbackStrategy.supportsUsabilityTesting, "Should support usability testing feedback")
+        
+        // Verify accessibility-specific feedback methods
+        if strategy.hasAccessibilityRequirements {
+            XCTAssertTrue(feedbackStrategy.supportsAccessibilityFeedback, "Should support accessibility-specific feedback")
+            XCTAssertTrue(feedbackStrategy.supportsAssistiveTechnologyFeedback, "Should support assistive technology feedback")
+        }
+        
+        // Verify feedback processing and analysis
+        XCTAssertNotNil(feedbackStrategy.analysisFramework, "Should include analysis framework")
+        XCTAssertTrue(feedbackStrategy.supportsSentimentAnalysis, "Should support sentiment analysis")
+        XCTAssertTrue(feedbackStrategy.supportsThematicAnalysis, "Should support thematic analysis")
+    }
+    
+    /// Test continuous improvement cycle integration
+    /// Verifies iterative improvement methodology and tracking
+    func testIterativeImprovementStrategy() throws {
+        // Given: Strategy with iterative improvement requirements
+        let config = StrategyConfiguration(
+            targetAudience: [.noviceUsers, .expertUsers],
+            testingScope: .comprehensive,
+            complianceLevel: .wcag21AA,
+            performanceThresholds: PerformanceThresholds(maxResponseTime: 100, minSuccessRate: 0.95, maxErrorRate: 0.05)
+        )
+        
+        let strategy = try uatStrategy.createStrategy(with: config)
+        
+        // When: Creating iterative improvement strategy
+        let improvementStrategy = try uatStrategy.createIterativeImprovementStrategy(from: strategy)
+        
+        // Then: Strategy should support continuous improvement cycles
+        XCTAssertNotNil(improvementStrategy, "Iterative improvement strategy should be created")
+        XCTAssertGreaterThan(improvementStrategy.iterationCycles.count, 0, "Should define iteration cycles")
+        
+        // Verify improvement cycle components
+        XCTAssertTrue(improvementStrategy.hasBaselineMeasurement, "Should establish baseline measurements")
+        XCTAssertTrue(improvementStrategy.hasImprovementTracking, "Should track improvement progress")
+        XCTAssertTrue(improvementStrategy.hasSuccessValidation, "Should validate improvement success")
+        
+        // Verify specific improvement methodologies
+        XCTAssertNotNil(improvementStrategy.dataAnalysisFramework, "Should include data analysis framework")
+        XCTAssertNotNil(improvementStrategy.prioritizationMatrix, "Should include improvement prioritization")
+        XCTAssertNotNil(improvementStrategy.implementationGuidance, "Should provide implementation guidance")
+        
+        // Verify continuous monitoring and adaptation
+        XCTAssertTrue(improvementStrategy.supportsContinuousMonitoring, "Should support continuous monitoring")
+        XCTAssertTrue(improvementStrategy.supportsAdaptiveStrategy, "Should support strategy adaptation")
+        XCTAssertGreaterThan(improvementStrategy.reviewCycleFrequency, 0, "Should define review cycle frequency")
+    }
+    
+    // MARK: - Performance and Quality Tests
+    
+    /// Test strategy creation performance requirements
+    /// Verifies response time compliance and resource efficiency
+    func testStrategyCreationPerformance() throws {
+        // Given: Performance requirements and measurement setup
+        let config = StrategyConfiguration(
+            targetAudience: [.noviceUsers, .expertUsers, .accessibilityUsers],
+            testingScope: .comprehensive,
+            complianceLevel: .wcag21AA,
+            performanceThresholds: PerformanceThresholds(maxResponseTime: 100, minSuccessRate: 0.95, maxErrorRate: 0.05)
+        )
+        
+        let performanceThreshold = 0.05 // 50ms maximum for strategy creation
+        
+        // When: Measuring strategy creation performance
+        let startTime = CFAbsoluteTimeGetCurrent()
+        let strategy = try uatStrategy.createStrategy(with: config)
+        let endTime = CFAbsoluteTimeGetCurrent()
+        
+        let executionTime = endTime - startTime
+        
+        // Then: Performance should meet requirements
+        XCTAssertLessThan(executionTime, performanceThreshold, "Strategy creation should complete within 50ms")
+        XCTAssertNotNil(strategy, "Strategy should be created successfully within time limit")
+        XCTAssertTrue(strategy.isValid, "Strategy should be valid after fast creation")
+        
+        // Verify performance monitoring integration
+        XCTAssertNotNil(strategy.performanceMetrics, "Should include performance metrics")
+        XCTAssertLessThanOrEqual(strategy.performanceMetrics.creationTime, performanceThreshold, "Should record creation time within threshold")
+    }
+    
+    // MARK: - Error Handling and Edge Cases
+    
+    /// Test error handling for invalid configuration
+    /// Verifies defensive programming and graceful error handling
+    func testInvalidConfigurationHandling() throws {
+        // Given: Invalid strategy configuration
+        let invalidConfig = StrategyConfiguration(
+            targetAudience: [], // Empty audience - invalid
+            testingScope: .comprehensive,
+            complianceLevel: .wcag21AA,
+            performanceThresholds: PerformanceThresholds(
+                maxResponseTime: -1, // Invalid negative value
+                minSuccessRate: 1.5, // Invalid > 1.0 value
+                maxErrorRate: -0.1  // Invalid negative value
+            )
+        )
+        
+        // When/Then: Should handle invalid configuration gracefully
+        XCTAssertThrowsError(try uatStrategy.createStrategy(with: invalidConfig)) { error in
+            XCTAssertTrue(error is UATStrategyError, "Should throw appropriate error type")
+            
+            if let strategyError = error as? UATStrategyError {
+                switch strategyError {
+                case .invalidConfiguration(let details):
+                    XCTAssertTrue(details.contains("targetAudience"), "Should identify empty target audience")
+                    XCTAssertTrue(details.contains("performanceThresholds"), "Should identify invalid performance thresholds")
+                default:
+                    XCTFail("Should throw invalidConfiguration error")
+                }
+            }
+        }
+        
+        // Verify error recovery and guidance
+        let errorDetails = try? uatStrategy.validateConfiguration(invalidConfig)
+        XCTAssertNotNil(errorDetails, "Should provide validation feedback")
+        XCTAssertFalse(errorDetails?.isValid ?? true, "Should identify configuration as invalid")
+        XCTAssertGreaterThan(errorDetails?.validationErrors.count ?? 0, 0, "Should provide specific validation errors")
+    }
+}
+
+// MARK: - Supporting Enums and Protocols
+
+/// User persona types for UAT strategy targeting
+enum UserPersonaType {
+    case noviceUsers
+    case expertUsers
+    case accessibilityUsers
+}
+
+/// Testing scope definition for strategy configuration
+enum TestingScope {
+    case usability
+    case accessibility
+    case performance
+    case comprehensive
+}
+
+/// WCAG compliance levels for accessibility testing
+enum ComplianceLevel {
+    case wcag21A
+    case wcag21AA
+    case wcag21AAA
+}
+
+/// Error types for UAT strategy operations
+enum UATStrategyError: Error {
+    case invalidConfiguration(String)
+    case missingDependency(String)
+    case performanceThresholdExceeded(String)
+    case accessibilityValidationFailed(String)
+}
+
+// MARK: - Mock Objects for Test Isolation
+
+/// Mock user persona repository for testing
+class MockUserPersonaRepository {
+    var personas: [UserPersona] = []
+    
+    func getPersonas(for types: [UserPersonaType]) -> [UserPersona] {
+        return personas.filter { persona in
+            types.contains { type in
+                switch type {
+                case .noviceUsers:
+                    return persona.techProficiency == .low
+                case .expertUsers:
+                    return persona.techProficiency == .high
+                case .accessibilityUsers:
+                    return !persona.accessibilityNeeds.isEmpty
+                }
+            }
+        }
+    }
+}
+
+/// Mock test plan generator for testing
+class MockTestPlanGenerator {
+    func generateTestPlan(from strategy: UserAcceptanceTestStrategy.Strategy) -> TestPlan {
+        return TestPlan(
+            id: "mock-test-plan",
+            testCases: [],
+            executionSchedule: ExecutionSchedule(startDate: Date(), estimatedDuration: 3600),
+            successCriteria: SuccessCriteria(minPassRate: 0.95, maxErrorRate: 0.05),
+            includesAccessibilityTests: strategy.hasAccessibilityRequirements,
+            includesUsabilityTests: true,
+            includesPerformanceTests: true,
+            estimatedDuration: 3600
+        )
+    }
+}
+
+/// Mock metrics tracker for testing
+class MockMetricsTracker {
+    func defineSuccessMetrics(for strategy: UserAcceptanceTestStrategy.Strategy) -> SuccessMetrics {
+        return SuccessMetrics(
+            kpis: ["User Satisfaction", "Task Completion Rate", "Error Rate"],
+            baselineValues: ["satisfaction": 0.8, "completion": 0.9, "errors": 0.1],
+            targetValues: ["satisfaction": 0.9, "completion": 0.95, "errors": 0.05],
+            measurementMethods: ["Survey", "Observation", "Analytics"],
+            performanceThresholds: strategy.configuration.performanceThresholds,
+            hasUserSatisfactionMetrics: true,
+            hasAccessibilityMetrics: strategy.hasAccessibilityRequirements,
+            hasPerformanceMetrics: true,
+            hasUsabilityMetrics: true
+        )
+    }
+}
+
+/// Mock accessibility validator for testing
+class MockAccessibilityValidator {
+    var complianceLevel: ComplianceLevel = .wcag21AA
+    var supportedFeatures: [AccessibilityFeature] = []
+    
+    func validateAccessibilityCompliance(for strategy: UserAcceptanceTestStrategy.Strategy) -> AccessibilityTestPlan {
+        return AccessibilityTestPlan(
+            id: "mock-accessibility-plan",
+            complianceLevel: complianceLevel,
+            validationSteps: ["VoiceOver Test", "Keyboard Navigation Test", "Color Contrast Test"],
+            includesVoiceOverTesting: supportedFeatures.contains(.voiceOver),
+            includesKeyboardNavigationTesting: supportedFeatures.contains(.keyboardNavigation),
+            includesHighContrastTesting: supportedFeatures.contains(.highContrast),
+            includesReducedMotionTesting: supportedFeatures.contains(.reducedMotion)
+        )
+    }
+}
+
+// MARK: - Supporting Data Structures
+
+/// Performance thresholds for UAT strategy
+struct PerformanceThresholds {
+    let maxResponseTime: Int // milliseconds
+    let minSuccessRate: Double // 0.0 to 1.0
+    let maxErrorRate: Double // 0.0 to 1.0
+}
+
+/// Technology proficiency levels
+enum TechProficiency {
+    case low, medium, high
+}
+
+/// Accessibility features enumeration
+enum AccessibilityFeature {
+    case voiceOver, keyboardNavigation, highContrast, reducedMotion
+}
+
+/// User persona definition
+struct UserPersona {
+    let id: String
+    let name: String
+    let techProficiency: TechProficiency
+    let accessibilityNeeds: [AccessibilityFeature]
+    let primaryGoals: [String]
+}
+
+/// Strategy configuration structure
+struct StrategyConfiguration {
+    let targetAudience: [UserPersonaType]
+    let testingScope: TestingScope
+    let complianceLevel: ComplianceLevel
+    let performanceThresholds: PerformanceThresholds
+}
+
+/// Test plan structure
+struct TestPlan {
+    let id: String
+    let testCases: [TestCase]
+    let executionSchedule: ExecutionSchedule?
+    let successCriteria: SuccessCriteria?
+    let includesAccessibilityTests: Bool
+    let includesUsabilityTests: Bool
+    let includesPerformanceTests: Bool
+    let estimatedDuration: TimeInterval
+}
+
+/// Test case structure
+struct TestCase {
+    let id: String
+    let name: String
+    let targetPersona: UserPersonaType
+    let complexity: TaskComplexity
+}
+
+/// Task complexity levels
+enum TaskComplexity {
+    case simple, moderate, complex
+}
+
+/// Execution schedule structure
+struct ExecutionSchedule {
+    let startDate: Date
+    let estimatedDuration: TimeInterval
+}
+
+/// Success criteria structure
+struct SuccessCriteria {
+    let minPassRate: Double
+    let maxErrorRate: Double
+}
+
+/// Success metrics structure
+struct SuccessMetrics {
+    let kpis: [String]
+    let baselineValues: [String: Double]
+    let targetValues: [String: Double]
+    let measurementMethods: [String]
+    let performanceThresholds: PerformanceThresholds
+    let hasUserSatisfactionMetrics: Bool
+    let hasAccessibilityMetrics: Bool
+    let hasPerformanceMetrics: Bool
+    let hasUsabilityMetrics: Bool
+}
+
+/// Accessibility test plan structure
+struct AccessibilityTestPlan {
+    let id: String
+    let complianceLevel: ComplianceLevel
+    let validationSteps: [String]
+    let includesVoiceOverTesting: Bool
+    let includesKeyboardNavigationTesting: Bool
+    let includesHighContrastTesting: Bool
+    let includesReducedMotionTesting: Bool
+}

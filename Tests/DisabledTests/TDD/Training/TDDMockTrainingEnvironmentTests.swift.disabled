@@ -1,0 +1,299 @@
+import XCTest
+@testable import SiriMacApp
+
+// Task 5.6.4: TDD Mock Training Environment Tests
+// This file contains tests to validate TDD mock training environment functionality.
+// All tests are expected to fail initially (Red phase).
+
+final class TDDMockTrainingEnvironmentTests: XCTestCase {
+    
+    // MARK: - Test Infrastructure
+    var mockTrainingEnvironment: TDDMockTrainingEnvironment!
+    
+    override func setUp() async throws {
+        try await super.setUp()
+        mockTrainingEnvironment = TDDMockTrainingEnvironment()
+    }
+    
+    override func tearDown() async throws {
+        mockTrainingEnvironment = nil
+        try await super.tearDown()
+    }
+    
+    // MARK: - Training Scenario Tests
+    
+    func testTrainingScenario_ShouldSimulateRedPhase() async throws {
+        // Given: A mock training environment
+        // When: Simulating Red phase training
+        let scenario = await mockTrainingEnvironment.simulateRedPhase()
+        
+        // Then: Should provide Red phase training scenario
+        XCTAssertNotNil(scenario, "Should return Red phase scenario")
+        XCTAssertFalse(scenario.title.isEmpty, "Should have scenario title")
+        XCTAssertFalse(scenario.description.isEmpty, "Should have scenario description")
+        XCTAssertFalse(scenario.learningObjectives.isEmpty, "Should have learning objectives")
+        XCTAssertFalse(scenario.exercises.isEmpty, "Should have exercises")
+        XCTAssertFalse(scenario.expectedOutcomes.isEmpty, "Should have expected outcomes")
+    }
+    
+    func testTrainingScenario_ShouldSimulateGreenPhase() async throws {
+        // Given: A mock training environment
+        // When: Simulating Green phase training
+        let scenario = await mockTrainingEnvironment.simulateGreenPhase()
+        
+        // Then: Should provide Green phase training scenario
+        XCTAssertNotNil(scenario, "Should return Green phase scenario")
+        XCTAssertFalse(scenario.title.isEmpty, "Should have scenario title")
+        XCTAssertFalse(scenario.description.isEmpty, "Should have scenario description")
+        XCTAssertFalse(scenario.learningObjectives.isEmpty, "Should have learning objectives")
+        XCTAssertFalse(scenario.exercises.isEmpty, "Should have exercises")
+        XCTAssertFalse(scenario.expectedOutcomes.isEmpty, "Should have expected outcomes")
+    }
+    
+    func testTrainingScenario_ShouldSimulateRefactorPhase() async throws {
+        // Given: A mock training environment
+        // When: Simulating Refactor phase training
+        let scenario = await mockTrainingEnvironment.simulateRefactorPhase()
+        
+        // Then: Should provide Refactor phase training scenario
+        XCTAssertNotNil(scenario, "Should return Refactor phase scenario")
+        XCTAssertFalse(scenario.title.isEmpty, "Should have scenario title")
+        XCTAssertFalse(scenario.description.isEmpty, "Should have scenario description")
+        XCTAssertFalse(scenario.learningObjectives.isEmpty, "Should have learning objectives")
+        XCTAssertFalse(scenario.exercises.isEmpty, "Should have exercises")
+        XCTAssertFalse(scenario.expectedOutcomes.isEmpty, "Should have expected outcomes")
+    }
+    
+    // MARK: - Learning Path Tests
+    
+    func testLearningPath_ShouldProvideBeginnerPath() async throws {
+        // Given: A mock training environment
+        // When: Getting beginner learning path
+        let path = await mockTrainingEnvironment.getBeginnerLearningPath()
+        
+        // Then: Should provide complete beginner path
+        XCTAssertNotNil(path, "Should return beginner learning path")
+        XCTAssertFalse(path.title.isEmpty, "Should have path title")
+        XCTAssertFalse(path.description.isEmpty, "Should have path description")
+        XCTAssertGreaterThan(path.modules.count, 0, "Should have modules")
+        XCTAssertGreaterThan(path.totalDuration, 0, "Should have total duration")
+        XCTAssertFalse(path.prerequisites.isEmpty, "Should have prerequisites")
+    }
+    
+    func testLearningPath_ShouldProvideIntermediatePath() async throws {
+        // Given: A mock training environment
+        // When: Getting intermediate learning path
+        let path = await mockTrainingEnvironment.getIntermediateLearningPath()
+        
+        // Then: Should provide complete intermediate path
+        XCTAssertNotNil(path, "Should return intermediate learning path")
+        XCTAssertFalse(path.title.isEmpty, "Should have path title")
+        XCTAssertFalse(path.description.isEmpty, "Should have path description")
+        XCTAssertGreaterThan(path.modules.count, 0, "Should have modules")
+        XCTAssertGreaterThan(path.totalDuration, 0, "Should have total duration")
+        XCTAssertFalse(path.prerequisites.isEmpty, "Should have prerequisites")
+    }
+    
+    func testLearningPath_ShouldProvideAdvancedPath() async throws {
+        // Given: A mock training environment
+        // When: Getting advanced learning path
+        let path = await mockTrainingEnvironment.getAdvancedLearningPath()
+        
+        // Then: Should provide complete advanced path
+        XCTAssertNotNil(path, "Should return advanced learning path")
+        XCTAssertFalse(path.title.isEmpty, "Should have path title")
+        XCTAssertFalse(path.description.isEmpty, "Should have path description")
+        XCTAssertGreaterThan(path.modules.count, 0, "Should have modules")
+        XCTAssertGreaterThan(path.totalDuration, 0, "Should have total duration")
+        XCTAssertFalse(path.prerequisites.isEmpty, "Should have prerequisites")
+    }
+    
+    // MARK: - Progress Tracking Tests
+    
+    func testProgressTracking_ShouldTrackUserProgress() async throws {
+        // Given: A mock training environment with user progress
+        let userId = "test-user-123"
+        let moduleId = "tdd-basics"
+        
+        // When: Tracking user progress
+        let progress = await mockTrainingEnvironment.trackUserProgress(userId: userId, moduleId: moduleId)
+        
+        // Then: Should track progress accurately
+        XCTAssertNotNil(progress, "Should return user progress")
+        XCTAssertEqual(progress.userId, userId, "Should match user ID")
+        XCTAssertEqual(progress.moduleId, moduleId, "Should match module ID")
+        XCTAssertGreaterThanOrEqual(progress.completionPercentage, 0, "Should have completion percentage")
+        XCTAssertLessThanOrEqual(progress.completionPercentage, 100, "Completion should not exceed 100%")
+        XCTAssertNotNil(progress.lastActivity, "Should have last activity timestamp")
+        XCTAssertFalse(progress.completedExercises.isEmpty, "Should track completed exercises")
+    }
+    
+    func testProgressTracking_ShouldUpdateProgress() async throws {
+        // Given: A mock training environment
+        let userId = "test-user-456"
+        let moduleId = "tdd-advanced"
+        let exerciseId = "exercise-1"
+        
+        // When: Updating user progress
+        let updatedProgress = await mockTrainingEnvironment.updateProgress(
+            userId: userId,
+            moduleId: moduleId,
+            exerciseId: exerciseId,
+            completed: true
+        )
+        
+        // Then: Should update progress correctly
+        XCTAssertNotNil(updatedProgress, "Should return updated progress")
+        XCTAssertTrue(updatedProgress.completedExercises.contains(exerciseId), "Should include completed exercise")
+        XCTAssertGreaterThan(updatedProgress.completionPercentage, 0, "Should increase completion percentage")
+    }
+    
+    // MARK: - Environment Simulation Tests
+    
+    func testEnvironmentSimulation_ShouldSimulateTeamEnvironment() async throws {
+        // Given: A mock training environment
+        // When: Simulating team environment
+        let environment = await mockTrainingEnvironment.simulateTeamEnvironment()
+        
+        // Then: Should provide realistic team environment
+        XCTAssertNotNil(environment, "Should return team environment")
+        XCTAssertGreaterThan(environment.teamSize, 0, "Should have team size")
+        XCTAssertFalse(environment.teamRoles.isEmpty, "Should have team roles")
+        XCTAssertFalse(environment.communicationChannels.isEmpty, "Should have communication channels")
+        XCTAssertFalse(environment.collaborationTools.isEmpty, "Should have collaboration tools")
+        XCTAssertNotNil(environment.projectTimeline, "Should have project timeline")
+    }
+    
+    func testEnvironmentSimulation_ShouldSimulateSoloEnvironment() async throws {
+        // Given: A mock training environment
+        // When: Simulating solo environment
+        let environment = await mockTrainingEnvironment.simulateSoloEnvironment()
+        
+        // Then: Should provide realistic solo environment
+        XCTAssertNotNil(environment, "Should return solo environment")
+        XCTAssertEqual(environment.teamSize, 1, "Should have solo team size")
+        XCTAssertFalse(environment.teamRoles.isEmpty, "Should have solo role")
+        XCTAssertFalse(environment.communicationChannels.isEmpty, "Should have communication channels")
+        XCTAssertFalse(environment.collaborationTools.isEmpty, "Should have collaboration tools")
+        XCTAssertNotNil(environment.projectTimeline, "Should have project timeline")
+    }
+    
+    // MARK: - Assessment Tests
+    
+    func testAssessment_ShouldProvideTDDKnowledgeAssessment() async throws {
+        // Given: A mock training environment
+        // When: Getting TDD knowledge assessment
+        let assessment = await mockTrainingEnvironment.getTDDKnowledgeAssessment()
+        
+        // Then: Should provide comprehensive assessment
+        XCTAssertNotNil(assessment, "Should return TDD knowledge assessment")
+        XCTAssertFalse(assessment.title.isEmpty, "Should have assessment title")
+        XCTAssertFalse(assessment.description.isEmpty, "Should have assessment description")
+        XCTAssertGreaterThan(assessment.questions.count, 0, "Should have questions")
+        XCTAssertGreaterThan(assessment.timeLimit, 0, "Should have time limit")
+        XCTAssertFalse(assessment.categories.isEmpty, "Should have question categories")
+    }
+    
+    func testAssessment_ShouldGradeAssessment() async throws {
+        // Given: A mock training environment with assessment responses
+        let assessmentId = "tdd-assessment-1"
+        let responses = [
+            "question-1": "Red-Green-Refactor",
+            "question-2": "Write failing tests first",
+            "question-3": "Minimal implementation to pass tests"
+        ]
+        
+        // When: Grading assessment
+        let grade = await mockTrainingEnvironment.gradeAssessment(
+            assessmentId: assessmentId,
+            responses: responses
+        )
+        
+        // Then: Should grade assessment accurately
+        XCTAssertNotNil(grade, "Should return assessment grade")
+        XCTAssertEqual(grade.assessmentId, assessmentId, "Should match assessment ID")
+        XCTAssertGreaterThanOrEqual(grade.score, 0, "Should have valid score")
+        XCTAssertLessThanOrEqual(grade.score, 100, "Score should not exceed 100")
+        XCTAssertFalse(grade.feedback.isEmpty, "Should provide feedback")
+        XCTAssertFalse(grade.correctAnswers.isEmpty, "Should show correct answers")
+        XCTAssertNotNil(grade.completionTime, "Should have completion time")
+    }
+    
+    // MARK: - Certification Tests
+    
+    func testCertification_ShouldProvideTDDCertification() async throws {
+        // Given: A mock training environment
+        // When: Getting TDD certification
+        let certification = await mockTrainingEnvironment.getTDDCertification()
+        
+        // Then: Should provide certification details
+        XCTAssertNotNil(certification, "Should return TDD certification")
+        XCTAssertFalse(certification.title.isEmpty, "Should have certification title")
+        XCTAssertFalse(certification.description.isEmpty, "Should have certification description")
+        XCTAssertFalse(certification.requirements.isEmpty, "Should have requirements")
+        XCTAssertGreaterThan(certification.validityPeriod, 0, "Should have validity period")
+        XCTAssertFalse(certification.benefits.isEmpty, "Should have benefits")
+    }
+    
+    func testCertification_ShouldIssueCertification() async throws {
+        // Given: A mock training environment with qualified user
+        let userId = "certified-user-123"
+        let assessmentScore = 95
+        
+        // When: Issuing certification
+        let issuedCert = await mockTrainingEnvironment.issueCertification(
+            userId: userId,
+            assessmentScore: assessmentScore
+        )
+        
+        // Then: Should issue certification correctly
+        XCTAssertNotNil(issuedCert, "Should return issued certification")
+        XCTAssertEqual(issuedCert.userId, userId, "Should match user ID")
+        XCTAssertEqual(issuedCert.assessmentScore, assessmentScore, "Should match assessment score")
+        XCTAssertNotNil(issuedCert.issueDate, "Should have issue date")
+        XCTAssertNotNil(issuedCert.expiryDate, "Should have expiry date")
+        XCTAssertFalse(issuedCert.certificateId.isEmpty, "Should have certificate ID")
+        XCTAssertTrue(issuedCert.isValid, "Should be valid certification")
+    }
+    
+    // MARK: - Integration Tests
+    
+    func testIntegration_ShouldIntegrateWithTrainingMaterials() async throws {
+        // Given: A mock training environment
+        // When: Integrating with training materials
+        let integration = await mockTrainingEnvironment.integrateWithTrainingMaterials()
+        
+        // Then: Should integrate successfully
+        XCTAssertNotNil(integration, "Should return integration status")
+        XCTAssertTrue(integration.isIntegrated, "Should be integrated")
+        XCTAssertFalse(integration.integrationPoints.isEmpty, "Should have integration points")
+        XCTAssertFalse(integration.supportedFormats.isEmpty, "Should support multiple formats")
+        XCTAssertNotNil(integration.lastSync, "Should have last sync timestamp")
+    }
+    
+    func testIntegration_ShouldIntegrateWithBestPractices() async throws {
+        // Given: A mock training environment
+        // When: Integrating with best practices
+        let integration = await mockTrainingEnvironment.integrateWithBestPractices()
+        
+        // Then: Should integrate successfully
+        XCTAssertNotNil(integration, "Should return integration status")
+        XCTAssertTrue(integration.isIntegrated, "Should be integrated")
+        XCTAssertFalse(integration.integrationPoints.isEmpty, "Should have integration points")
+        XCTAssertFalse(integration.supportedFormats.isEmpty, "Should support multiple formats")
+        XCTAssertNotNil(integration.lastSync, "Should have last sync timestamp")
+    }
+    
+    func testIntegration_ShouldIntegrateWithWorkflowDocumentation() async throws {
+        // Given: A mock training environment
+        // When: Integrating with workflow documentation
+        let integration = await mockTrainingEnvironment.integrateWithWorkflowDocumentation()
+        
+        // Then: Should integrate successfully
+        XCTAssertNotNil(integration, "Should return integration status")
+        XCTAssertTrue(integration.isIntegrated, "Should be integrated")
+        XCTAssertFalse(integration.integrationPoints.isEmpty, "Should have integration points")
+        XCTAssertFalse(integration.supportedFormats.isEmpty, "Should support multiple formats")
+        XCTAssertNotNil(integration.lastSync, "Should have last sync timestamp")
+    }
+} 

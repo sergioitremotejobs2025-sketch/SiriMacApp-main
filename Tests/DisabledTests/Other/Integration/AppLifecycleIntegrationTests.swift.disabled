@@ -1,0 +1,548 @@
+import XCTest
+@testable import SiriMacApp
+
+@MainActor
+class AppLifecycleIntegrationTests: XCTestCase {
+    
+    // MARK: - Test Properties
+    var globalManager: GlobalAccessibilityManager!
+    var mockEventTap: MockEventTap!
+    var mockPermissionManager: AccessibilityPermissionManager!
+    var mockFloatingMenu: MockFloatingMenuManager!
+    
+    // MARK: - Setup and Teardown
+    // Dependencies are created locally in each test method to avoid actor isolation issues
+    
+    // MARK: - App Launch Tests
+    
+    func testAppLaunch_WhenAppStarts_ShouldInitializeGlobalAccessibility() async {
+        // Given
+        let globalManager = await MainActor.run {
+            let mockEventTap = MockEventTap()
+            mockEventTap.allowReservedHotkeys = true
+            return GlobalAccessibilityManager(eventTap: mockEventTap)
+        }
+        let expectation = XCTestExpectation(description: "App launch initialization")
+        
+        // When
+        globalManager.initializeOnAppLaunch { success in
+            // Then
+            XCTAssertTrue(success, "App launch initialization should succeed")
+            XCTAssertTrue(globalManager.isInitialized, "Global manager should be initialized")
+            XCTAssertNotNil(globalManager.lastInitializationTime, "Initialization time should be recorded")
+            expectation.fulfill()
+        }
+        
+        await fulfillment(of: [expectation], timeout: 2.0)
+    }
+    
+    @MainActor func testAppLaunch_WhenAppStarts_ShouldCheckAccessibilityPermissions() async {
+        // Given
+        let globalManager = await MainActor.run {
+            let mockEventTap = MockEventTap()
+            mockEventTap.allowReservedHotkeys = true
+            return GlobalAccessibilityManager(eventTap: mockEventTap)
+        }
+        let expectation = XCTestExpectation(description: "Permission check on launch")
+        
+        // When
+        globalManager.initializeOnAppLaunch { success in
+            // Then
+            XCTAssertTrue(success, "App launch should succeed")
+            XCTAssertTrue(globalManager.hasCheckedPermissions, "Permissions should be checked on launch")
+            expectation.fulfill()
+        }
+        
+        await fulfillment(of: [expectation], timeout: 2.0)
+    }
+    
+    @MainActor func testAppLaunch_WhenPermissionsGranted_ShouldRegisterGlobalHotkey() async {
+        // Given
+        let globalManager = await MainActor.run {
+            let mockEventTap = MockEventTap()
+            mockEventTap.allowReservedHotkeys = true
+            mockEventTap.permissionDenied = false
+            return GlobalAccessibilityManager(eventTap: mockEventTap)
+        }
+        let expectation = XCTestExpectation(description: "Hotkey registration on launch")
+        
+        // When
+        globalManager.initializeOnAppLaunch { success in
+            // Then
+            XCTAssertTrue(success, "App launch should succeed")
+            XCTAssertTrue(globalManager.isHotkeyRegistered, "Global hotkey should be registered when permissions granted")
+            expectation.fulfill()
+        }
+        
+        await fulfillment(of: [expectation], timeout: 2.0)
+    }
+    
+    @MainActor func testAppLaunch_WhenPermissionsDenied_ShouldShowPermissionDialog() async {
+        // Given
+        let globalManager = await MainActor.run {
+            let mockEventTap = MockEventTap()
+            mockEventTap.allowReservedHotkeys = true
+            mockEventTap.permissionDenied = true
+            return GlobalAccessibilityManager(eventTap: mockEventTap)
+        }
+        let expectation = XCTestExpectation(description: "Permission dialog on launch")
+        
+        // When
+        globalManager.initializeOnAppLaunch { success in
+            // Then
+            XCTAssertFalse(success, "App launch should fail when permissions denied")
+            XCTAssertFalse(globalManager.isHotkeyRegistered, "Global hotkey should not be registered")
+            XCTAssertNotNil(globalManager.lastError, "Error should be recorded")
+            expectation.fulfill()
+        }
+        
+        await fulfillment(of: [expectation], timeout: 2.0)
+    }
+    
+    @MainActor func testAppLaunch_WhenSystemUnavailable_ShouldHandleGracefully() async {
+        // Given
+        let globalManager = await MainActor.run {
+            let mockEventTap = MockEventTap()
+            mockEventTap.allowReservedHotkeys = true
+            mockEventTap.shouldFail = true
+            return GlobalAccessibilityManager(eventTap: mockEventTap)
+        }
+        let expectation = XCTestExpectation(description: "System unavailable handling")
+        
+        // When
+        globalManager.initializeOnAppLaunch { success in
+            // Then
+            XCTAssertFalse(success, "App launch should fail when system unavailable")
+            XCTAssertNotNil(globalManager.lastError, "Error should be recorded")
+            expectation.fulfill()
+        }
+        
+        await fulfillment(of: [expectation], timeout: 2.0)
+    }
+    
+    // MARK: - App Foreground Tests
+    
+    @MainActor func testAppForeground_WhenAppComesToForeground_ShouldRecheckPermissions() async {
+        // Given
+        let globalManager = await MainActor.run {
+            let mockEventTap = MockEventTap()
+            mockEventTap.allowReservedHotkeys = true
+            return GlobalAccessibilityManager(eventTap: mockEventTap)
+        }
+        let expectation = XCTestExpectation(description: "Permission recheck on foreground")
+        
+        // When
+        globalManager.handleAppForeground { success in
+            // Then
+            XCTAssertTrue(success, "Foreground handling should succeed")
+            XCTAssertTrue(globalManager.hasCheckedPermissions, "Permissions should be rechecked")
+            expectation.fulfill()
+        }
+        
+        await fulfillment(of: [expectation], timeout: 2.0)
+    }
+    
+    @MainActor func testAppForeground_WhenPermissionStatusChanges_ShouldHandleTransition() async {
+        // Given
+        let (globalManager, mockEventTap) = await MainActor.run {
+            let mockEventTap = MockEventTap()
+            mockEventTap.allowReservedHotkeys = true
+            mockEventTap.permissionDenied = false
+            let globalManager = GlobalAccessibilityManager(eventTap: mockEventTap)
+            return (globalManager, mockEventTap)
+        }
+        let expectation = XCTestExpectation(description: "Permission status change handling")
+        
+        // When - Start with permission granted
+        globalManager.initializeOnAppLaunch { _ in
+            // When - Permission is revoked
+            Task { @MainActor in
+                mockEventTap.permissionDenied = true
+            }
+            globalManager.handleAppForeground { success in
+                // Then
+                XCTAssertFalse(success, "Foreground handling should fail when permission revoked")
+                XCTAssertFalse(globalManager.isHotkeyRegistered, "Hotkey should be unregistered")
+                expectation.fulfill()
+            }
+        }
+        
+        await fulfillment(of: [expectation], timeout: 3.0)
+    }
+    
+    @MainActor func testAppForeground_WhenPermissionRestored_ShouldReenableFeatures() async {
+        // Given
+        let (globalManager, mockEventTap) = await MainActor.run {
+            let mockEventTap = MockEventTap()
+            mockEventTap.allowReservedHotkeys = true
+            mockEventTap.permissionDenied = true
+            let globalManager = GlobalAccessibilityManager(eventTap: mockEventTap)
+            return (globalManager, mockEventTap)
+        }
+        let expectation = XCTestExpectation(description: "Permission restoration handling")
+        
+        // When - Start with permission denied
+        globalManager.initializeOnAppLaunch { _ in
+            // When - Permission is restored
+            Task { @MainActor in
+                mockEventTap.permissionDenied = false
+            }
+            globalManager.handleAppForeground { success in
+                // Then
+                XCTAssertTrue(success, "Foreground handling should succeed when permission restored")
+                XCTAssertTrue(globalManager.isHotkeyRegistered, "Hotkey should be registered")
+                expectation.fulfill()
+            }
+        }
+        
+        await fulfillment(of: [expectation], timeout: 3.0)
+    }
+    
+    // MARK: - App Background Tests
+    
+    @MainActor func testAppBackground_WhenAppGoesToBackground_ShouldPauseNonEssentialOperations() async {
+        // Given
+        let globalManager = await MainActor.run {
+            let mockEventTap = MockEventTap()
+            mockEventTap.allowReservedHotkeys = true
+            return GlobalAccessibilityManager(eventTap: mockEventTap)
+        }
+        let expectation = XCTestExpectation(description: "Background handling")
+        
+        // When
+        globalManager.handleAppBackground { success in
+            // Then
+            XCTAssertTrue(success, "Background handling should succeed")
+            XCTAssertTrue(globalManager.isBackgroundMode, "Should be in background mode")
+            XCTAssertFalse(globalManager.showFloatingMenu, "Floating menu should be hidden")
+            expectation.fulfill()
+        }
+        
+        await fulfillment(of: [expectation], timeout: 2.0)
+    }
+    
+    @MainActor func testAppBackground_WhenAppGoesToBackground_ShouldMaintainHotkeyRegistration() async {
+        // Given
+        let globalManager = await MainActor.run {
+            let mockEventTap = MockEventTap()
+            mockEventTap.allowReservedHotkeys = true
+            mockEventTap.permissionDenied = false
+            return GlobalAccessibilityManager(eventTap: mockEventTap)
+        }
+        let expectation = XCTestExpectation(description: "Hotkey maintenance in background")
+        
+        // When - Initialize with hotkey registered
+        globalManager.initializeOnAppLaunch { _ in
+            // When - App goes to background
+            globalManager.handleAppBackground { success in
+                // Then
+                XCTAssertTrue(success, "Background handling should succeed")
+                XCTAssertTrue(globalManager.isHotkeyRegistered, "Hotkey should remain registered in background")
+                expectation.fulfill()
+            }
+        }
+        
+        await fulfillment(of: [expectation], timeout: 3.0)
+    }
+    
+    // MARK: - App Termination Tests
+    
+    @MainActor func testAppTermination_WhenAppTerminates_ShouldCleanupResources() async {
+        // Given
+        let globalManager = await MainActor.run {
+            let mockEventTap = MockEventTap()
+            mockEventTap.allowReservedHotkeys = true
+            return GlobalAccessibilityManager(eventTap: mockEventTap)
+        }
+        let expectation = XCTestExpectation(description: "App termination cleanup")
+        
+        // When
+        globalManager.handleAppTermination { success in
+            // Then
+            XCTAssertTrue(success, "App termination handling should succeed")
+            XCTAssertFalse(globalManager.isHotkeyRegistered, "Hotkey should be unregistered")
+            XCTAssertFalse(globalManager.showFloatingMenu, "Floating menu should be hidden")
+            XCTAssertTrue(globalManager.isTerminated, "Should be marked as terminated")
+            expectation.fulfill()
+        }
+        
+        await fulfillment(of: [expectation], timeout: 2.0)
+    }
+    
+    @MainActor func testAppTermination_WhenAppTerminates_ShouldSaveState() async {
+        // Given
+        let globalManager = await MainActor.run {
+            let mockEventTap = MockEventTap()
+            mockEventTap.allowReservedHotkeys = true
+            return GlobalAccessibilityManager(eventTap: mockEventTap)
+        }
+        let expectation = XCTestExpectation(description: "State saving on termination")
+        
+        // When
+        globalManager.handleAppTermination { success in
+            // Then
+            XCTAssertTrue(success, "App termination handling should succeed")
+            XCTAssertNotNil(globalManager.lastStateSaveTime, "State save time should be recorded")
+            expectation.fulfill()
+        }
+        
+        await fulfillment(of: [expectation], timeout: 2.0)
+    }
+    
+    // MARK: - App Resume Tests
+    
+    @MainActor func testAppResume_WhenAppResumesFromBackground_ShouldRestoreState() async {
+        // Given
+        let globalManager = await MainActor.run {
+            let mockEventTap = MockEventTap()
+            mockEventTap.allowReservedHotkeys = true
+            return GlobalAccessibilityManager(eventTap: mockEventTap)
+        }
+        let expectation = XCTestExpectation(description: "State restoration on resume")
+        
+        // When - App goes to background first
+        globalManager.handleAppBackground { _ in
+            // When - App resumes
+            globalManager.handleAppResume { success in
+                // Then
+                XCTAssertTrue(success, "App resume handling should succeed")
+                XCTAssertFalse(globalManager.isBackgroundMode, "Should not be in background mode")
+                expectation.fulfill()
+            }
+        }
+        
+        await fulfillment(of: [expectation], timeout: 3.0)
+    }
+    
+    @MainActor func testAppResume_WhenAppResumes_ShouldRecheckSystemStatus() async {
+        // Given
+        let globalManager = await MainActor.run {
+            let mockEventTap = MockEventTap()
+            mockEventTap.allowReservedHotkeys = true
+            return GlobalAccessibilityManager(eventTap: mockEventTap)
+        }
+        let expectation = XCTestExpectation(description: "System status recheck on resume")
+        
+        // When
+        globalManager.handleAppResume { success in
+            // Then
+            XCTAssertTrue(success, "App resume handling should succeed")
+            XCTAssertTrue(globalManager.hasCheckedSystemStatus, "System status should be rechecked")
+            expectation.fulfill()
+        }
+        
+        await fulfillment(of: [expectation], timeout: 2.0)
+    }
+    
+    // MARK: - Error Recovery Tests
+    
+    @MainActor func testErrorRecovery_WhenInitializationFails_ShouldRetryAutomatically() async {
+        // Given
+        let (globalManager, mockEventTap) = await MainActor.run {
+            let mockEventTap = MockEventTap()
+            mockEventTap.allowReservedHotkeys = true
+            mockEventTap.shouldFail = true
+            let globalManager = GlobalAccessibilityManager(eventTap: mockEventTap)
+            return (globalManager, mockEventTap)
+        }
+        let expectation = XCTestExpectation(description: "Automatic retry on initialization failure")
+        
+        // When
+        globalManager.initializeOnAppLaunch { success in
+            // Then
+            XCTAssertFalse(success, "Initialization should fail initially")
+            XCTAssertNotNil(globalManager.lastError, "Error should be recorded")
+            
+            // When - Retry
+            Task { @MainActor in
+                mockEventTap.shouldFail = false
+            }
+            globalManager.retryInitialization { retrySuccess in
+                XCTAssertTrue(retrySuccess, "Retry should succeed")
+                expectation.fulfill()
+            }
+        }
+        
+        await fulfillment(of: [expectation], timeout: 4.0)
+    }
+    
+    @MainActor func testErrorRecovery_WhenPermissionCheckFails_ShouldHandleGracefully() async {
+        // Given
+        let globalManager = await MainActor.run {
+            let mockEventTap = MockEventTap()
+            mockEventTap.allowReservedHotkeys = true
+            return GlobalAccessibilityManager(eventTap: mockEventTap)
+        }
+        let expectation = XCTestExpectation(description: "Graceful permission check failure handling")
+        
+        // When
+        globalManager.handlePermissionCheckFailure { handled in
+            // Then
+            XCTAssertTrue(handled, "Permission check failure should be handled gracefully")
+            XCTAssertNotNil(globalManager.lastError, "Error should be recorded")
+            expectation.fulfill()
+        }
+        
+        await fulfillment(of: [expectation], timeout: 2.0)
+    }
+    
+    // MARK: - Performance Tests
+    
+    @MainActor func testPerformance_AppLaunchInitialization_ShouldCompleteWithinTimeLimit() async {
+        // Given
+        let globalManager = await MainActor.run {
+            let mockEventTap = MockEventTap()
+            mockEventTap.allowReservedHotkeys = true
+            return GlobalAccessibilityManager(eventTap: mockEventTap)
+        }
+        let expectation = XCTestExpectation(description: "Performance test completion")
+        
+        // When & Then
+        measure {
+            globalManager.initializeOnAppLaunch { _ in
+                expectation.fulfill()
+            }
+        }
+        
+        await fulfillment(of: [expectation], timeout: 5.0)
+    }
+    
+    @MainActor func testPerformance_AppForegroundHandling_ShouldCompleteWithinTimeLimit() async {
+        // Given
+        let globalManager = await MainActor.run {
+            let mockEventTap = MockEventTap()
+            mockEventTap.allowReservedHotkeys = true
+            return GlobalAccessibilityManager(eventTap: mockEventTap)
+        }
+        let expectation = XCTestExpectation(description: "Foreground performance test completion")
+        
+        // When & Then
+        measure {
+            globalManager.handleAppForeground { _ in
+                expectation.fulfill()
+            }
+        }
+        
+        await fulfillment(of: [expectation], timeout: 5.0)
+    }
+    
+    // MARK: - Integration Tests
+    
+    @MainActor func testIntegration_CompleteAppLifecycle_ShouldHandleAllTransitions() async {
+        // Given
+        let globalManager = await MainActor.run {
+            let mockEventTap = MockEventTap()
+            mockEventTap.allowReservedHotkeys = true
+            return GlobalAccessibilityManager(eventTap: mockEventTap)
+        }
+        let expectation = XCTestExpectation(description: "Complete lifecycle integration")
+        var lifecycleStates: [String] = []
+        
+        // When - Complete lifecycle
+        globalManager.initializeOnAppLaunch { _ in
+            lifecycleStates.append("launched")
+            
+            globalManager.handleAppForeground { _ in
+                lifecycleStates.append("foreground")
+                
+                globalManager.handleAppBackground { _ in
+                    lifecycleStates.append("background")
+                    
+                    globalManager.handleAppResume { _ in
+                        lifecycleStates.append("resumed")
+                        
+                        globalManager.handleAppTermination { _ in
+                            lifecycleStates.append("terminated")
+                            expectation.fulfill()
+                        }
+                    }
+                }
+            }
+        }
+        
+        // Then
+        await fulfillment(of: [expectation], timeout: 10.0)
+        XCTAssertEqual(lifecycleStates, ["launched", "foreground", "background", "resumed", "terminated"], "All lifecycle states should be handled")
+    }
+    
+    @MainActor func testIntegration_AppLifecycleWithPermissionChanges_ShouldHandleCorrectly() async {
+        // Given
+        let (globalManager, mockEventTap) = await MainActor.run {
+            let mockEventTap = MockEventTap()
+            mockEventTap.allowReservedHotkeys = true
+            let globalManager = GlobalAccessibilityManager(eventTap: mockEventTap)
+            return (globalManager, mockEventTap)
+        }
+        let expectation = XCTestExpectation(description: "Lifecycle with permission changes")
+        var permissionStates: [Bool] = []
+        
+        // When - Lifecycle with permission changes
+        globalManager.initializeOnAppLaunch { _ in
+            permissionStates.append(globalManager.isHotkeyRegistered)
+            
+            // Change permission
+            Task { @MainActor in
+                mockEventTap.permissionDenied = true
+            }
+            globalManager.handleAppForeground { _ in
+                permissionStates.append(globalManager.isHotkeyRegistered)
+                
+                // Restore permission
+                Task { @MainActor in
+                    mockEventTap.permissionDenied = false
+                }
+                globalManager.handleAppForeground { _ in
+                    permissionStates.append(globalManager.isHotkeyRegistered)
+                    expectation.fulfill()
+                }
+            }
+        }
+        
+        // Then
+        await fulfillment(of: [expectation], timeout: 6.0)
+        XCTAssertEqual(permissionStates.count, 3, "Should have 3 permission state checks")
+        // Note: In test environment, permission states may vary, but the flow should work
+    }
+}
+
+// MARK: - Mock App Lifecycle System
+
+class MockAppLifecycleSystem {
+    var isInitialized = false
+    var isBackgroundMode = false
+    var isTerminated = false
+    var lastInitializationTime: Date?
+    var lastStateSaveTime: Date?
+    var hasCheckedPermissions = false
+    var hasCheckedSystemStatus = false
+    
+    func initialize() -> Bool {
+        isInitialized = true
+        lastInitializationTime = Date()
+        return true
+    }
+    
+    func handleForeground() -> Bool {
+        isBackgroundMode = false
+        hasCheckedPermissions = true
+        hasCheckedSystemStatus = true
+        return true
+    }
+    
+    func handleBackground() -> Bool {
+        isBackgroundMode = true
+        return true
+    }
+    
+    func handleTermination() -> Bool {
+        isTerminated = true
+        lastStateSaveTime = Date()
+        return true
+    }
+    
+    func handleResume() -> Bool {
+        isBackgroundMode = false
+        hasCheckedSystemStatus = true
+        return true
+    }
+} 

@@ -1,0 +1,562 @@
+import XCTest
+import AppIntents
+@testable import SiriMacApp
+
+final class CreateTaskFromNoteTests: XCTestCase {
+    
+    // MARK: - Test Properties
+    
+    var aiManager: AIManager!
+    var taskManager: TaskManager!
+    var noteManager: NoteManager!
+    
+    override func setUp() async throws {
+        aiManager = await AIManager.shared
+        taskManager = await TaskManager.shared
+        noteManager = await NoteManager.shared
+    }
+    
+    // MARK: - AIManager Tests
+    
+    func testCreateTaskFromNote_ShouldExtractTaskFromNoteContent() async throws {
+        // Given
+        let noteContent = "Meeting with client tomorrow at 2pm. Need to prepare presentation slides and review budget."
+        
+        // When
+        let task = try await aiManager.createTaskFromNote(noteContent)
+        
+        // Then
+        XCTAssertFalse(task.title.isEmpty)
+        XCTAssertTrue(task.title.contains("Meeting") || task.title.contains("client") || task.title.contains("presentation"))
+        XCTAssertEqual(task.priority, .medium) // Default priority
+    }
+    
+    func testCreateTaskFromNote_ShouldDetectHighPriorityKeywords() async throws {
+        // Given
+        let noteContent = "URGENT: Fix critical bug in production system ASAP. This is an emergency."
+        
+        // When
+        let task = try await aiManager.createTaskFromNote(noteContent)
+        
+        // Then
+        XCTAssertFalse(task.title.isEmpty)
+        XCTAssertEqual(task.priority, .high)
+    }
+    
+    func testCreateTaskFromNote_ShouldDetectLowPriorityKeywords() async throws {
+        // Given
+        let noteContent = "Maybe organize desk when I have time. Not important."
+        
+        // When
+        let task = try await aiManager.createTaskFromNote(noteContent)
+        
+        // Then
+        XCTAssertFalse(task.title.isEmpty)
+        XCTAssertEqual(task.priority, .low)
+    }
+    
+    func testCreateTaskFromNote_ShouldHandleEmptyContent() async throws {
+        // Given
+        let noteContent = ""
+        
+        // When & Then
+        do {
+            _ = try await aiManager.createTaskFromNote(noteContent)
+            XCTFail("Should have thrown an error for empty content")
+        } catch {
+            XCTAssertTrue(error is AIError)
+        }
+    }
+    
+    func testCreateTaskFromNote_ShouldHandleWhitespaceOnlyContent() async throws {
+        // Given
+        let noteContent = "   \n\t   "
+        
+        // When & Then
+        do {
+            _ = try await aiManager.createTaskFromNote(noteContent)
+            XCTFail("Should have thrown an error for whitespace-only content")
+        } catch {
+            XCTAssertTrue(error is AIError)
+        }
+    }
+    
+    func testCreateTaskFromNote_ShouldHandleShortContent() async throws {
+        // Given
+        let noteContent = "Hi"
+        
+        // When & Then
+        do {
+            _ = try await aiManager.createTaskFromNote(noteContent)
+            XCTFail("Should have thrown an error for content shorter than 5 characters")
+        } catch {
+            XCTAssertTrue(error is AIError)
+        }
+    }
+    
+    func testCreateTaskFromNote_ShouldExtractMultipleTasks() async throws {
+        // Given
+        let noteContent = "1. Call John about project. 2. Send email to client. 3. Review documents."
+        
+        // When
+        let tasks = try await aiManager.createMultipleTasksFromNote(noteContent)
+        
+        // Then
+        XCTAssertGreaterThanOrEqual(tasks.count, 1)
+        XCTAssertLessThanOrEqual(tasks.count, 3) // Should extract reasonable number of tasks
+        for task in tasks {
+            XCTAssertFalse(task.title.isEmpty)
+        }
+    }
+    
+    func testCreateTaskFromNote_ShouldHandleComplexNoteContent() async throws {
+        // Given
+        let noteContent = """
+        Project Update Meeting Notes:
+        
+        - Need to finish the quarterly report by Friday
+        - Schedule follow-up call with marketing team
+        - Review budget allocation for Q2
+        - Important: Prepare presentation for board meeting next week
+        
+        Action items:
+        1. Complete financial analysis
+        2. Contact stakeholders
+        3. Update project timeline
+        """
+        
+        // When
+        let task = try await aiManager.createTaskFromNote(noteContent)
+        
+        // Then
+        XCTAssertFalse(task.title.isEmpty)
+        
+        // Debug: Print the actual title to see what's being generated
+        print("Generated task title: '\(task.title)'")
+        
+        // More flexible assertion - check for common task-related words
+        let lowercasedTitle = task.title.lowercased()
+        let hasRelevantContent = lowercasedTitle.contains("project") || 
+                                lowercasedTitle.contains("meeting") || 
+                                lowercasedTitle.contains("report") || 
+                                lowercasedTitle.contains("presentation") ||
+                                lowercasedTitle.contains("quarterly") ||
+                                lowercasedTitle.contains("budget") ||
+                                lowercasedTitle.contains("financial") ||
+                                lowercasedTitle.contains("analysis") ||
+                                lowercasedTitle.contains("stakeholders") ||
+                                lowercasedTitle.contains("timeline") ||
+                                lowercasedTitle.contains("call") ||
+                                lowercasedTitle.contains("team") ||
+                                lowercasedTitle.contains("board") ||
+                                lowercasedTitle.contains("update") ||
+                                lowercasedTitle.contains("finish") ||
+                                lowercasedTitle.contains("schedule") ||
+                                lowercasedTitle.contains("review") ||
+                                lowercasedTitle.contains("prepare") ||
+                                lowercasedTitle.contains("complete") ||
+                                lowercasedTitle.contains("contact")
+        
+        XCTAssertTrue(hasRelevantContent, "Task title '\(task.title)' should contain relevant content from the note")
+    }
+    
+    func testCreateTaskFromNote_ShouldHandleSpecialCharacters() async throws {
+        // Given
+        let noteContent = "Call @john about #project! Need to finish by 5pm."
+        
+        // When
+        let task = try await aiManager.createTaskFromNote(noteContent)
+        
+        // Then
+        XCTAssertFalse(task.title.isEmpty)
+        XCTAssertTrue(task.title.contains("Call") || task.title.contains("project"))
+    }
+    
+    func testCreateTaskFromNote_ShouldHandleUnicodeCharacters() async throws {
+        // Given
+        let noteContent = "Call María about the café project 🎉"
+        
+        // When
+        let task = try await aiManager.createTaskFromNote(noteContent)
+        
+        // Then
+        XCTAssertFalse(task.title.isEmpty)
+        XCTAssertTrue(task.title.contains("Call") || task.title.contains("project"))
+    }
+    
+    func testCreateTaskFromNote_ShouldHandleURLs() async throws {
+        // Given
+        let noteContent = "Review the proposal at https://example.com/proposal and send feedback."
+        
+        // When
+        let task = try await aiManager.createTaskFromNote(noteContent)
+        
+        // Then
+        XCTAssertFalse(task.title.isEmpty)
+        XCTAssertTrue(task.title.contains("Review") || task.title.contains("proposal"))
+    }
+    
+    func testCreateTaskFromNote_ShouldHandleEmailAddresses() async throws {
+        // Given
+        let noteContent = "Send report to john@example.com by end of day."
+        
+        // When
+        let task = try await aiManager.createTaskFromNote(noteContent)
+        
+        // Then
+        XCTAssertFalse(task.title.isEmpty)
+        XCTAssertTrue(task.title.contains("Send") || task.title.contains("report"))
+    }
+    
+    func testCreateTaskFromNote_ShouldHandlePhoneNumbers() async throws {
+        // Given
+        let noteContent = "Call +1-555-123-4567 about the project status."
+        
+        // When
+        let task = try await aiManager.createTaskFromNote(noteContent)
+        
+        // Then
+        XCTAssertFalse(task.title.isEmpty)
+        XCTAssertTrue(task.title.contains("Call") || task.title.contains("project"))
+    }
+    
+    func testCreateTaskFromNote_ShouldHandleLongContent() async throws {
+        // Given
+        let longContent = String(repeating: "This is a very long note content that should be processed. ", count: 50)
+        
+        // When
+        let task = try await aiManager.createTaskFromNote(longContent)
+        
+        // Then
+        XCTAssertFalse(task.title.isEmpty)
+        XCTAssertLessThanOrEqual(task.title.count, 100) // Title should be reasonable length
+    }
+    
+    @MainActor
+    func testCreateTaskFromNote_ShouldSetProcessingState() async throws {
+        // Given
+        let noteContent = "Call client about project update."
+        
+        // When
+        let task = Task {
+            try await aiManager.createTaskFromNote(noteContent)
+        }
+        
+        // Add a small delay to allow the processing state to be set
+        try await Task.sleep(nanoseconds: 100_000_000) // 0.1 seconds
+        
+        // Then - Check that processing state is set during analysis
+        XCTAssertTrue(aiManager.isProcessing)
+        
+        // Wait for completion
+        _ = try await task.value
+        XCTAssertFalse(aiManager.isProcessing)
+    }
+    
+    @MainActor
+    func testCreateTaskFromNote_ShouldUpdateLastProcessedText() async throws {
+        // Given
+        let noteContent = "Review quarterly report."
+        
+        // When
+        let task = try await aiManager.createTaskFromNote(noteContent)
+        
+        // Then
+        XCTAssertEqual(aiManager.lastProcessedText, noteContent)
+        XCTAssertFalse(task.title.isEmpty)
+    }
+    
+    // MARK: - AppIntent Tests
+    
+    func testCreateTaskFromNoteIntent_ShouldCreateTaskFromNote() async throws {
+        // Given
+        let intent = CreateTaskFromNoteIntent()
+        intent.noteContent = "Meeting with client tomorrow. Need to prepare presentation."
+        
+        // When
+        let result = try await intent.perform()
+        
+        // Then
+        if let value = result.value {
+            XCTAssertTrue(value.contains("Created task"))
+            XCTAssertTrue(value.contains("meeting") || value.contains("client") || value.contains("presentation"))
+        } else {
+            XCTFail("Result value was nil")
+        }
+    }
+    
+    func testCreateTaskFromNoteIntent_ShouldFailWithEmptyContent() async throws {
+        // Given
+        let intent = CreateTaskFromNoteIntent()
+        intent.noteContent = ""
+        
+        // When & Then
+        do {
+            _ = try await intent.perform()
+            XCTFail("Should have thrown an error for empty content")
+        } catch {
+            XCTAssertTrue(error is AppIntentError)
+        }
+    }
+    
+    func testCreateTaskFromNoteIntent_ShouldFailWithShortContent() async throws {
+        // Given
+        let intent = CreateTaskFromNoteIntent()
+        intent.noteContent = "Hi"
+        
+        // When & Then
+        do {
+            _ = try await intent.perform()
+            XCTFail("Should have thrown an error for short content")
+        } catch {
+            XCTAssertTrue(error is AppIntentError || error is AIError)
+        }
+    }
+    
+    @MainActor
+    func testCreateTaskFromNoteIntent_ShouldCreateTaskInTaskManager() async throws {
+        // Given
+        let initialTaskCount = taskManager.tasks.count
+        let intent = CreateTaskFromNoteIntent()
+        intent.noteContent = "Send email to team about project update."
+        
+        // When
+        let result = try await intent.perform()
+        
+        // Then
+        let finalTaskCount = taskManager.tasks.count
+        XCTAssertEqual(finalTaskCount, initialTaskCount + 1)
+        XCTAssertNotNil(result.value)
+        
+        // Verify the task was created with correct content
+        let newTask = taskManager.tasks.last
+        XCTAssertNotNil(newTask)
+        XCTAssertTrue(newTask?.title.contains("email") == true || newTask?.title.contains("project") == true)
+    }
+    
+    @MainActor
+    func testCreateMultipleTasksFromNoteIntent_ShouldCreateMultipleTasks() async throws {
+        // Given
+        let initialTaskCount = taskManager.tasks.count
+        let intent = CreateMultipleTasksFromNoteIntent()
+        intent.noteContent = "1. Call John. 2. Send email. 3. Review documents."
+        
+        // When
+        let result = try await intent.perform()
+        
+        // Then
+        let finalTaskCount = taskManager.tasks.count
+        XCTAssertGreaterThan(finalTaskCount, initialTaskCount)
+        XCTAssertNotNil(result.value)
+        
+        if let value = result.value {
+            XCTAssertTrue(value.contains("Created"))
+            XCTAssertTrue(value.contains("tasks"))
+        }
+    }
+    
+    // MARK: - Integration Tests
+    
+    @MainActor
+    func testCreateTaskFromNote_IntegrationWithNoteManager() async throws {
+        // Given
+        let noteTitle = "Project Meeting Notes"
+        let noteContent = "Need to finish quarterly report by Friday. Important deadline."
+        
+        // Create a note first
+        noteManager.createNote(title: noteTitle, content: noteContent)
+        
+        // When
+        let task = try await aiManager.createTaskFromNote(noteContent)
+        
+        // Then
+        XCTAssertFalse(task.title.isEmpty)
+        XCTAssertTrue(task.title.contains("report") || task.title.contains("quarterly") || task.title.contains("deadline"))
+        XCTAssertEqual(task.priority, .high) // Should detect "Important deadline" as high priority
+    }
+    
+    @MainActor
+    func testCreateTaskFromNote_IntegrationWithTaskManager() async throws {
+        // Given
+        let noteContent = "Call client about project status update."
+        let initialTaskCount = taskManager.tasks.count
+        
+        // When
+        let task = try await aiManager.createTaskFromNote(noteContent)
+        taskManager.createTask(title: task.title, priority: task.priority)
+        
+        // Then
+        let finalTaskCount = taskManager.tasks.count
+        XCTAssertEqual(finalTaskCount, initialTaskCount + 1)
+        let createdTask = taskManager.tasks.last
+        XCTAssertEqual(createdTask?.title, task.title)
+        XCTAssertEqual(createdTask?.priority, task.priority)
+    }
+    
+    // MARK: - Performance Tests
+    
+    func testCreateTaskFromNote_Performance() async throws {
+        // Given
+        let noteContent = "This is a moderately long note content that should be processed quickly. It contains various keywords and should generate a task efficiently."
+        
+        // When
+        let startTime = Date()
+        let task = try await aiManager.createTaskFromNote(noteContent)
+        let endTime = Date()
+        
+        // Then
+        let processingTime = endTime.timeIntervalSince(startTime)
+        XCTAssertLessThan(processingTime, 2.0, "Task creation should complete within 2 seconds")
+        XCTAssertFalse(task.title.isEmpty)
+    }
+    
+    func testCreateTaskFromNote_StressTest() async throws {
+        // Given
+        let iterations = 5
+        let noteContent = "Call client about project update."
+        
+        // When & Then
+        for i in 0..<iterations {
+            let task = try await aiManager.createTaskFromNote(noteContent)
+            XCTAssertFalse(task.title.isEmpty, "Iteration \(i) failed")
+            XCTAssertTrue(task.title.contains("Call") || task.title.contains("client") || task.title.contains("project"), "Iteration \(i) failed")
+        }
+    }
+    
+    // MARK: - Edge Cases
+    
+    func testCreateTaskFromNote_OnlyNumbers() async throws {
+        // Given
+        let noteContent = "12345"
+        
+        // When
+        let task = try await aiManager.createTaskFromNote(noteContent)
+        
+        // Then
+        XCTAssertFalse(task.title.isEmpty)
+        XCTAssertEqual(task.priority, .low) // Default priority for unclear content
+    }
+    
+    func testCreateTaskFromNote_OnlyPunctuation() async throws {
+        // Given
+        let noteContent = "!!!...???"
+        
+        // When
+        let task = try await aiManager.createTaskFromNote(noteContent)
+        
+        // Then
+        XCTAssertFalse(task.title.isEmpty)
+        XCTAssertEqual(task.priority, .low) // Default priority for unclear content
+    }
+    
+    func testCreateTaskFromNote_ExactMinimumLength() async throws {
+        // Given
+        let noteContent = "Hello" // Exactly 5 characters
+        
+        // When
+        let task = try await aiManager.createTaskFromNote(noteContent)
+        
+        // Then
+        XCTAssertFalse(task.title.isEmpty)
+        XCTAssertEqual(task.priority, .low) // Default priority
+    }
+    
+    func testCreateTaskFromNote_SixCharacters() async throws {
+        // Given
+        let noteContent = "Call me"
+        
+        // When
+        let task = try await aiManager.createTaskFromNote(noteContent)
+        
+        // Then
+        XCTAssertFalse(task.title.isEmpty)
+        XCTAssertTrue(task.title.contains("Call"))
+    }
+    
+    func testCreateTaskFromNote_FourCharacters() async throws {
+        // Given
+        let noteContent = "Hi"
+        
+        // When & Then
+        do {
+            _ = try await aiManager.createTaskFromNote(noteContent)
+            XCTFail("Should have thrown an error for content shorter than 5 characters")
+        } catch {
+            XCTAssertTrue(error is AIError)
+        }
+    }
+    
+    func testCreateTaskFromNote_ProcessingDelay() async throws {
+        // Given
+        let noteContent = "Call client about project."
+        
+        // When
+        let startTime = Date()
+        let task = try await aiManager.createTaskFromNote(noteContent)
+        let endTime = Date()
+        
+        // Then
+        let processingTime = endTime.timeIntervalSince(startTime)
+        XCTAssertGreaterThanOrEqual(processingTime, 0.5, "Should have some processing delay")
+        XCTAssertFalse(task.title.isEmpty)
+    }
+    
+    // MARK: - Priority Detection Tests
+    
+    func testCreateTaskFromNote_HighPriorityKeywords() async throws {
+        // Given - Test various high priority keywords
+        let highPriorityKeywords = [
+            "URGENT: Call client immediately",
+            "EMERGENCY: Fix critical bug",
+            "ASAP: Send report",
+            "Critical: System down",
+            "Important deadline: Finish project"
+        ]
+        
+        for keyword in highPriorityKeywords {
+            // When
+            let task = try await aiManager.createTaskFromNote(keyword)
+            
+            // Then
+            XCTAssertEqual(task.priority, .high, "Failed for keyword: \(keyword)")
+        }
+    }
+    
+    func testCreateTaskFromNote_MediumPriorityKeywords() async throws {
+        // Given - Test various medium priority keywords
+        let mediumPriorityKeywords = [
+            "Important: Review documents",
+            "Deadline: Submit report",
+            "Need to: Call client",
+            "Should: Update project",
+            "Must: Prepare presentation"
+        ]
+        
+        for keyword in mediumPriorityKeywords {
+            // When
+            let task = try await aiManager.createTaskFromNote(keyword)
+            
+            // Then
+            XCTAssertEqual(task.priority, .medium, "Failed for keyword: \(keyword)")
+        }
+    }
+    
+    func testCreateTaskFromNote_LowPriorityKeywords() async throws {
+        // Given - Test various low priority keywords
+        let lowPriorityKeywords = [
+            "Maybe organize desk",
+            "When I have time: Clean up",
+            "Not important: Update notes",
+            "Low priority: Review old files",
+            "Sometime: Call friend"
+        ]
+        
+        for keyword in lowPriorityKeywords {
+            // When
+            let task = try await aiManager.createTaskFromNote(keyword)
+            
+            // Then
+            XCTAssertEqual(task.priority, .low, "Failed for keyword: \(keyword)")
+        }
+    }
+} 

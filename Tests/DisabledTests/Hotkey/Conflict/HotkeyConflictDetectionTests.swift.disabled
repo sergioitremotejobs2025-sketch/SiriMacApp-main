@@ -1,0 +1,676 @@
+import XCTest
+@testable import SiriMacApp
+
+/// Comprehensive test suite for Hotkey Conflict Detection and Resolution
+/// Following TDD Red-Green-Refactor methodology
+/// 
+/// Test Categories:
+/// 1. Basic Conflict Detection Tests (4 methods)
+/// 2. System Conflict Resolution Tests (3 methods)
+/// 3. Application Conflict Analysis Tests (4 methods)
+/// 4. Conflict Resolution Strategy Tests (3 methods)
+/// 5. Real-time Conflict Monitoring Tests (3 methods)
+/// 6. Conflict Resolution Integration Tests (3 methods)
+@MainActor
+final class HotkeyConflictDetectionTests: XCTestCase {
+    
+    var conflictDetector: HotkeyConflictDetector!
+    var validator: HotkeyValidator!
+    var testHotkeys: [HotkeyInput]!
+    var mockApplicationMonitor: MockApplicationMonitor!
+    
+    override func setUp() {
+        super.setUp()
+        conflictDetector = HotkeyConflictDetector()
+        validator = HotkeyValidator()
+        mockApplicationMonitor = MockApplicationMonitor()
+        setupTestHotkeys()
+    }
+    
+    override func tearDown() {
+        conflictDetector = nil
+        validator = nil
+        mockApplicationMonitor = nil
+        testHotkeys = nil
+        super.tearDown()
+    }
+    
+    private func setupTestHotkeys() {
+        testHotkeys = [
+            // Common conflicts
+            HotkeyInput(keyCode: 17, modifiers: [.command]), // Cmd+T (Browser New Tab)
+            HotkeyInput(keyCode: 15, modifiers: [.command]), // Cmd+R (Refresh)
+            HotkeyInput(keyCode: 3, modifiers: [.command]), // Cmd+F (Find)
+            
+            // System conflicts
+            HotkeyInput(keyCode: 49, modifiers: [.command]), // Cmd+Space (Spotlight)
+            HotkeyInput(keyCode: 48, modifiers: [.command]), // Cmd+Tab (App Switcher)
+            
+            // Unique hotkeys
+            HotkeyInput(keyCode: 35, modifiers: [.command, .option]), // Cmd+Opt+P
+            HotkeyInput(keyCode: 2, modifiers: [.control, .shift]), // Ctrl+Shift+D
+        ]
+    }
+    
+    // MARK: - 1. Basic Conflict Detection Tests (4 methods)
+    
+    func testConflictDetection_ShouldDetectDirectConflicts() {
+        // RED PHASE: This test will fail until we implement direct conflict detection
+        
+        // GIVEN: Two identical hotkey inputs
+        let originalHotkey = HotkeyInput(keyCode: 17, modifiers: [.command]) // Cmd+T
+        let conflictingHotkey = HotkeyInput(keyCode: 17, modifiers: [.command]) // Cmd+T
+        
+        // WHEN: Conflict detection is performed
+        let conflicts = conflictDetector.detectConflicts(between: originalHotkey, and: conflictingHotkey)
+        let hasDirectConflict = conflictDetector.hasDirectConflict(originalHotkey, with: conflictingHotkey)
+        
+        // THEN: Should detect exact match as direct conflict
+        XCTAssertTrue(hasDirectConflict, "Should detect direct conflict between identical hotkeys")
+        XCTAssertEqual(conflicts.count, 1, "Should find exactly one direct conflict")
+        XCTAssertEqual(conflicts.first?.type, .direct, "Conflict type should be direct")
+        XCTAssertEqual(conflicts.first?.severity, .high, "Direct conflicts should be high severity")
+        
+        // This assertion will fail in RED phase
+        XCTAssertTrue(conflictDetector.hasDirectConflictDetection, "Should have direct conflict detection capability")
+    }
+    
+    func testConflictDetection_ShouldIdentifyPartialMatches() {
+        // RED PHASE: This test will fail until we implement partial match detection
+        
+        // GIVEN: Hotkeys with partial similarities
+        let baseHotkey = HotkeyInput(keyCode: 17, modifiers: [.command]) // Cmd+T
+        let partialMatch1 = HotkeyInput(keyCode: 17, modifiers: [.command, .shift]) // Cmd+Shift+T
+        let partialMatch2 = HotkeyInput(keyCode: 18, modifiers: [.command]) // Cmd+1 (similar key)
+        
+        // WHEN: Partial match detection is performed
+        let partialConflicts1 = conflictDetector.detectPartialMatches(baseHotkey, with: partialMatch1)
+        let partialConflicts2 = conflictDetector.detectPartialMatches(baseHotkey, with: partialMatch2)
+        
+        // THEN: Should identify different types of partial matches
+        XCTAssertFalse(partialConflicts1.isEmpty, "Should detect modifier-based partial match")
+        XCTAssertTrue(partialConflicts1.contains { $0.matchType == .modifierVariation }, "Should identify modifier variation")
+        
+        XCTAssertFalse(partialConflicts2.isEmpty, "Should detect key-based partial match")
+        XCTAssertTrue(partialConflicts2.contains { $0.matchType == .similarKey }, "Should identify similar key match")
+        
+        // This assertion will fail in RED phase
+        XCTAssertTrue(conflictDetector.hasPartialMatchDetection, "Should have partial match detection capability")
+    }
+    
+    func testConflictDetection_ShouldRecognizeModifierVariations() {
+        // RED PHASE: This test will fail until we implement modifier variation detection
+        
+        // GIVEN: Hotkeys with different modifier combinations
+        let baseHotkey = HotkeyInput(keyCode: 17, modifiers: [.command]) // Cmd+T
+        let addedModifier = HotkeyInput(keyCode: 17, modifiers: [.command, .shift]) // Cmd+Shift+T
+        let differentModifier = HotkeyInput(keyCode: 17, modifiers: [.option]) // Opt+T
+        let noModifier = HotkeyInput(keyCode: 17, modifiers: []) // T (no modifiers)
+        
+        // WHEN: Modifier variation analysis is performed
+        let addedModifierAnalysis = conflictDetector.analyzeModifierVariation(baseHotkey, compared: addedModifier)
+        let differentModifierAnalysis = conflictDetector.analyzeModifierVariation(baseHotkey, compared: differentModifier)
+        let noModifierAnalysis = conflictDetector.analyzeModifierVariation(baseHotkey, compared: noModifier)
+        
+        // THEN: Should recognize different types of modifier variations
+        XCTAssertEqual(addedModifierAnalysis.variationType, .additionalModifier, "Should recognize additional modifier")
+        XCTAssertEqual(addedModifierAnalysis.conflictRisk, .medium, "Additional modifier should be medium risk")
+        
+        XCTAssertEqual(differentModifierAnalysis.variationType, .differentModifier, "Should recognize different modifier")
+        XCTAssertEqual(differentModifierAnalysis.conflictRisk, .low, "Different modifier should be low risk")
+        
+        XCTAssertEqual(noModifierAnalysis.variationType, .removedModifier, "Should recognize removed modifier")
+        XCTAssertEqual(noModifierAnalysis.conflictRisk, .high, "Removed modifier should be high risk")
+        
+        // This assertion will fail in RED phase
+        XCTAssertTrue(conflictDetector.hasModifierVariationAnalysis, "Should have modifier variation analysis")
+    }
+    
+    func testConflictDetection_ShouldHandleKeyCodeSimilarities() {
+        // RED PHASE: This test will fail until we implement key code similarity detection
+        
+        // GIVEN: Hotkeys with similar key codes
+        let baseHotkey = HotkeyInput(keyCode: 17, modifiers: [.command]) // Cmd+T
+        let adjacentKey = HotkeyInput(keyCode: 16, modifiers: [.command]) // Cmd+Y (adjacent key)
+        let functionSimilar = HotkeyInput(keyCode: 18, modifiers: [.command]) // Cmd+1 (number key)
+        let completeDifferent = HotkeyInput(keyCode: 35, modifiers: [.command]) // Cmd+P (different area)
+        
+        // WHEN: Key code similarity analysis is performed
+        let adjacentSimilarity = conflictDetector.calculateKeySimilarity(baseHotkey, with: adjacentKey)
+        let functionSimilarity = conflictDetector.calculateKeySimilarity(baseHotkey, with: functionSimilar)
+        let differentSimilarity = conflictDetector.calculateKeySimilarity(baseHotkey, with: completeDifferent)
+        
+        // THEN: Should calculate appropriate similarity scores
+        XCTAssertGreaterThan(adjacentSimilarity.score, 0.7, "Adjacent keys should have high similarity")
+        XCTAssertEqual(adjacentSimilarity.category, .adjacent, "Should categorize as adjacent keys")
+        
+        XCTAssertGreaterThan(functionSimilarity.score, 0.5, "Function-related keys should have medium similarity")
+        XCTAssertEqual(functionSimilarity.category, .functional, "Should categorize as functional similarity")
+        
+        XCTAssertLessThan(differentSimilarity.score, 0.3, "Different keys should have low similarity")
+        XCTAssertEqual(differentSimilarity.category, .unrelated, "Should categorize as unrelated")
+        
+        // This assertion will fail in RED phase
+        XCTAssertTrue(conflictDetector.hasKeySimilarityAnalysis, "Should have key similarity analysis")
+    }
+    
+    // MARK: - 2. System Conflict Resolution Tests (3 methods)
+    
+    func testConflictResolution_ShouldResolveSystemConflicts() {
+        // RED PHASE: This test will fail until we implement system conflict resolution
+        
+        // GIVEN: Hotkeys that conflict with system shortcuts
+        let spotlightConflict = HotkeyInput(keyCode: 49, modifiers: [.command]) // Cmd+Space
+        let appSwitcherConflict = HotkeyInput(keyCode: 48, modifiers: [.command]) // Cmd+Tab
+        let missionControlConflict = HotkeyInput(keyCode: 125, modifiers: [.command]) // Cmd+Down
+        
+        // WHEN: System conflict resolution is performed
+        let spotlightResolution = conflictDetector.resolveSystemConflict(spotlightConflict)
+        let appSwitcherResolution = conflictDetector.resolveSystemConflict(appSwitcherConflict)
+        let missionControlResolution = conflictDetector.resolveSystemConflict(missionControlConflict)
+        
+        // THEN: Should provide appropriate system conflict resolutions
+        XCTAssertEqual(spotlightResolution.strategy, .block, "Spotlight conflict should be blocked")
+        XCTAssertFalse(spotlightResolution.alternatives.isEmpty, "Should provide alternatives for Spotlight")
+        XCTAssertTrue(spotlightResolution.explanation.contains("Spotlight"), "Should explain Spotlight conflict")
+        
+        XCTAssertEqual(appSwitcherResolution.strategy, .block, "App switcher conflict should be blocked")
+        XCTAssertTrue(appSwitcherResolution.explanation.contains("application switcher"), "Should explain app switcher conflict")
+        
+        XCTAssertEqual(missionControlResolution.strategy, .warn, "Mission Control might allow with warning")
+        XCTAssertTrue(missionControlResolution.explanation.contains("Mission Control"), "Should explain Mission Control conflict")
+        
+        // This assertion will fail in RED phase
+        XCTAssertTrue(conflictDetector.hasSystemConflictResolution, "Should have system conflict resolution")
+    }
+    
+    func testConflictResolution_ShouldPrioritizeSystemReserved() {
+        // RED PHASE: This test will fail until we implement system prioritization
+        
+        // GIVEN: Mixed conflicts (system and application)
+        let systemConflict = HotkeyInput(keyCode: 49, modifiers: [.command]) // Cmd+Space (System)
+        let appConflict = HotkeyInput(keyCode: 17, modifiers: [.command]) // Cmd+T (App)
+        let conflicts = [systemConflict, appConflict]
+        
+        // WHEN: Conflict prioritization is performed
+        let prioritizedConflicts = conflictDetector.prioritizeConflicts(conflicts)
+        let resolutionPlan = conflictDetector.createResolutionPlan(for: conflicts)
+        
+        // THEN: System conflicts should have highest priority
+        XCTAssertEqual(prioritizedConflicts.first, systemConflict, "System conflicts should be first priority")
+        XCTAssertEqual(resolutionPlan.systemConflicts.count, 1, "Should identify system conflicts")
+        XCTAssertEqual(resolutionPlan.applicationConflicts.count, 1, "Should identify application conflicts")
+        XCTAssertTrue(resolutionPlan.systemConflicts.first?.priority.rawValue ?? 0 > resolutionPlan.applicationConflicts.first?.priority.rawValue ?? 0, "System priority should be higher")
+        
+        // This assertion will fail in RED phase
+        XCTAssertTrue(conflictDetector.hasConflictPrioritization, "Should have conflict prioritization")
+    }
+    
+    func testConflictResolution_ShouldProvideSystemAlternatives() {
+        // RED PHASE: This test will fail until we implement system alternative generation
+        
+        // GIVEN: System-reserved hotkey
+        let systemHotkey = HotkeyInput(keyCode: 49, modifiers: [.command]) // Cmd+Space
+        
+        // WHEN: System alternatives are generated
+        let alternatives = conflictDetector.generateSystemAlternatives(for: systemHotkey)
+        let smartAlternatives = conflictDetector.generateSmartAlternatives(for: systemHotkey, context: .systemConflict)
+        
+        // THEN: Should provide safe system alternatives
+        XCTAssertFalse(alternatives.isEmpty, "Should provide system alternatives")
+        XCTAssertLessThanOrEqual(alternatives.count, 5, "Should limit alternatives to reasonable count")
+        
+        for alternative in alternatives {
+            XCTAssertFalse(validator.isSystemReserved(alternative), "Alternatives should not be system reserved")
+            XCTAssertTrue(validator.isValid(alternative), "Alternatives should be valid")
+        }
+        
+        XCTAssertFalse(smartAlternatives.isEmpty, "Should provide smart alternatives")
+        XCTAssertTrue(smartAlternatives.count <= alternatives.count, "Smart alternatives should be subset or equal")
+        
+        // This assertion will fail in RED phase
+        XCTAssertTrue(conflictDetector.hasSystemAlternativeGeneration, "Should have system alternative generation")
+    }
+    
+    // MARK: - 3. Application Conflict Analysis Tests (4 methods)
+    
+    func testConflictAnalysis_ShouldCategorizeByApplication() {
+        // RED PHASE: This test will fail until we implement application categorization
+        
+        // GIVEN: Hotkeys that conflict with different application categories
+        let browserHotkey = HotkeyInput(keyCode: 17, modifiers: [.command]) // Cmd+T (Browser)
+        let editorHotkey = HotkeyInput(keyCode: 3, modifiers: [.command]) // Cmd+F (Editor)
+        let designHotkey = HotkeyInput(keyCode: 6, modifiers: [.command]) // Cmd+Z (Design)
+        
+        // WHEN: Application categorization is performed
+        let browserAnalysis = conflictDetector.analyzeApplicationConflicts(browserHotkey)
+        let editorAnalysis = conflictDetector.analyzeApplicationConflicts(editorHotkey)
+        let designAnalysis = conflictDetector.analyzeApplicationConflicts(designHotkey)
+        
+        // THEN: Should categorize conflicts by application type
+        XCTAssertTrue(browserAnalysis.categories.contains(.browser), "Should identify browser conflicts")
+        XCTAssertTrue(browserAnalysis.affectedApps.contains("Safari") || browserAnalysis.affectedApps.contains("Chrome"), "Should identify specific browsers")
+        
+        XCTAssertTrue(editorAnalysis.categories.contains(.textEditor), "Should identify text editor conflicts")
+        XCTAssertTrue(editorAnalysis.affectedApps.contains { $0.contains("TextEdit") || $0.contains("Xcode") }, "Should identify specific editors")
+        
+        XCTAssertTrue(designAnalysis.categories.contains(.design), "Should identify design tool conflicts")
+        XCTAssertTrue(designAnalysis.categories.contains(.universal), "Undo should be universal conflict")
+        
+        // This assertion will fail in RED phase
+        XCTAssertTrue(conflictDetector.hasApplicationCategorization, "Should have application categorization")
+    }
+    
+    func testConflictAnalysis_ShouldAssessSeverityLevels() {
+        // RED PHASE: This test will fail until we implement severity assessment
+        
+        // GIVEN: Hotkeys with different conflict severities
+        let criticalConflict = HotkeyInput(keyCode: 12, modifiers: [.command]) // Cmd+Q (Quit)
+        let highConflict = HotkeyInput(keyCode: 1, modifiers: [.command]) // Cmd+S (Save)
+        let mediumConflict = HotkeyInput(keyCode: 17, modifiers: [.command]) // Cmd+T (New Tab)
+        let lowConflict = HotkeyInput(keyCode: 35, modifiers: [.command, .option, .shift]) // Complex combination
+        
+        // WHEN: Severity assessment is performed
+        let criticalAssessment = conflictDetector.assessConflictSeverity(criticalConflict)
+        let highAssessment = conflictDetector.assessConflictSeverity(highConflict)
+        let mediumAssessment = conflictDetector.assessConflictSeverity(mediumConflict)
+        let lowAssessment = conflictDetector.assessConflictSeverity(lowConflict)
+        
+        // THEN: Should assess appropriate severity levels
+        XCTAssertEqual(criticalAssessment.level, .critical, "Quit commands should be critical severity")
+        XCTAssertTrue(criticalAssessment.impactScore > 0.9, "Critical conflicts should have high impact score")
+        
+        XCTAssertEqual(highAssessment.level, .high, "Save commands should be high severity")
+        XCTAssertTrue(highAssessment.impactScore > 0.7, "High conflicts should have high impact score")
+        
+        XCTAssertEqual(mediumAssessment.level, .medium, "New tab should be medium severity")
+        XCTAssertTrue(mediumAssessment.impactScore > 0.4 && mediumAssessment.impactScore <= 0.7, "Medium conflicts should have medium impact")
+        
+        XCTAssertEqual(lowAssessment.level, .low, "Complex combinations should be low severity")
+        XCTAssertTrue(lowAssessment.impactScore <= 0.4, "Low conflicts should have low impact score")
+        
+        // This assertion will fail in RED phase
+        XCTAssertTrue(conflictDetector.hasSeverityAssessment, "Should have severity assessment")
+    }
+    
+    func testConflictAnalysis_ShouldDetectRunningAppConflicts() {
+        // RED PHASE: This test will fail until we implement running app detection
+        
+        // GIVEN: Mock running applications
+        mockApplicationMonitor.addRunningApp("Safari", bundle: "com.apple.Safari")
+        mockApplicationMonitor.addRunningApp("Xcode", bundle: "com.apple.dt.Xcode")
+        mockApplicationMonitor.addRunningApp("TextEdit", bundle: "com.apple.TextEdit")
+        
+        let browserHotkey = HotkeyInput(keyCode: 17, modifiers: [.command]) // Cmd+T
+        
+        // WHEN: Running app conflict detection is performed
+        conflictDetector.setApplicationMonitor(mockApplicationMonitor)
+        let runningAppConflicts = conflictDetector.detectRunningAppConflicts(browserHotkey)
+        let liveConflictAnalysis = conflictDetector.analyzeLiveConflicts(browserHotkey)
+        
+        // THEN: Should detect conflicts with currently running apps
+        XCTAssertFalse(runningAppConflicts.isEmpty, "Should detect conflicts with running apps")
+        XCTAssertTrue(runningAppConflicts.contains { $0.appName == "Safari" }, "Should detect Safari conflict")
+        
+        XCTAssertNotNil(liveConflictAnalysis.activeConflicts, "Should provide active conflict analysis")
+        XCTAssertTrue(liveConflictAnalysis.activeConflicts.count > 0, "Should have active conflicts")
+        XCTAssertTrue(liveConflictAnalysis.riskLevel.rawValue >= RiskLevel.medium.rawValue, "Active conflicts should increase risk")
+        
+        // This assertion will fail in RED phase
+        XCTAssertTrue(conflictDetector.hasRunningAppDetection, "Should have running app detection")
+    }
+    
+    func testConflictAnalysis_ShouldProvideContextualWarnings() {
+        // RED PHASE: This test will fail until we implement contextual warnings
+        
+        // GIVEN: Hotkeys in different contexts
+        let developmentContext = ConflictContext(environment: .development, activeApps: ["Xcode", "Terminal"])
+        let browserContext = ConflictContext(environment: .browsing, activeApps: ["Safari", "Chrome"])
+        let designContext = ConflictContext(environment: .design, activeApps: ["Sketch", "Figma"])
+        
+        let testHotkey = HotkeyInput(keyCode: 17, modifiers: [.command]) // Cmd+T
+        
+        // WHEN: Contextual warnings are generated
+        let devWarnings = conflictDetector.generateContextualWarnings(testHotkey, context: developmentContext)
+        let browserWarnings = conflictDetector.generateContextualWarnings(testHotkey, context: browserContext)
+        let designWarnings = conflictDetector.generateContextualWarnings(testHotkey, context: designContext)
+        
+        // THEN: Should provide context-appropriate warnings
+        XCTAssertTrue(devWarnings.contains { $0.contains("Xcode") }, "Should warn about Xcode conflicts in dev context")
+        XCTAssertTrue(browserWarnings.contains { $0.contains("tab") || $0.contains("browser") }, "Should warn about browser tab conflicts")
+        XCTAssertTrue(designWarnings.isEmpty || designWarnings.count < browserWarnings.count, "Design context should have fewer conflicts for Cmd+T")
+        
+        // Warnings should be contextually relevant
+        XCTAssertFalse(devWarnings.contains { $0.contains("browser") }, "Dev context shouldn't warn about browser unless relevant")
+        
+        // This assertion will fail in RED phase
+        XCTAssertTrue(conflictDetector.hasContextualWarnings, "Should have contextual warning generation")
+    }
+    
+    // MARK: - 4. Conflict Resolution Strategy Tests (3 methods)
+    
+    func testConflictStrategy_ShouldSuggestIntelligentResolutions() {
+        // RED PHASE: This test will fail until we implement intelligent resolution strategies
+        
+        // GIVEN: Different types of conflicts
+        let systemConflict = HotkeyInput(keyCode: 49, modifiers: [.command]) // Cmd+Space
+        let commonAppConflict = HotkeyInput(keyCode: 17, modifiers: [.command]) // Cmd+T
+        let rareAppConflict = HotkeyInput(keyCode: 100, modifiers: [.command, .shift]) // Rare combination
+        
+        // WHEN: Intelligent resolutions are suggested
+        let systemResolution = conflictDetector.suggestIntelligentResolution(for: systemConflict)
+        let commonResolution = conflictDetector.suggestIntelligentResolution(for: commonAppConflict)
+        let rareResolution = conflictDetector.suggestIntelligentResolution(for: rareAppConflict)
+        
+        // THEN: Should suggest appropriate resolution strategies
+        XCTAssertEqual(systemResolution.strategy, .replaceWithAlternative, "System conflicts should suggest replacement")
+        XCTAssertFalse(systemResolution.alternatives.isEmpty, "Should provide alternatives for system conflicts")
+        XCTAssertTrue(systemResolution.confidence > 0.8, "System resolution should have high confidence")
+        
+        XCTAssertTrue([.addModifier, .replaceWithAlternative, .contextualOverride].contains(commonResolution.strategy), "Common conflicts should have flexible strategies")
+        XCTAssertTrue(commonResolution.confidence > 0.6, "Common resolution should have reasonable confidence")
+        
+        XCTAssertTrue([.allowWithWarning, .contextualOverride].contains(rareResolution.strategy), "Rare conflicts might be allowed with warning")
+        
+        // This assertion will fail in RED phase
+        XCTAssertTrue(conflictDetector.hasIntelligentResolution, "Should have intelligent resolution strategies")
+    }
+    
+    func testConflictStrategy_ShouldRankResolutionsByPriority() {
+        // RED PHASE: This test will fail until we implement resolution ranking
+        
+        // GIVEN: A hotkey with multiple possible resolutions
+        let conflictHotkey = HotkeyInput(keyCode: 17, modifiers: [.command]) // Cmd+T
+        
+        // WHEN: Resolutions are ranked by priority
+        let rankedResolutions = conflictDetector.rankResolutionsByPriority(for: conflictHotkey)
+        let priorityAnalysis = conflictDetector.analyzeResolutionPriorities(for: conflictHotkey)
+        
+        // THEN: Should rank resolutions appropriately
+        XCTAssertFalse(rankedResolutions.isEmpty, "Should provide ranked resolutions")
+        XCTAssertGreaterThanOrEqual(rankedResolutions.count, 3, "Should provide multiple resolution options")
+        
+        // Higher ranked resolutions should have better scores
+        if rankedResolutions.count >= 2 {
+            let firstResolution = rankedResolutions[0]
+            let secondResolution = rankedResolutions[1]
+            XCTAssertGreaterThanOrEqual(firstResolution.priority.score, secondResolution.priority.score, "First resolution should have better or equal score")
+            XCTAssertGreaterThanOrEqual(firstResolution.feasibility, secondResolution.feasibility, "First resolution should be more feasible")
+        }
+        
+        XCTAssertNotNil(priorityAnalysis.recommendedResolution, "Should recommend a primary resolution")
+        XCTAssertGreaterThan(priorityAnalysis.confidenceLevel, 0.5, "Should have reasonable confidence in ranking")
+        
+        // This assertion will fail in RED phase
+        XCTAssertTrue(conflictDetector.hasResolutionRanking, "Should have resolution ranking capability")
+    }
+    
+    func testConflictStrategy_ShouldAdaptToUserPreferences() {
+        // RED PHASE: This test will fail until we implement user preference adaptation
+        
+        // GIVEN: User preferences for conflict resolution
+        let userPreferences = ConflictResolutionPreferences(
+            preferComplexModifiers: true,
+            avoidFunctionKeys: true,
+            prioritizeSystemSafety: true,
+            allowApplicationOverrides: false
+        )
+        
+        let conflictHotkey = HotkeyInput(keyCode: 17, modifiers: [.command]) // Cmd+T
+        
+        // WHEN: Resolutions are adapted to user preferences
+        let adaptedResolutions = conflictDetector.adaptResolutionsToPreferences(
+            for: conflictHotkey, 
+            preferences: userPreferences
+        )
+        let personalizedStrategy = conflictDetector.createPersonalizedStrategy(
+            for: conflictHotkey,
+            preferences: userPreferences
+        )
+        
+        // THEN: Should adapt resolutions to user preferences
+        XCTAssertFalse(adaptedResolutions.isEmpty, "Should provide adapted resolutions")
+        
+        // Check preference application
+        let hasComplexModifiers = adaptedResolutions.contains { $0.modifiers.count >= 3 }
+        XCTAssertTrue(hasComplexModifiers, "Should prefer complex modifiers when requested")
+        
+        let hasFunctionKeys = adaptedResolutions.contains { $0.keyCode >= 122 && $0.keyCode <= 131 }
+        XCTAssertFalse(hasFunctionKeys, "Should avoid function keys when requested")
+        
+        XCTAssertEqual(personalizedStrategy.safetyLevel, .high, "Should prioritize system safety when requested")
+        XCTAssertFalse(personalizedStrategy.allowsApplicationOverrides, "Should respect application override preference")
+        
+        // This assertion will fail in RED phase
+        XCTAssertTrue(conflictDetector.hasPreferenceAdaptation, "Should have user preference adaptation")
+    }
+    
+    // MARK: - 5. Real-time Conflict Monitoring Tests (3 methods)
+    
+    func testConflictMonitoring_ShouldDetectLiveConflicts() {
+        // RED PHASE: This test will fail until we implement live conflict detection
+        
+        // GIVEN: A conflict monitor and active hotkeys
+        let monitor = conflictDetector.createLiveMonitor()
+        let activeHotkeys = [
+            HotkeyInput(keyCode: 17, modifiers: [.command]), // Cmd+T
+            HotkeyInput(keyCode: 15, modifiers: [.command]), // Cmd+R
+        ]
+        
+        // WHEN: Live monitoring is started
+        monitor.startMonitoring(hotkeys: activeHotkeys)
+        let currentConflicts = monitor.getCurrentConflicts()
+        let conflictStatus = monitor.getConflictStatus()
+        
+        // THEN: Should detect live conflicts
+        XCTAssertNotNil(currentConflicts, "Should provide current conflict status")
+        XCTAssertTrue(conflictStatus.isMonitoring, "Should be actively monitoring")
+        XCTAssertGreaterThanOrEqual(conflictStatus.monitoredHotkeys.count, 2, "Should monitor provided hotkeys")
+        
+        // Should detect some conflicts for common hotkeys
+        XCTAssertTrue(currentConflicts.conflicts.count > 0, "Should detect conflicts for common hotkeys")
+        
+        // This assertion will fail in RED phase
+        XCTAssertTrue(conflictDetector.hasLiveMonitoring, "Should have live conflict monitoring")
+    }
+    
+    func testConflictMonitoring_ShouldUpdateOnAppLaunch() {
+        // RED PHASE: This test will fail until we implement app launch monitoring
+        
+        // GIVEN: A live monitor and initial app state
+        let monitor = conflictDetector.createLiveMonitor()
+        let testHotkey = HotkeyInput(keyCode: 17, modifiers: [.command]) // Cmd+T
+        
+        monitor.startMonitoring(hotkeys: [testHotkey])
+        let initialConflicts = monitor.getCurrentConflicts()
+        
+        // WHEN: A new application launches
+        mockApplicationMonitor.simulateAppLaunch("Safari", bundle: "com.apple.Safari")
+        monitor.handleApplicationLaunch("Safari")
+        
+        let updatedConflicts = monitor.getCurrentConflicts()
+        let changeNotifications = monitor.getChangeNotifications()
+        
+        // THEN: Should update conflicts when apps launch
+        XCTAssertNotEqual(initialConflicts.timestamp, updatedConflicts.timestamp, "Should update conflict timestamp")
+        XCTAssertTrue(updatedConflicts.conflicts.count >= initialConflicts.conflicts.count, "New app should not reduce conflicts")
+        
+        XCTAssertFalse(changeNotifications.isEmpty, "Should generate change notifications")
+        XCTAssertTrue(changeNotifications.contains { $0.type == .applicationLaunched }, "Should notify of app launch")
+        
+        // This assertion will fail in RED phase
+        XCTAssertTrue(conflictDetector.hasAppLaunchMonitoring, "Should have app launch monitoring")
+    }
+    
+    func testConflictMonitoring_ShouldNotifyOfNewConflicts() {
+        // RED PHASE: This test will fail until we implement conflict notifications
+        
+        // GIVEN: A conflict monitor with notification delegate
+        let monitor = conflictDetector.createLiveMonitor()
+        let notificationDelegate = MockConflictNotificationDelegate()
+        monitor.setNotificationDelegate(notificationDelegate)
+        
+        let testHotkey = HotkeyInput(keyCode: 17, modifiers: [.command]) // Cmd+T
+        
+        // WHEN: Monitoring detects new conflicts
+        monitor.startMonitoring(hotkeys: [testHotkey])
+        mockApplicationMonitor.simulateAppLaunch("Chrome", bundle: "com.google.Chrome")
+        monitor.handleApplicationLaunch("Chrome")
+        
+        // THEN: Should notify of new conflicts
+        XCTAssertFalse(notificationDelegate.receivedNotifications.isEmpty, "Should receive conflict notifications")
+        
+        let newConflictNotifications = notificationDelegate.receivedNotifications.filter { $0.type == .newConflictDetected }
+        XCTAssertFalse(newConflictNotifications.isEmpty, "Should notify of new conflicts")
+        
+        let chromeNotification = newConflictNotifications.first { $0.details.contains("Chrome") }
+        XCTAssertNotNil(chromeNotification, "Should specifically notify about Chrome conflict")
+        
+        // This assertion will fail in RED phase
+        XCTAssertTrue(conflictDetector.hasConflictNotifications, "Should have conflict notification system")
+    }
+    
+    // MARK: - 6. Conflict Resolution Integration Tests (3 methods)
+    
+    func testConflictIntegration_ShouldIntegrateWithValidation() {
+        // RED PHASE: This test will fail until we implement validation integration
+        
+        // GIVEN: Integrated conflict detector and validator
+        let integratedSystem = HotkeyManagementSystem(
+            validator: validator,
+            conflictDetector: conflictDetector
+        )
+        
+        let testHotkey = HotkeyInput(keyCode: 17, modifiers: [.command]) // Cmd+T
+        
+        // WHEN: Integrated validation and conflict detection is performed
+        let comprehensiveAnalysis = integratedSystem.performComprehensiveAnalysis(testHotkey)
+        let validationWithConflicts = integratedSystem.validateWithConflictDetection(testHotkey)
+        
+        // THEN: Should integrate validation and conflict detection
+        XCTAssertNotNil(comprehensiveAnalysis.validationResult, "Should include validation results")
+        XCTAssertNotNil(comprehensiveAnalysis.conflictAnalysis, "Should include conflict analysis")
+        XCTAssertNotNil(comprehensiveAnalysis.combinedRisk, "Should provide combined risk assessment")
+        
+        XCTAssertTrue(validationWithConflicts.includesConflictData, "Should include conflict data in validation")
+        if !validationWithConflicts.conflicts.isEmpty {
+            XCTAssertTrue(validationWithConflicts.overallRisk.rawValue >= validationWithConflicts.validationRisk.rawValue, "Combined risk should be higher than validation alone")
+        }
+        
+        // This assertion will fail in RED phase
+        XCTAssertTrue(conflictDetector.hasValidationIntegration, "Should have validation integration")
+    }
+    
+    func testConflictIntegration_ShouldUpdateUserInterface() {
+        // RED PHASE: This test will fail until we implement UI integration
+        
+        // GIVEN: Conflict detector with UI update capabilities
+        let uiUpdateHandler = MockUIUpdateHandler()
+        conflictDetector.setUIUpdateHandler(uiUpdateHandler)
+        
+        let testHotkey = HotkeyInput(keyCode: 17, modifiers: [.command]) // Cmd+T
+        
+        // WHEN: Conflicts are detected and need UI updates
+        let conflicts = conflictDetector.detectAllConflicts(for: testHotkey)
+        conflictDetector.requestUIUpdate(for: testHotkey, conflicts: conflicts)
+        
+        // THEN: Should trigger appropriate UI updates
+        XCTAssertFalse(uiUpdateHandler.receivedUpdates.isEmpty, "Should receive UI update requests")
+        
+        let conflictUpdate = uiUpdateHandler.receivedUpdates.first { $0.type == .conflictStatus }
+        XCTAssertNotNil(conflictUpdate, "Should update conflict status in UI")
+        XCTAssertNotNil(conflictUpdate?.data["conflicts"], "Should include conflict data")
+        
+        if !conflicts.isEmpty {
+            let warningUpdate = uiUpdateHandler.receivedUpdates.first { $0.type == .warningDisplay }
+            XCTAssertNotNil(warningUpdate, "Should show warnings for conflicts")
+        }
+        
+        // This assertion will fail in RED phase
+        XCTAssertTrue(conflictDetector.hasUIIntegration, "Should have UI integration capabilities")
+    }
+    
+    func testConflictIntegration_ShouldPersistResolutions() {
+        // RED PHASE: This test will fail until we implement resolution persistence
+        
+        // GIVEN: Conflict detector with persistence capabilities
+        let persistenceManager = MockConflictPersistenceManager()
+        conflictDetector.setPersistenceManager(persistenceManager)
+        
+        let testHotkey = HotkeyInput(keyCode: 17, modifiers: [.command]) // Cmd+T
+        let resolution = ConflictResolution(
+            strategy: .addModifier,
+            originalHotkey: testHotkey,
+            resolvedHotkey: HotkeyInput(keyCode: 17, modifiers: [.command, .option]),
+            confidence: 0.8
+        )
+        
+        // WHEN: Conflict resolutions are persisted
+        conflictDetector.persistResolution(resolution)
+        let savedResolutions = conflictDetector.getSavedResolutions()
+        let resolutionHistory = conflictDetector.getResolutionHistory(for: testHotkey)
+        
+        // THEN: Should persist and retrieve resolutions
+        XCTAssertFalse(persistenceManager.savedResolutions.isEmpty, "Should save resolutions to persistence")
+        XCTAssertFalse(savedResolutions.isEmpty, "Should retrieve saved resolutions")
+        XCTAssertNotNil(resolutionHistory, "Should provide resolution history")
+        
+        let savedResolution = savedResolutions.first { $0.originalHotkey == testHotkey }
+        XCTAssertNotNil(savedResolution, "Should find saved resolution for test hotkey")
+        XCTAssertEqual(savedResolution?.strategy, .addModifier, "Should preserve resolution strategy")
+        
+        // This assertion will fail in RED phase
+        XCTAssertTrue(conflictDetector.hasResolutionPersistence, "Should have resolution persistence")
+    }
+}
+
+// MARK: - Supporting Test Types and Mock Objects
+
+extension HotkeyConflictDetector {
+    // Test support properties (will fail in RED phase until implemented)
+    var hasDirectConflictDetection: Bool { false }
+    var hasPartialMatchDetection: Bool { false }
+    var hasModifierVariationAnalysis: Bool { false }
+    var hasKeySimilarityAnalysis: Bool { false }
+    var hasSystemConflictResolution: Bool { false }
+    var hasConflictPrioritization: Bool { false }
+    var hasSystemAlternativeGeneration: Bool { false }
+    var hasApplicationCategorization: Bool { false }
+    var hasSeverityAssessment: Bool { false }
+    var hasRunningAppDetection: Bool { false }
+    var hasContextualWarnings: Bool { false }
+    var hasIntelligentResolution: Bool { false }
+    var hasResolutionRanking: Bool { false }
+    var hasPreferenceAdaptation: Bool { false }
+    var hasLiveMonitoring: Bool { false }
+    var hasAppLaunchMonitoring: Bool { false }
+    var hasConflictNotifications: Bool { false }
+    var hasValidationIntegration: Bool { false }
+    var hasUIIntegration: Bool { false }
+    var hasResolutionPersistence: Bool { false }
+}
+
+// Mock classes for testing
+class MockApplicationMonitor {
+    private var runningApps: [(name: String, bundle: String)] = []
+    
+    func addRunningApp(_ name: String, bundle: String) {
+        runningApps.append((name, bundle))
+    }
+    
+    func simulateAppLaunch(_ name: String, bundle: String) {
+        addRunningApp(name, bundle: bundle)
+    }
+}
+
+class MockConflictNotificationDelegate {
+    var receivedNotifications: [ConflictNotification] = []
+}
+
+class MockUIUpdateHandler {
+    var receivedUpdates: [UIUpdate] = []
+}
+
+class MockConflictPersistenceManager {
+    var savedResolutions: [ConflictResolution] = []
+}

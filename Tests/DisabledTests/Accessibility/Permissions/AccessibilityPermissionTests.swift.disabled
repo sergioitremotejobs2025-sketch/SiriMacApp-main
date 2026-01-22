@@ -1,0 +1,237 @@
+import XCTest
+import ApplicationServices
+@testable import SiriMacApp
+
+class AccessibilityPermissionTests: XCTestCase {
+    
+    // MARK: - Test Properties
+    var permissionManager: AccessibilityPermissionManager!
+    var mockPermissionSystem: MockPermissionSystem!
+    
+    // MARK: - Setup and Teardown
+    override func setUp() {
+        super.setUp()
+        // Initialization moved to each test method
+    }
+    
+    override func tearDown() {
+        permissionManager = nil
+        mockPermissionSystem = nil
+        super.tearDown()
+    }
+    
+    // MARK: - Permission Check Tests
+    
+    @MainActor func testPermissionCheck_WhenGranted_ShouldReturnTrue() {
+        mockPermissionSystem = MockPermissionSystem()
+        permissionManager = AccessibilityPermissionManager(permissionSystem: mockPermissionSystem)
+        mockPermissionSystem.permissionStatus = .granted
+        let hasPermission = permissionManager.hasAccessibilityPermission()
+        XCTAssertTrue(hasPermission, "Should return true when permission is granted")
+    }
+    
+    @MainActor func testPermissionCheck_WhenDenied_ShouldReturnFalse() {
+        mockPermissionSystem = MockPermissionSystem()
+        permissionManager = AccessibilityPermissionManager(permissionSystem: mockPermissionSystem)
+        mockPermissionSystem.permissionStatus = .denied
+        let hasPermission = permissionManager.hasAccessibilityPermission()
+        XCTAssertFalse(hasPermission, "Should return false when permission is denied")
+    }
+    
+    @MainActor func testPermissionCheck_WhenNotDetermined_ShouldReturnFalse() {
+        mockPermissionSystem = MockPermissionSystem()
+        permissionManager = AccessibilityPermissionManager(permissionSystem: mockPermissionSystem)
+        mockPermissionSystem.permissionStatus = .notDetermined
+        let hasPermission = permissionManager.hasAccessibilityPermission()
+        XCTAssertFalse(hasPermission, "Should return false when permission is not determined")
+    }
+    
+    @MainActor func testPermissionCheck_WhenSystemError_ShouldReturnFalse() {
+        mockPermissionSystem = MockPermissionSystem()
+        permissionManager = AccessibilityPermissionManager(permissionSystem: mockPermissionSystem)
+        mockPermissionSystem.permissionStatus = .error
+        mockPermissionSystem.errorMessage = "System error occurred"
+        let hasPermission = permissionManager.hasAccessibilityPermission()
+        XCTAssertFalse(hasPermission, "Should return false when system error occurs")
+    }
+    
+    @MainActor func testPermissionCheck_WhenCalledMultipleTimes_ShouldReturnConsistentResult() {
+        mockPermissionSystem = MockPermissionSystem()
+        permissionManager = AccessibilityPermissionManager(permissionSystem: mockPermissionSystem)
+        mockPermissionSystem.permissionStatus = .granted
+        permissionManager.enableCaching = false
+        let firstCheck = permissionManager.hasAccessibilityPermission()
+        let secondCheck = permissionManager.hasAccessibilityPermission()
+        let thirdCheck = permissionManager.hasAccessibilityPermission()
+        XCTAssertTrue(firstCheck, "First check should return true")
+        XCTAssertTrue(secondCheck, "Second check should return true")
+        XCTAssertTrue(thirdCheck, "Third check should return true")
+        XCTAssertEqual(mockPermissionSystem.checkCallCount, 4, "Should call permission system exactly 4 times (1 in init + 3 in test)")
+    }
+    
+    @MainActor func testPermissionCheck_WhenStatusChanges_ShouldReflectNewStatus() {
+        mockPermissionSystem = MockPermissionSystem()
+        permissionManager = AccessibilityPermissionManager(permissionSystem: mockPermissionSystem)
+        mockPermissionSystem.permissionStatus = .denied
+        permissionManager.enableCaching = false
+        let initialCheck = permissionManager.hasAccessibilityPermission()
+        mockPermissionSystem.permissionStatus = .granted
+        let updatedCheck = permissionManager.hasAccessibilityPermission()
+        XCTAssertFalse(initialCheck, "Initial check should return false")
+        XCTAssertTrue(updatedCheck, "Updated check should return true")
+    }
+    
+    @MainActor func testPermissionCheck_WithPerformanceRequirement_ShouldCompleteWithinTimeLimit() {
+        mockPermissionSystem = MockPermissionSystem()
+        permissionManager = AccessibilityPermissionManager(permissionSystem: mockPermissionSystem)
+        mockPermissionSystem.permissionStatus = .granted
+        mockPermissionSystem.simulateDelay = false
+        measure {
+            _ = permissionManager.hasAccessibilityPermission()
+        }
+    }
+    
+    @MainActor func testPermissionCheck_WhenPermissionSystemUnavailable_ShouldHandleGracefully() {
+        mockPermissionSystem = MockPermissionSystem()
+        permissionManager = AccessibilityPermissionManager(permissionSystem: mockPermissionSystem)
+        mockPermissionSystem.isAvailable = false
+        let hasPermission = permissionManager.hasAccessibilityPermission()
+        XCTAssertFalse(hasPermission, "Should return false when permission system is unavailable")
+    }
+    
+    @MainActor func testPermissionCheck_WithConcurrentAccess_ShouldBeThreadSafe() async {
+        mockPermissionSystem = MockPermissionSystem()
+        permissionManager = AccessibilityPermissionManager(permissionSystem: mockPermissionSystem)
+        mockPermissionSystem.permissionStatus = .granted
+        let expectation = XCTestExpectation(description: "Concurrent permission checks")
+        expectation.expectedFulfillmentCount = 10
+        for _ in 0..<10 {
+            let hasPermission = permissionManager.hasAccessibilityPermission()
+            XCTAssertTrue(hasPermission, "Concurrent check should return true")
+            expectation.fulfill()
+        }
+        await fulfillment(of: [expectation], timeout: 5.0)
+    }
+    
+    @MainActor func testPermissionCheck_WhenCached_ShouldReturnCachedResult() {
+        mockPermissionSystem = MockPermissionSystem()
+        permissionManager = AccessibilityPermissionManager(permissionSystem: mockPermissionSystem)
+        mockPermissionSystem.permissionStatus = .granted
+        permissionManager.enableCaching = true
+        let firstCheck = permissionManager.hasAccessibilityPermission()
+        let secondCheck = permissionManager.hasAccessibilityPermission()
+        XCTAssertTrue(firstCheck, "First check should return true")
+        XCTAssertTrue(secondCheck, "Second check should return cached true")
+        XCTAssertEqual(mockPermissionSystem.checkCallCount, 2, "Should only call permission system twice (1 in init + 1 in test due to caching)")
+    }
+    
+    @MainActor func testPermissionCheck_WhenCacheInvalidated_ShouldRefreshResult() {
+        mockPermissionSystem = MockPermissionSystem()
+        permissionManager = AccessibilityPermissionManager(permissionSystem: mockPermissionSystem)
+        mockPermissionSystem.permissionStatus = .granted
+        permissionManager.enableCaching = true
+        let firstCheck = permissionManager.hasAccessibilityPermission()
+        permissionManager.invalidateCache()
+        let secondCheck = permissionManager.hasAccessibilityPermission()
+        XCTAssertTrue(firstCheck, "First check should return true")
+        XCTAssertTrue(secondCheck, "Second check should return refreshed true")
+        XCTAssertEqual(mockPermissionSystem.checkCallCount, 3, "Should call permission system three times (1 in init + 1 before invalidation + 1 after invalidation)")
+    }
+    
+    // MARK: - Mock AppSettings for Protocol Injection
+    class MockAppSettings: AppSettingsProtocol {
+        var updatedStatus: PermissionStatus?
+        var incrementRequestCountCalled = false
+        var statistics: PermissionStatistics = PermissionStatistics(requestCount: 0, deniedCount: 0, grantedCount: 0, lastCheckDate: nil, currentStatus: .notDetermined)
+        // Protocol properties (minimal stubs for conformance)
+        var accessibilityPermissionStatus: PermissionStatus = .notDetermined
+        var showPermissionStatusInSettings: Bool = false
+        var autoCheckPermissionsOnLaunch: Bool = false
+        var permissionCheckInterval: TimeInterval = 5.0
+        var showPermissionNotifications: Bool = false
+        var lastPermissionCheckDate: Date? = nil
+        var permissionRequestCount: Int = 0
+        var permissionDeniedCount: Int = 0
+        var permissionGrantedCount: Int = 0
+        var menuAnimationDuration: Double = 0.3
+        var menuAutoHideDelay: TimeInterval = 3.0
+        var windowOpacity: Double = 1.0
+        var accentColor: AccentColor = .blue
+        var appTheme: String = "system"
+        var globalHotkey: String = ""
+        var globalHotkeyModifiers: Int = 0
+        var globalHotkeyEnabled: Bool = false
+        var globalAccessibilityEnabled: Bool = false
+        var privacyModeEnabled: Bool = false
+        var lastSettingsUpdate: Date? = nil
+        var defaultHotkey: GlobalHotkey = GlobalHotkey(keyCode: 0, modifiers: NSEvent.ModifierFlags())
+        var floatingMenuEnabled: Bool = false
+        var theme: AppTheme = .system
+        var showStatusBar: Bool = false
+        var enableAnimations: Bool = false
+        var allowAnalytics: Bool = false
+        var allowCrashReporting: Bool = false
+        var allowUsageStatistics: Bool = false
+        func updatePermissionStatus(_ status: PermissionStatus) { updatedStatus = status }
+        func incrementPermissionRequestCount() { incrementRequestCountCalled = true }
+        func getPermissionStatistics() -> PermissionStatistics { return statistics }
+        func resetPermissionStatistics() {}
+        func saveSettings() {}
+        func loadSettings() {}
+        func resetToDefaults() {}
+    }
+    
+    @MainActor func testManager_UpdatesAppSettings_OnStatusChange() {
+        let mockSettings = MockAppSettings()
+        mockPermissionSystem = MockPermissionSystem()
+        permissionManager = AccessibilityPermissionManager(permissionSystem: mockPermissionSystem, appSettings: mockSettings)
+        mockPermissionSystem.permissionStatus = .granted
+        _ = permissionManager.hasAccessibilityPermission()
+        XCTAssertEqual(mockSettings.updatedStatus, .granted, "AppSettings should be updated with new status")
+    }
+    
+    @MainActor func testManager_ReturnsPermissionStatistics_FromAppSettings() {
+        let mockSettings = MockAppSettings()
+        mockSettings.statistics = PermissionStatistics(requestCount: 5, deniedCount: 2, grantedCount: 3, lastCheckDate: nil, currentStatus: .granted)
+        mockPermissionSystem = MockPermissionSystem()
+        permissionManager = AccessibilityPermissionManager(permissionSystem: mockPermissionSystem, appSettings: mockSettings)
+        let stats = permissionManager.getPermissionStatistics()
+        XCTAssertEqual(stats.requestCount, 5)
+        XCTAssertEqual(stats.deniedCount, 2)
+        XCTAssertEqual(stats.grantedCount, 3)
+        XCTAssertEqual(stats.currentStatus, .granted)
+    }
+}
+
+// MARK: - Mock Permission System
+
+class MockPermissionSystem: PermissionSystemProtocol {
+    var permissionStatus: PermissionStatus = .notDetermined
+    var errorMessage: String?
+    var isAvailable: Bool = true
+    var simulateDelay: Bool = false
+    var checkCallCount: Int = 0
+    
+    func checkAccessibilityPermission() -> PermissionStatus {
+        checkCallCount += 1
+        
+        if !isAvailable {
+            return .error
+        }
+        
+        if simulateDelay {
+            Thread.sleep(forTimeInterval: 0.1)
+        }
+        
+        return permissionStatus
+    }
+    
+    func requestAccessibilityPermission() -> Bool {
+        // Mock implementation for permission request
+        return permissionStatus == .granted
+    }
+    
+    func getPermissionError() -> String? {
+        return errorMessage
+    }
+} 

@@ -1,0 +1,701 @@
+import XCTest
+@testable import SiriMacApp
+
+@MainActor
+final class TDDMentoringProgramTests: XCTestCase {
+    
+    var mentoringManager: TDDMentoringProgramManager!
+    
+    override func setUp() {
+        super.setUp()
+        mentoringManager = TDDMentoringProgramManager()
+    }
+    
+    override func tearDown() {
+        mentoringManager = nil
+        super.tearDown()
+    }
+    
+    // MARK: - Mentoring Program Management Tests
+    
+    func testMentoringProgramCreation() throws {
+        // Test program setup, configuration, and initialization
+        let programConfig = MentoringProgramConfiguration(
+            name: "TDD Excellence Program",
+            maxMentorsPairs: 50,
+            sessionDurationMinutes: 60,
+            programDurationWeeks: 12
+        )
+        
+        let program = try mentoringManager.createMentoringProgram(config: programConfig)
+        
+        XCTAssertNotNil(program, "Mentoring program should be created successfully")
+        XCTAssertEqual(program.name, "TDD Excellence Program", "Program should have correct name")
+        XCTAssertEqual(program.configuration.maxMentorsPairs, 50, "Program should have correct max pairs")
+        XCTAssertEqual(program.status, .active, "New program should be active")
+        XCTAssertNotNil(program.id, "Program should have unique identifier")
+        XCTAssertFalse(program.mentors.isEmpty || program.mentors.count == 0, "Program should be ready for mentors")
+    }
+    
+    func testMentorRegistration() throws {
+        // Test mentor profile creation, skills assessment, and availability management
+        let program = try mentoringManager.createMentoringProgram(
+            config: MentoringProgramConfiguration.defaultConfig()
+        )
+        
+        let mentorData = MentorRegistrationData(
+            name: "Senior Developer Alice",
+            email: "alice@company.com",
+            tddExperienceYears: 5,
+            availableHoursPerWeek: 4,
+            specializations: [.redGreenRefactor, .testDesign, .refactoring],
+            timezone: "UTC-8"
+        )
+        
+        let mentor = try mentoringManager.registerMentor(in: program, data: mentorData)
+        
+        XCTAssertNotNil(mentor, "Mentor should be registered successfully")
+        XCTAssertEqual(mentor.profile.name, "Senior Developer Alice", "Mentor should have correct name")
+        XCTAssertEqual(mentor.profile.tddExperienceYears, 5, "Mentor should have correct experience")
+        XCTAssertEqual(mentor.skillAssessment.overallRating, .expert, "Experienced mentor should have expert rating")
+        XCTAssertFalse(mentor.availability.isEmpty, "Mentor should have availability slots")
+        XCTAssertEqual(mentor.status, .available, "New mentor should be available")
+    }
+    
+    func testMenteeEnrollment() throws {
+        // Test mentee registration, goal setting, and skill level assessment
+        let program = try mentoringManager.createMentoringProgram(
+            config: MentoringProgramConfiguration.defaultConfig()
+        )
+        
+        let menteeData = MenteeEnrollmentData(
+            name: "Junior Developer Bob",
+            email: "bob@company.com",
+            currentTDDLevel: .beginner,
+            learningGoals: [.masterRedGreenRefactor, .improveTestDesign, .learnRefactoring],
+            availableHoursPerWeek: 3,
+            preferredLearningStyle: .handsonCoding,
+            timezone: "UTC-8"
+        )
+        
+        let mentee = try mentoringManager.enrollMentee(in: program, data: menteeData)
+        
+        XCTAssertNotNil(mentee, "Mentee should be enrolled successfully")
+        XCTAssertEqual(mentee.profile.name, "Junior Developer Bob", "Mentee should have correct name")
+        XCTAssertEqual(mentee.profile.currentTDDLevel, .beginner, "Mentee should have correct skill level")
+        XCTAssertEqual(mentee.learningPlan.goals.count, 3, "Mentee should have learning goals")
+        XCTAssertNotNil(mentee.skillAssessment, "Mentee should have initial skill assessment")
+        XCTAssertEqual(mentee.status, .waitingForMatch, "New mentee should be waiting for match")
+    }
+    
+    // MARK: - Mentor-Mentee Matching Tests
+    
+    func testIntelligentMatching() throws {
+        // Test algorithm-based compatibility scoring and optimal pairing
+        let program = try mentoringManager.createMentoringProgram(
+            config: MentoringProgramConfiguration.defaultConfig()
+        )
+        
+        // Register mentor
+        let mentorData = MentorRegistrationData(
+            name: "Alice Expert",
+            email: "alice@company.com",
+            tddExperienceYears: 5,
+            availableHoursPerWeek: 4,
+            specializations: [.redGreenRefactor, .testDesign],
+            timezone: "UTC-8"
+        )
+        let mentor = try mentoringManager.registerMentor(in: program, data: mentorData)
+        
+        // Enroll mentee
+        let menteeData = MenteeEnrollmentData(
+            name: "Bob Learner",
+            email: "bob@company.com",
+            currentTDDLevel: .beginner,
+            learningGoals: [.masterRedGreenRefactor, .improveTestDesign],
+            availableHoursPerWeek: 3,
+            preferredLearningStyle: .handsonCoding,
+            timezone: "UTC-8"
+        )
+        let mentee = try mentoringManager.enrollMentee(in: program, data: menteeData)
+        
+        // Test intelligent matching
+        let matchingResult = try mentoringManager.findOptimalMatches(in: program)
+        
+        XCTAssertFalse(matchingResult.matches.isEmpty, "Should find at least one match")
+        
+        let match = matchingResult.matches.first!
+        XCTAssertEqual(match.mentor.id, mentor.id, "Should match correct mentor")
+        XCTAssertEqual(match.mentee.id, mentee.id, "Should match correct mentee")
+        XCTAssertGreaterThan(match.compatibilityScore, 0.7, "Should have high compatibility score")
+        XCTAssertNotNil(match.matchingReasoning, "Should provide reasoning for match")
+    }
+    
+    func testSkillBasedMatching() throws {
+        // Test skill level compatibility and learning goal alignment
+        let program = try mentoringManager.createMentoringProgram(
+            config: MentoringProgramConfiguration.defaultConfig()
+        )
+        
+        // Multiple mentors with different specializations
+        let mentors = [
+            try mentoringManager.registerMentor(in: program, data: MentorRegistrationData(
+                name: "Alice TDD Expert",
+                email: "alice@company.com",
+                tddExperienceYears: 6,
+                availableHoursPerWeek: 4,
+                specializations: [.redGreenRefactor, .testDesign, .refactoring],
+                timezone: "UTC-8"
+            )),
+            try mentoringManager.registerMentor(in: program, data: MentorRegistrationData(
+                name: "Charlie Testing Guru",
+                email: "charlie@company.com",
+                tddExperienceYears: 4,
+                availableHoursPerWeek: 3,
+                specializations: [.testDesign, .mocking, .integration],
+                timezone: "UTC-5"
+            ))
+        ]
+        
+        // Mentee with specific learning goals
+        let mentee = try mentoringManager.enrollMentee(in: program, data: MenteeEnrollmentData(
+            name: "Diana Learner",
+            email: "diana@company.com",
+            currentTDDLevel: .intermediate,
+            learningGoals: [.improveTestDesign, .learnMocking],
+            availableHoursPerWeek: 2,
+            preferredLearningStyle: .theoryFirst,
+            timezone: "UTC-5"
+        ))
+        
+        let skillBasedMatches = try mentoringManager.findSkillBasedMatches(
+            mentee: mentee,
+            availableMentors: mentors
+        )
+        
+        XCTAssertFalse(skillBasedMatches.isEmpty, "Should find skill-based matches")
+        
+        let bestMatch = skillBasedMatches.first!
+        XCTAssertEqual(bestMatch.mentor.profile.name, "Charlie Testing Guru", "Should prefer mentor with matching specializations")
+        XCTAssertGreaterThan(bestMatch.skillAlignment, 0.8, "Should have high skill alignment")
+        XCTAssertTrue(bestMatch.goalAlignment.contains(.improveTestDesign), "Should align with mentee goals")
+    }
+    
+    func testAvailabilityMatching() throws {
+        // Test schedule compatibility and timezone coordination
+        let program = try mentoringManager.createMentoringProgram(
+            config: MentoringProgramConfiguration.defaultConfig()
+        )
+        
+        let mentor = try mentoringManager.registerMentor(in: program, data: MentorRegistrationData(
+            name: "Eve Mentor",
+            email: "eve@company.com",
+            tddExperienceYears: 3,
+            availableHoursPerWeek: 5,
+            specializations: [.redGreenRefactor],
+            timezone: "UTC+0"
+        ))
+        
+        let mentee = try mentoringManager.enrollMentee(in: program, data: MenteeEnrollmentData(
+            name: "Frank Mentee",
+            email: "frank@company.com",
+            currentTDDLevel: .beginner,
+            learningGoals: [.masterRedGreenRefactor],
+            availableHoursPerWeek: 2,
+            preferredLearningStyle: .handsonCoding,
+            timezone: "UTC+0"
+        ))
+        
+        let availabilityMatch = try mentoringManager.checkAvailabilityCompatibility(
+            mentor: mentor,
+            mentee: mentee
+        )
+        
+        XCTAssertTrue(availabilityMatch.isCompatible, "Same timezone should be compatible")
+        XCTAssertGreaterThan(availabilityMatch.overlapHours, 0, "Should have overlapping hours")
+        XCTAssertNotNil(availabilityMatch.suggestedSchedule, "Should suggest meeting schedule")
+        XCTAssertEqual(availabilityMatch.timezoneCompatibility, .excellent, "Same timezone should have excellent compatibility")
+    }
+    
+    // MARK: - Progress Tracking Tests
+    
+    func testLearningProgressTracking() throws {
+        // Test individual progress monitoring and milestone tracking
+        let program = try mentoringManager.createMentoringProgram(
+            config: MentoringProgramConfiguration.defaultConfig()
+        )
+        
+        let mentorMenteePair = try createMatchedPair(in: program)
+        
+        // Initial progress assessment
+        let initialProgress = try mentoringManager.assessLearningProgress(for: mentorMenteePair.mentee)
+        XCTAssertEqual(initialProgress.overallProgress, 0.0, "Initial progress should be zero")
+        XCTAssertTrue(initialProgress.milestones.allSatisfy { !$0.isCompleted }, "No milestones should be completed initially")
+        
+        // Simulate learning progress
+        try mentoringManager.recordSessionComplete(
+            for: mentorMenteePair,
+            sessionData: SessionCompletionData(
+                sessionType: .codeReview,
+                skillsPracticed: [.redGreenRefactor, .testDesign],
+                menteePerformance: .good,
+                feedbackNotes: "Great progress on TDD cycle"
+            )
+        )
+        
+        let updatedProgress = try mentoringManager.assessLearningProgress(for: mentorMenteePair.mentee)
+        XCTAssertGreaterThan(updatedProgress.overallProgress, 0.0, "Progress should increase after session")
+        XCTAssertGreaterThan(updatedProgress.skillScores[.redGreenRefactor] ?? 0.0, 0.0, "Practiced skills should improve")
+        XCTAssertNotNil(updatedProgress.nextMilestone, "Should identify next milestone to work on")
+    }
+    
+    func testSkillDevelopmentMetrics() throws {
+        // Test TDD skill improvement measurement and validation
+        let program = try mentoringManager.createMentoringProgram(
+            config: MentoringProgramConfiguration.defaultConfig()
+        )
+        
+        let mentorMenteePair = try createMatchedPair(in: program)
+        
+        // Record multiple sessions with different skill focuses
+        let sessions = [
+            SessionCompletionData(sessionType: .codeReview, skillsPracticed: [.redGreenRefactor], menteePerformance: .fair, feedbackNotes: "Learning cycle"),
+            SessionCompletionData(sessionType: .pairProgramming, skillsPracticed: [.redGreenRefactor, .testDesign], menteePerformance: .good, feedbackNotes: "Improving"),
+            SessionCompletionData(sessionType: .codeReview, skillsPracticed: [.refactoring], menteePerformance: .excellent, feedbackNotes: "Great refactoring skills")
+        ]
+        
+        for sessionData in sessions {
+            try mentoringManager.recordSessionComplete(for: mentorMenteePair, sessionData: sessionData)
+        }
+        
+        let skillMetrics = try mentoringManager.getSkillDevelopmentMetrics(for: mentorMenteePair.mentee)
+        
+        XCTAssertGreaterThan(skillMetrics.overallImprovement, 0.0, "Should show overall skill improvement")
+        XCTAssertTrue(skillMetrics.skillTrends[.redGreenRefactor]?.isImproving == true, "Red-Green-Refactor should show improvement")
+        XCTAssertGreaterThan(skillMetrics.practiceHours, 0, "Should track practice hours")
+        XCTAssertNotNil(skillMetrics.strengths, "Should identify strengths")
+        XCTAssertNotNil(skillMetrics.areasForImprovement, "Should identify areas for improvement")
+    }
+    
+    func testAchievementRecognition() throws {
+        // Test milestone achievements and certification tracking
+        let program = try mentoringManager.createMentoringProgram(
+            config: MentoringProgramConfiguration.defaultConfig()
+        )
+        
+        let mentorMenteePair = try createMatchedPair(in: program)
+        
+        // Simulate achievement of a milestone
+        try mentoringManager.recordMilestoneAchievement(
+            for: mentorMenteePair.mentee,
+            milestone: .firstSuccessfulTDDCycle,
+            evidenceData: MilestoneEvidenceData(
+                sessionId: "session-1",
+                demonstratedSkills: [.redGreenRefactor],
+                mentorValidation: true,
+                codeExamples: ["test_example.swift"]
+            )
+        )
+        
+        let achievements = try mentoringManager.getAchievements(for: mentorMenteePair.mentee)
+        
+        XCTAssertFalse(achievements.isEmpty, "Should have recorded achievements")
+        XCTAssertTrue(achievements.contains { $0.milestone == .firstSuccessfulTDDCycle }, "Should contain the recorded milestone")
+        
+        let firstAchievement = achievements.first { $0.milestone == .firstSuccessfulTDDCycle }!
+        XCTAssertNotNil(firstAchievement.dateAchieved, "Achievement should have date")
+        XCTAssertTrue(firstAchievement.isValidated, "Achievement should be validated by mentor")
+        XCTAssertNotNil(firstAchievement.certificate, "Should generate certificate for achievement")
+    }
+    
+    // MARK: - Session Management Tests
+    
+    func testSessionScheduling() throws {
+        // Test mentoring session planning and calendar integration
+        let program = try mentoringManager.createMentoringProgram(
+            config: MentoringProgramConfiguration.defaultConfig()
+        )
+        
+        let mentorMenteePair = try createMatchedPair(in: program)
+        
+        let sessionRequest = SessionSchedulingRequest(
+            mentorMenteePair: mentorMenteePair,
+            preferredDateTime: Date().addingTimeInterval(86400), // Tomorrow
+            duration: .minutes(60),
+            sessionType: .pairProgramming,
+            topics: [.redGreenRefactor, .testDesign],
+            location: .virtual
+        )
+        
+        let scheduledSession = try mentoringManager.scheduleSession(request: sessionRequest)
+        
+        XCTAssertNotNil(scheduledSession, "Session should be scheduled successfully")
+        XCTAssertEqual(scheduledSession.mentorId, mentorMenteePair.mentor.id, "Session should have correct mentor")
+        XCTAssertEqual(scheduledSession.menteeId, mentorMenteePair.mentee.id, "Session should have correct mentee")
+        XCTAssertEqual(scheduledSession.status, .scheduled, "Session should be in scheduled status")
+        XCTAssertNotNil(scheduledSession.meetingLink, "Virtual session should have meeting link")
+        XCTAssertTrue(scheduledSession.calendarInvitesSent, "Calendar invites should be sent")
+    }
+    
+    func testSessionConducting() throws {
+        // Test real-time session management and collaboration tools
+        let program = try mentoringManager.createMentoringProgram(
+            config: MentoringProgramConfiguration.defaultConfig()
+        )
+        
+        let mentorMenteePair = try createMatchedPair(in: program)
+        
+        let session = try mentoringManager.scheduleSession(
+            request: SessionSchedulingRequest(
+                mentorMenteePair: mentorMenteePair,
+                preferredDateTime: Date(),
+                duration: .minutes(60),
+                sessionType: .codeReview,
+                topics: [.redGreenRefactor],
+                location: .virtual
+            )
+        )
+        
+        // Start session
+        try mentoringManager.startSession(session)
+        let activeSession = try mentoringManager.getActiveSession(for: mentorMenteePair)
+        
+        XCTAssertNotNil(activeSession, "Should have active session")
+        XCTAssertEqual(activeSession?.status, .inProgress, "Session should be in progress")
+        XCTAssertNotNil(activeSession?.collaborationTools, "Should have collaboration tools available")
+        XCTAssertTrue(activeSession?.collaborationTools.codeSharing == true, "Should support code sharing")
+        XCTAssertTrue(activeSession?.collaborationTools.screenSharing == true, "Should support screen sharing")
+        
+        // Record session activity
+        try mentoringManager.recordSessionActivity(
+            for: session,
+            activity: SessionActivity(
+                type: .codeReview,
+                timestamp: Date(),
+                description: "Reviewed TDD implementation",
+                participants: [mentorMenteePair.mentor.id, mentorMenteePair.mentee.id]
+            )
+        )
+        
+        let sessionActivities = try mentoringManager.getSessionActivities(for: session)
+        XCTAssertFalse(sessionActivities.isEmpty, "Should record session activities")
+    }
+    
+    func testSessionFeedback() throws {
+        // Test post-session feedback collection and progress updates
+        let program = try mentoringManager.createMentoringProgram(
+            config: MentoringProgramConfiguration.defaultConfig()
+        )
+        
+        let mentorMenteePair = try createMatchedPair(in: program)
+        
+        let session = try mentoringManager.scheduleSession(
+            request: SessionSchedulingRequest(
+                mentorMenteePair: mentorMenteePair,
+                preferredDateTime: Date(),
+                duration: .minutes(60),
+                sessionType: .codeReview,
+                topics: [.redGreenRefactor],
+                location: .virtual
+            )
+        )
+        
+        // Complete session and collect feedback
+        try mentoringManager.completeSession(
+            session,
+            completionData: SessionCompletionData(
+                sessionType: .codeReview,
+                skillsPracticed: [.redGreenRefactor, .testDesign],
+                menteePerformance: .good,
+                feedbackNotes: "Good understanding of TDD cycle"
+            )
+        )
+        
+        // Submit mentor feedback
+        try mentoringManager.submitMentorFeedback(
+            for: session,
+            feedback: MentorFeedback(
+                sessionRating: .excellent,
+                menteeEngagement: .high,
+                skillsImproved: [.redGreenRefactor],
+                nextSessionRecommendations: ["Focus on refactoring techniques"],
+                overallNotes: "Mentee shows great potential"
+            )
+        )
+        
+        // Submit mentee feedback
+        try mentoringManager.submitMenteeFeedback(
+            for: session,
+            feedback: MenteeFeedback(
+                sessionRating: .good,
+                mentorHelpfulness: .high,
+                skillsLearned: [.redGreenRefactor],
+                clarityOfExplanation: .excellent,
+                overallNotes: "Very helpful session"
+            )
+        )
+        
+        let sessionFeedback = try mentoringManager.getSessionFeedback(for: session)
+        
+        XCTAssertNotNil(sessionFeedback.mentorFeedback, "Should have mentor feedback")
+        XCTAssertNotNil(sessionFeedback.menteeFeedback, "Should have mentee feedback")
+        XCTAssertEqual(sessionFeedback.mentorFeedback?.sessionRating, .excellent, "Should record mentor rating")
+        XCTAssertEqual(sessionFeedback.menteeFeedback?.sessionRating, .good, "Should record mentee rating")
+        XCTAssertTrue(sessionFeedback.isComplete, "Feedback collection should be complete")
+    }
+    
+    // MARK: - Skill Development Tests
+    
+    func testTDDSkillAssessment() throws {
+        // Test comprehensive TDD competency evaluation and gap analysis
+        let program = try mentoringManager.createMentoringProgram(
+            config: MentoringProgramConfiguration.defaultConfig()
+        )
+        
+        let mentee = try mentoringManager.enrollMentee(in: program, data: MenteeEnrollmentData(
+            name: "Grace Student",
+            email: "grace@company.com",
+            currentTDDLevel: .beginner,
+            learningGoals: [.masterRedGreenRefactor, .improveTestDesign],
+            availableHoursPerWeek: 3,
+            preferredLearningStyle: .handsonCoding,
+            timezone: "UTC-5"
+        ))
+        
+        let skillAssessment = try mentoringManager.conductTDDSkillAssessment(for: mentee)
+        
+        XCTAssertNotNil(skillAssessment, "Should conduct skill assessment")
+        XCTAssertEqual(skillAssessment.overallLevel, .beginner, "Should match mentee's stated level")
+        XCTAssertFalse(skillAssessment.skillRatings.isEmpty, "Should assess individual skills")
+        XCTAssertNotNil(skillAssessment.gapAnalysis, "Should provide gap analysis")
+        XCTAssertFalse(skillAssessment.gapAnalysis.identifiedGaps.isEmpty, "Should identify skill gaps")
+        XCTAssertNotNil(skillAssessment.recommendedLearningPath, "Should recommend learning path")
+        XCTAssertGreaterThan(skillAssessment.recommendedLearningPath.estimatedCompletionWeeks, 0, "Should estimate completion time")
+    }
+    
+    func testPersonalizedLearningPaths() throws {
+        // Test adaptive learning plans based on individual needs
+        let program = try mentoringManager.createMentoringProgram(
+            config: MentoringProgramConfiguration.defaultConfig()
+        )
+        
+        let mentee = try mentoringManager.enrollMentee(in: program, data: MenteeEnrollmentData(
+            name: "Henry Learner",
+            email: "henry@company.com",
+            currentTDDLevel: .intermediate,
+            learningGoals: [.masterRefactoring, .learnMocking, .improveTestDesign],
+            availableHoursPerWeek: 4,
+            preferredLearningStyle: .theoryFirst,
+            timezone: "UTC+2"
+        ))
+        
+        let learningPath = try mentoringManager.generatePersonalizedLearningPath(for: mentee)
+        
+        XCTAssertNotNil(learningPath, "Should generate personalized learning path")
+        XCTAssertEqual(learningPath.targetLevel, .advanced, "Should target advancement for intermediate mentee")
+        XCTAssertFalse(learningPath.phases.isEmpty, "Should have learning phases")
+        XCTAssertTrue(learningPath.phases.count >= 3, "Should have multiple phases for intermediate learner")
+        
+        // Verify alignment with mentee preferences
+        XCTAssertEqual(learningPath.preferredStyle, .theoryFirst, "Should respect learning style preference")
+        XCTAssertTrue(learningPath.goals.contains(.masterRefactoring), "Should include mentee's goals")
+        XCTAssertTrue(learningPath.estimatedHoursPerWeek <= 4, "Should respect time availability")
+        
+        // Test path adaptation
+        try mentoringManager.adaptLearningPath(
+            for: mentee,
+            basedOnProgress: SkillProgressData(
+                skillsImproved: [.refactoring],
+                strugglingAreas: [.mocking],
+                sessionsFeedback: ["Need more practice with mocking"]
+            )
+        )
+        
+        let adaptedPath = try mentoringManager.getPersonalizedLearningPath(for: mentee)
+        XCTAssertNotEqual(learningPath.version, adaptedPath.version, "Path should be updated")
+        XCTAssertTrue(adaptedPath.phases.contains { $0.primarySkill == .mocking }, "Should emphasize struggling areas")
+    }
+    
+    // MARK: - Integration & Analytics Tests
+    
+    func testTrainingMaterialsIntegration() throws {
+        // Test seamless integration with existing TDD training resources
+        let program = try mentoringManager.createMentoringProgram(
+            config: MentoringProgramConfiguration.defaultConfig()
+        )
+        
+        let mentorMenteePair = try createMatchedPair(in: program)
+        
+        let trainingIntegration = try mentoringManager.integrateWithTrainingMaterials(for: mentorMenteePair)
+        
+        XCTAssertNotNil(trainingIntegration, "Should integrate with training materials")
+        XCTAssertFalse(trainingIntegration.recommendedMaterials.isEmpty, "Should recommend training materials")
+        XCTAssertNotNil(trainingIntegration.workflowGuideReferences, "Should reference workflow guides")
+        XCTAssertNotNil(trainingIntegration.assessmentLinks, "Should link to assessments")
+        XCTAssertNotNil(trainingIntegration.troubleshootingGuideAccess, "Should provide troubleshooting access")
+        
+        // Test material assignment
+        try mentoringManager.assignTrainingMaterial(
+            to: mentorMenteePair.mentee,
+            materialId: trainingIntegration.recommendedMaterials.first!.id,
+            dueDate: Date().addingTimeInterval(604800) // One week
+        )
+        
+        let assignments = try mentoringManager.getTrainingAssignments(for: mentorMenteePair.mentee)
+        XCTAssertFalse(assignments.isEmpty, "Should have training assignments")
+        XCTAssertEqual(assignments.first?.status, .assigned, "Assignment should be in assigned status")
+    }
+    
+    func testMentoringAnalytics() throws {
+        // Test program effectiveness metrics and improvement insights
+        let program = try mentoringManager.createMentoringProgram(
+            config: MentoringProgramConfiguration.defaultConfig()
+        )
+        
+        // Create multiple mentor-mentee pairs and simulate activities
+        let pairs = try [
+            createMatchedPair(in: program),
+            createMatchedPair(in: program)
+        ]
+        
+        // Simulate program activities
+        for pair in pairs {
+            try mentoringManager.recordSessionComplete(
+                for: pair,
+                sessionData: SessionCompletionData(
+                    sessionType: .pairProgramming,
+                    skillsPracticed: [.redGreenRefactor, .testDesign],
+                    menteePerformance: .good,
+                    feedbackNotes: "Good progress"
+                )
+            )
+        }
+        
+        let programAnalytics = try mentoringManager.generateProgramAnalytics(for: program)
+        
+        XCTAssertNotNil(programAnalytics, "Should generate program analytics")
+        XCTAssertGreaterThan(programAnalytics.activePairs, 0, "Should track active pairs")
+        XCTAssertGreaterThan(programAnalytics.totalSessionsCompleted, 0, "Should track completed sessions")
+        XCTAssertGreaterThan(programAnalytics.averageSkillImprovement, 0.0, "Should measure skill improvement")
+        XCTAssertNotNil(programAnalytics.successMetrics, "Should provide success metrics")
+        XCTAssertNotNil(programAnalytics.improvementRecommendations, "Should provide improvement recommendations")
+        
+        // Test individual analytics
+        let menteeAnalytics = try mentoringManager.generateMenteeAnalytics(for: pairs.first!.mentee)
+        XCTAssertNotNil(menteeAnalytics.learningVelocity, "Should track learning velocity")
+        XCTAssertNotNil(menteeAnalytics.engagementLevel, "Should measure engagement")
+        XCTAssertNotNil(menteeAnalytics.skillProgression, "Should track skill progression")
+    }
+    
+    // MARK: - Scalability & Advanced Features Tests
+    
+    func testMultiLevelMentoring() throws {
+        // Test hierarchical mentoring with senior mentors guiding junior mentors
+        let program = try mentoringManager.createMentoringProgram(
+            config: MentoringProgramConfiguration.defaultConfig()
+        )
+        
+        // Create mentor hierarchy
+        let seniorMentor = try mentoringManager.registerMentor(in: program, data: MentorRegistrationData(
+            name: "Senior Mentor Ivan",
+            email: "ivan@company.com",
+            tddExperienceYears: 8,
+            availableHoursPerWeek: 6,
+            specializations: [.redGreenRefactor, .testDesign, .refactoring, .mentoring],
+            timezone: "UTC+0"
+        ))
+        
+        let juniorMentor = try mentoringManager.registerMentor(in: program, data: MentorRegistrationData(
+            name: "Junior Mentor Jane",
+            email: "jane@company.com",
+            tddExperienceYears: 3,
+            availableHoursPerWeek: 4,
+            specializations: [.redGreenRefactor, .testDesign],
+            timezone: "UTC+0"
+        ))
+        
+        let mentee = try mentoringManager.enrollMentee(in: program, data: MenteeEnrollmentData(
+            name: "Beginner Karl",
+            email: "karl@company.com",
+            currentTDDLevel: .beginner,
+            learningGoals: [.masterRedGreenRefactor],
+            availableHoursPerWeek: 2,
+            preferredLearningStyle: .handsonCoding,
+            timezone: "UTC+0"
+        ))
+        
+        // Establish multi-level mentoring
+        let multiLevelSetup = try mentoringManager.establishMultiLevelMentoring(
+            seniorMentor: seniorMentor,
+            juniorMentor: juniorMentor,
+            mentee: mentee
+        )
+        
+        XCTAssertNotNil(multiLevelSetup, "Should establish multi-level mentoring")
+        XCTAssertEqual(multiLevelSetup.seniorMentorId, seniorMentor.id, "Should have correct senior mentor")
+        XCTAssertEqual(multiLevelSetup.juniorMentorId, juniorMentor.id, "Should have correct junior mentor")
+        XCTAssertEqual(multiLevelSetup.menteeId, mentee.id, "Should have correct mentee")
+        XCTAssertNotNil(multiLevelSetup.guidanceSchedule, "Should have guidance schedule for junior mentor")
+        XCTAssertNotNil(multiLevelSetup.observationSessions, "Should plan observation sessions")
+    }
+    
+    func testProgramScaling() throws {
+        // Test large-scale mentoring program management and optimization
+        let largeConfig = MentoringProgramConfiguration(
+            name: "Enterprise TDD Program",
+            maxMentorsPairs: 200,
+            sessionDurationMinutes: 60,
+            programDurationWeeks: 16
+        )
+        
+        let program = try mentoringManager.createMentoringProgram(config: largeConfig)
+        
+        // Test scaling capabilities
+        let scalingMetrics = try mentoringManager.assessProgramScaling(for: program)
+        
+        XCTAssertNotNil(scalingMetrics, "Should assess scaling capabilities")
+        XCTAssertGreaterThan(scalingMetrics.maxSupportedPairs, 100, "Should support large number of pairs")
+        XCTAssertLessThan(scalingMetrics.matchingTimeComplexity, 10.0, "Matching should be efficient")
+        XCTAssertNotNil(scalingMetrics.resourceRequirements, "Should estimate resource requirements")
+        XCTAssertNotNil(scalingMetrics.optimizationRecommendations, "Should provide optimization recommendations")
+        
+        // Test performance under load
+        let startTime = Date()
+        let batchMatching = try mentoringManager.performBatchMatching(
+            in: program,
+            mentorCount: 50,
+            menteeCount: 75
+        )
+        let matchingTime = Date().timeIntervalSince(startTime)
+        
+        XCTAssertLessThan(matchingTime, 5.0, "Batch matching should complete within 5 seconds")
+        XCTAssertNotNil(batchMatching, "Should perform batch matching")
+        XCTAssertGreaterThan(batchMatching.successfulMatches, 40, "Should successfully match majority of participants")
+    }
+    
+    // MARK: - Helper Methods
+    
+    private func createMatchedPair(in program: MentoringProgram) throws -> MentorMenteePair {
+        let mentor = try mentoringManager.registerMentor(in: program, data: MentorRegistrationData(
+            name: "Test Mentor",
+            email: "mentor@test.com",
+            tddExperienceYears: 4,
+            availableHoursPerWeek: 3,
+            specializations: [.redGreenRefactor, .testDesign],
+            timezone: "UTC+0"
+        ))
+        
+        let mentee = try mentoringManager.enrollMentee(in: program, data: MenteeEnrollmentData(
+            name: "Test Mentee",
+            email: "mentee@test.com",
+            currentTDDLevel: .beginner,
+            learningGoals: [.masterRedGreenRefactor, .improveTestDesign],
+            availableHoursPerWeek: 2,
+            preferredLearningStyle: .handsonCoding,
+            timezone: "UTC+0"
+        ))
+        
+        let matchingResult = try mentoringManager.findOptimalMatches(in: program)
+        return matchingResult.matches.first!
+    }
+}

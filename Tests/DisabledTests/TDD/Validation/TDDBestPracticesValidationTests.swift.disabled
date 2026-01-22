@@ -1,0 +1,68 @@
+import XCTest
+@testable import SiriMacApp
+
+// Task 5.6.2: TDD Best Practices Validation Tests
+// This file contains tests to validate TDD best practices across the codebase.
+// All tests are expected to fail initially (Red phase).
+
+final class TDDBestPracticesValidationTests: XCTestCase {
+    // MARK: - Test Infrastructure
+    var tddBestPracticesValidator: TDDBestPracticesValidator!
+    
+    override func setUp() async throws {
+        try await super.setUp()
+        tddBestPracticesValidator = TDDBestPracticesValidator()
+    }
+    
+    override func tearDown() async throws {
+        tddBestPracticesValidator = nil
+        try await super.tearDown()
+    }
+    
+    // MARK: - Red Phase: Failing Tests for TDD Best Practices
+    
+    func testAllFeaturesShouldHaveCorrespondingTests() async throws {
+        // Given: All features in the codebase
+        let features = tddBestPracticesValidator.getAllFeatures()
+        // When: Checking for corresponding tests
+        let featuresWithoutTests = tddBestPracticesValidator.featuresWithoutTests(features: features)
+        // Then: There should be no features without tests (test-first)
+        XCTAssertTrue(featuresWithoutTests.isEmpty, "All features must have corresponding tests. Missing: \(featuresWithoutTests)")
+    }
+    
+    func testAllFeaturesShouldHaveRedGreenRefactorDocumentation() async throws {
+        // Given: All features in the codebase
+        let features = tddBestPracticesValidator.getAllFeatures()
+        // When: Checking for Red-Green-Refactor documentation
+        let featuresWithoutDocs = tddBestPracticesValidator.featuresWithoutRedGreenRefactorDocs(features: features)
+        // Then: There should be no features without Red-Green-Refactor documentation
+        XCTAssertTrue(featuresWithoutDocs.isEmpty, "All features must have Red-Green-Refactor documentation. Missing: \(featuresWithoutDocs)")
+    }
+    
+    func testAllTestsShouldContainMeaningfulAssertions() async throws {
+        // Given: All test files in the codebase
+        let testFiles = tddBestPracticesValidator.getAllTestFiles()
+        // When: Checking for meaningful assertions
+        let filesWithWeakAssertions = tddBestPracticesValidator.testFilesWithWeakAssertions(testFiles: testFiles)
+        // Then: All tests should contain meaningful assertions
+        XCTAssertTrue(filesWithWeakAssertions.isEmpty, "All tests must contain meaningful assertions. Weak: \(filesWithWeakAssertions)")
+    }
+    
+    func testAllCodeChangesShouldBeAccompaniedByTests() async throws {
+        // Given: Recent code changes
+        let codeChanges = tddBestPracticesValidator.getRecentCodeChanges()
+        // When: Checking for corresponding test changes
+        let changesWithoutTests = tddBestPracticesValidator.codeChangesWithoutTests(codeChanges: codeChanges)
+        // Then: All code changes should be accompanied by new or updated tests
+        XCTAssertTrue(changesWithoutTests.isEmpty, "All code changes must be accompanied by tests. Missing: \(changesWithoutTests)")
+    }
+    
+    func testTDDCycleDocumentationShouldBeUpToDate() async throws {
+        // Given: All features in the codebase
+        let features = tddBestPracticesValidator.getAllFeatures()
+        // When: Checking for up-to-date TDD cycle documentation
+        let featuresWithOutdatedDocs = tddBestPracticesValidator.featuresWithOutdatedTDDCycleDocs(features: features)
+        // Then: All TDD cycle documentation should be up-to-date
+        XCTAssertTrue(featuresWithOutdatedDocs.isEmpty, "TDD cycle documentation must be up-to-date. Outdated: \(featuresWithOutdatedDocs)")
+    }
+} 

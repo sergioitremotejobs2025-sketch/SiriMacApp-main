@@ -1,0 +1,24 @@
+Building for debugging...
+[0/6] Write sources
+[1/6] Write swift-version--58304C5D6DBC2206.txt
+[3/6] Compiling SiriMacAppTests TextSummarizationUnitTests.swift
+[4/6] Emitting module SiriMacAppTests
+[5/7] Compiling SiriMacAppTests TextSummarizationTests.swift
+[5/7] Write Objects.LinkFileList
+[6/7] Linking SiriMacAppPackageTests
+Build complete! (7.83s)
+Test Suite 'Selected tests' started at 2025-07-01 20:55:08.996.
+Test Suite 'SiriMacAppPackageTests.xctest' started at 2025-07-01 20:55:08.998.
+Test Suite 'TextSummarizationUnitTests' started at 2025-07-01 20:55:08.999.
+Test Case '-[SiriMacAppTests.TextSummarizationUnitTests testExtractiveSummarize_ShouldReturnSummary]' started.
+Test Case '-[SiriMacAppTests.TextSummarizationUnitTests testExtractiveSummarize_ShouldReturnSummary]' passed (0.010 seconds).
+Test Suite 'TextSummarizationUnitTests' passed at 2025-07-01 20:55:09.009.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.010 (0.011) seconds
+Test Suite 'SiriMacAppPackageTests.xctest' passed at 2025-07-01 20:55:09.010.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.010 (0.011) seconds
+Test Suite 'Selected tests' passed at 2025-07-01 20:55:09.010.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.010 (0.014) seconds
+◇ Test run started.
+↳ Testing Library Version: 124.4
+↳ Target Platform: x86_64-apple-macos14.0
+✔ Test run with 0 tests passed after 0.001 seconds.

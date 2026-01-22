@@ -1,0 +1,113 @@
+import Foundation
+import SwiftUI
+import XCTest
+@testable import SiriMacApp
+
+/// Mock implementation of HighContrastManaging protocol for testing
+class MockHighContrastManager: HighContrastManaging {
+    
+    // MARK: - Properties
+    
+    var detectionCalled = false
+    var colorSchemeAdapted = false
+    var visualIndicatorsEnhanced = false
+    
+    var isHighContrastEnabled = false
+    var lastAdaptedColorScheme: ColorScheme?
+    var lastEnhancedView: Any?
+    
+    // MARK: - Reset Method
+    
+    /// Reset all mock state for clean test runs
+    func reset() {
+        detectionCalled = false
+        colorSchemeAdapted = false
+        visualIndicatorsEnhanced = false
+        
+        isHighContrastEnabled = false
+        lastAdaptedColorScheme = nil
+        lastEnhancedView = nil
+    }
+    
+    // MARK: - HighContrastManaging Protocol Implementation
+    
+    @MainActor
+    func detectHighContrastMode() async -> Bool {
+        detectionCalled = true
+        return isHighContrastEnabled
+    }
+    
+    @MainActor
+    func adaptColorScheme(_ colorScheme: ColorScheme) async -> Bool {
+        colorSchemeAdapted = true
+        lastAdaptedColorScheme = colorScheme
+        return true
+    }
+    
+    @MainActor
+    func enhanceVisualIndicators(for view: any Sendable) async -> Bool {
+        visualIndicatorsEnhanced = true
+        lastEnhancedView = view
+        return true
+    }
+    
+    @MainActor
+    func validateAccessibility(for view: any Sendable) async -> Bool {
+        return true
+    }
+    
+    @MainActor
+    func validateCompliance(for view: any Sendable) async -> Bool {
+        return true
+    }
+}
+
+// MARK: - Test Extensions
+
+extension MockHighContrastManager {
+    
+    /// Verify that high contrast detection was called
+    func verifyDetectionCalled() -> Bool {
+        return detectionCalled
+    }
+    
+    /// Verify that color scheme adaptation was called
+    func verifyColorSchemeAdapted() -> Bool {
+        return colorSchemeAdapted
+    }
+    
+    /// Verify that visual indicators were enhanced
+    func verifyVisualIndicatorsEnhanced() -> Bool {
+        return visualIndicatorsEnhanced
+    }
+    
+    /// Get the last adapted color scheme
+    func getLastAdaptedColorScheme() -> ColorScheme? {
+        return lastAdaptedColorScheme
+    }
+    
+    /// Get the last view that had visual indicators enhanced
+    func getLastEnhancedView() -> Any? {
+        return lastEnhancedView
+    }
+    
+    /// Configure high contrast mode state
+    func configureHighContrastMode(_ enabled: Bool) {
+        isHighContrastEnabled = enabled
+    }
+    
+    /// Simulate high contrast mode enabled
+    func enableHighContrastMode() {
+        isHighContrastEnabled = true
+    }
+    
+    /// Simulate high contrast mode disabled
+    func disableHighContrastMode() {
+        isHighContrastEnabled = false
+    }
+    
+    /// Check if high contrast mode is currently enabled
+    func isHighContrastModeEnabled() -> Bool {
+        return isHighContrastEnabled
+    }
+} 

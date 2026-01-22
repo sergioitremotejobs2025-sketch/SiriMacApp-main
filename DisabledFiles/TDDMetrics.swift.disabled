@@ -1,0 +1,460 @@
+import Foundation
+
+// MARK: - Core Metrics Models
+
+/// Core TDD metrics data structure with success indicators
+public struct TDDMetrics: Codable, Equatable {
+    let totalCommits: Int
+    let totalTestExecutions: Int
+    let tddCycleCount: Int
+    let testCoverage: Double
+    let codeQualityScore: Double
+    let collectionTimestamp: Date
+    
+    public init(totalCommits: Int, totalTestExecutions: Int, tddCycleCount: Int, testCoverage: Double, codeQualityScore: Double, collectionTimestamp: Date) {
+        self.totalCommits = totalCommits
+        self.totalTestExecutions = totalTestExecutions
+        self.tddCycleCount = tddCycleCount
+        self.testCoverage = testCoverage
+        self.codeQualityScore = codeQualityScore
+        self.collectionTimestamp = collectionTimestamp
+    }
+}
+
+/// Metrics focused on commit-level TDD compliance
+public struct CommitMetrics: Codable, Equatable {
+    let totalCommits: Int
+    let tddCompliantCommits: Int
+    let tddComplianceRate: Double
+    let redPhaseCommits: Int
+    let greenPhaseCommits: Int
+    let refactorPhaseCommits: Int
+    
+    public init(totalCommits: Int, tddCompliantCommits: Int, tddComplianceRate: Double, redPhaseCommits: Int, greenPhaseCommits: Int, refactorPhaseCommits: Int) {
+        self.totalCommits = totalCommits
+        self.tddCompliantCommits = tddCompliantCommits
+        self.tddComplianceRate = tddComplianceRate
+        self.redPhaseCommits = redPhaseCommits
+        self.greenPhaseCommits = greenPhaseCommits
+        self.refactorPhaseCommits = refactorPhaseCommits
+    }
+}
+
+/// Test execution performance and coverage metrics
+public struct TestExecutionMetrics: Codable, Equatable {
+    let totalTests: Int
+    let passRate: Double
+    let executionTime: Double
+    let codeCoverage: Double
+    let branchCoverage: Double
+    let isHealthy: Bool
+    
+    public init(totalTests: Int, passRate: Double, executionTime: Double, codeCoverage: Double, branchCoverage: Double, isHealthy: Bool) {
+        self.totalTests = totalTests
+        self.passRate = passRate
+        self.executionTime = executionTime
+        self.codeCoverage = codeCoverage
+        self.branchCoverage = branchCoverage
+        self.isHealthy = isHealthy
+    }
+}
+
+// MARK: - Success Measurement Models
+
+/// TDD adoption rates and team performance indicators
+public struct TDDAdoptionMetrics: Codable, Equatable {
+    let teamAdoptionRate: Double
+    let averageTDDScore: Double
+    let topPerformers: [String]
+    let improvementCandidates: [String]
+    
+    public init(teamAdoptionRate: Double, averageTDDScore: Double, topPerformers: [String], improvementCandidates: [String]) {
+        self.teamAdoptionRate = teamAdoptionRate
+        self.averageTDDScore = averageTDDScore
+        self.topPerformers = topPerformers
+        self.improvementCandidates = improvementCandidates
+    }
+}
+
+/// Code quality improvements attributable to TDD
+public struct QualityImprovementMetrics: Codable, Equatable {
+    let bugReduction: Double
+    let codeSmellReduction: Double
+    let technicalDebtReduction: Double
+    let maintainabilityImprovement: Double
+    let complexityReduction: Double
+    let overallImprovement: Double
+    
+    public init(bugReduction: Double, codeSmellReduction: Double, technicalDebtReduction: Double, maintainabilityImprovement: Double, complexityReduction: Double, overallImprovement: Double) {
+        self.bugReduction = bugReduction
+        self.codeSmellReduction = codeSmellReduction
+        self.technicalDebtReduction = technicalDebtReduction
+        self.maintainabilityImprovement = maintainabilityImprovement
+        self.complexityReduction = complexityReduction
+        self.overallImprovement = overallImprovement
+    }
+}
+
+/// Red-Green-Refactor cycle compliance scoring
+public struct CycleComplianceMetrics: Codable, Equatable {
+    let totalCycles: Int
+    let completeCycles: Int
+    let complianceRate: Double
+    let averageRedDuration: Double
+    let averageGreenDuration: Double
+    let averageRefactorDuration: Double
+    let isHealthy: Bool
+    
+    public init(totalCycles: Int, completeCycles: Int, complianceRate: Double, averageRedDuration: Double, averageGreenDuration: Double, averageRefactorDuration: Double, isHealthy: Bool) {
+        self.totalCycles = totalCycles
+        self.completeCycles = completeCycles
+        self.complianceRate = complianceRate
+        self.averageRedDuration = averageRedDuration
+        self.averageGreenDuration = averageGreenDuration
+        self.averageRefactorDuration = averageRefactorDuration
+        self.isHealthy = isHealthy
+    }
+}
+
+// MARK: - Trend Analysis Models
+
+/// Historical data analysis results
+public struct TrendAnalysis: Codable, Equatable {
+    let tddTrend: TrendDirection
+    let qualityTrend: TrendDirection
+    let tddGrowthRate: Double
+    let qualityGrowthRate: Double
+    let projectedTDDScore: Double?
+    
+    public init(tddTrend: TrendDirection, qualityTrend: TrendDirection, tddGrowthRate: Double, qualityGrowthRate: Double, projectedTDDScore: Double?) {
+        self.tddTrend = tddTrend
+        self.qualityTrend = qualityTrend
+        self.tddGrowthRate = tddGrowthRate
+        self.qualityGrowthRate = qualityGrowthRate
+        self.projectedTDDScore = projectedTDDScore
+    }
+}
+
+/// Individual and team skill progression tracking
+public struct ProgressionMetrics: Codable, Equatable {
+    let skillLevelAdvancement: Int
+    let averageSkillImprovement: Double
+    let learningVelocity: Double
+    let engagementScore: Double
+    let isOnTrack: Bool
+    
+    public init(skillLevelAdvancement: Int, averageSkillImprovement: Double, learningVelocity: Double, engagementScore: Double, isOnTrack: Bool) {
+        self.skillLevelAdvancement = skillLevelAdvancement
+        self.averageSkillImprovement = averageSkillImprovement
+        self.learningVelocity = learningVelocity
+        self.engagementScore = engagementScore
+        self.isOnTrack = isOnTrack
+    }
+}
+
+/// Predictive analytics for TDD adoption and impact
+public struct PredictiveAnalytics: Codable, Equatable {
+    let projectedAdoptionRate: Double
+    let timeToFullAdoption: Int?
+    let qualityImpactForecast: Double
+    let productivityGainForecast: Double
+    let riskFactors: [String]
+    let recommendations: [String]
+    
+    public init(projectedAdoptionRate: Double, timeToFullAdoption: Int?, qualityImpactForecast: Double, productivityGainForecast: Double, riskFactors: [String], recommendations: [String]) {
+        self.projectedAdoptionRate = projectedAdoptionRate
+        self.timeToFullAdoption = timeToFullAdoption
+        self.qualityImpactForecast = qualityImpactForecast
+        self.productivityGainForecast = productivityGainForecast
+        self.riskFactors = riskFactors
+        self.recommendations = recommendations
+    }
+}
+
+// MARK: - Team Performance Models
+
+/// Individual developer TDD performance assessment
+public struct IndividualPerformanceMetrics: Codable, Equatable {
+    let tddEffectivenessScore: Double
+    let qualityContribution: Double
+    let productivityScore: Double
+    let overallPerformanceRating: TDDSuccessMetricsManager.PerformanceRating
+    let strengthAreas: [StrengthArea]
+    let improvementAreas: [ImprovementArea]
+    
+    public init(tddEffectivenessScore: Double, qualityContribution: Double, productivityScore: Double, overallPerformanceRating: TDDSuccessMetricsManager.PerformanceRating, strengthAreas: [StrengthArea], improvementAreas: [ImprovementArea]) {
+        self.tddEffectivenessScore = tddEffectivenessScore
+        self.qualityContribution = qualityContribution
+        self.productivityScore = productivityScore
+        self.overallPerformanceRating = overallPerformanceRating
+        self.strengthAreas = strengthAreas
+        self.improvementAreas = improvementAreas
+    }
+}
+
+/// Team-level TDD effectiveness analysis
+public struct TeamEffectivenessMetrics: Codable, Equatable {
+    let teamTDDMaturity: TeamMaturity
+    let collaborationEffectiveness: Double
+    let knowledgeSharingIndex: Double
+    let overallTeamScore: Double
+    let teamStrengths: [TeamStrength]
+    let improvementOpportunities: [ImprovementOpportunity]
+    
+    public init(teamTDDMaturity: TeamMaturity, collaborationEffectiveness: Double, knowledgeSharingIndex: Double, overallTeamScore: Double, teamStrengths: [TeamStrength], improvementOpportunities: [ImprovementOpportunity]) {
+        self.teamTDDMaturity = teamTDDMaturity
+        self.collaborationEffectiveness = collaborationEffectiveness
+        self.knowledgeSharingIndex = knowledgeSharingIndex
+        self.overallTeamScore = overallTeamScore
+        self.teamStrengths = teamStrengths
+        self.improvementOpportunities = improvementOpportunities
+    }
+}
+
+/// Cross-team comparison and benchmarking
+public struct CrossTeamComparisonMetrics: Codable, Equatable {
+    let topPerformingTeam: String
+    let averageTDDScore: Double
+    let benchmarks: TeamBenchmarks
+    let bestPractices: [String]
+    
+    public init(topPerformingTeam: String, averageTDDScore: Double, benchmarks: TeamBenchmarks, bestPractices: [String]) {
+        self.topPerformingTeam = topPerformingTeam
+        self.averageTDDScore = averageTDDScore
+        self.benchmarks = benchmarks
+        self.bestPractices = bestPractices
+    }
+}
+
+// MARK: - Integration & Reporting Models
+
+/// Mentoring program integration metrics
+public struct MentoringIntegrationMetrics: Codable, Equatable {
+    let mentoringEffectivenessScore: Double
+    let learningAccelerationFactor: Double
+    let programROI: Double
+    let isSuccessful: Bool
+    let successFactors: [SuccessFactor]
+    
+    public init(mentoringEffectivenessScore: Double, learningAccelerationFactor: Double, programROI: Double, isSuccessful: Bool, successFactors: [SuccessFactor]) {
+        self.mentoringEffectivenessScore = mentoringEffectivenessScore
+        self.learningAccelerationFactor = learningAccelerationFactor
+        self.programROI = programROI
+        self.isSuccessful = isSuccessful
+        self.successFactors = successFactors
+    }
+}
+
+/// Dashboard generation result
+public struct MetricsDashboardResult: Codable, Equatable {
+    let widgets: [DashboardWidget]
+    let summary: DashboardSummary
+    let trends: TrendData
+    let alerts: [TDDSuccessMetricsManager.Alert]
+    let isRealTime: Bool
+    let generationTime: Double
+    let exportOptions: [String]
+    
+    public init(widgets: [DashboardWidget], summary: DashboardSummary, trends: TrendData, alerts: [TDDSuccessMetricsManager.Alert], isRealTime: Bool, generationTime: Double, exportOptions: [String]) {
+        self.widgets = widgets
+        self.summary = summary
+        self.trends = trends
+        self.alerts = alerts
+        self.isRealTime = isRealTime
+        self.generationTime = generationTime
+        self.exportOptions = exportOptions
+    }
+}
+
+// MARK: - Data Accuracy & Validation Models
+
+/// Calculation accuracy validation results
+public struct CalculationValidationResult: Codable, Equatable {
+    let calculatedMean: Double
+    let calculatedStdDev: Double
+    let calculatedVariance: Double
+    let isStatisticallyValid: Bool
+    let confidenceScore: Double
+    let marginOfError: Double
+    
+    public init(calculatedMean: Double, calculatedStdDev: Double, calculatedVariance: Double, isStatisticallyValid: Bool, confidenceScore: Double, marginOfError: Double) {
+        self.calculatedMean = calculatedMean
+        self.calculatedStdDev = calculatedStdDev
+        self.calculatedVariance = calculatedVariance
+        self.isStatisticallyValid = isStatisticallyValid
+        self.confidenceScore = confidenceScore
+        self.marginOfError = marginOfError
+    }
+}
+
+/// Data source consistency validation
+public struct DataSourceValidationResult: Codable, Equatable {
+    let isConsistent: Bool
+    let reconciledTDDScore: Double
+    let variance: Double
+    let overallDataQuality: Double
+    let qualityReport: String
+    let outliers: [String]
+    
+    public init(isConsistent: Bool, reconciledTDDScore: Double, variance: Double, overallDataQuality: Double, qualityReport: String, outliers: [String]) {
+        self.isConsistent = isConsistent
+        self.reconciledTDDScore = reconciledTDDScore
+        self.variance = variance
+        self.overallDataQuality = overallDataQuality
+        self.qualityReport = qualityReport
+        self.outliers = outliers
+    }
+}
+
+// MARK: - Scalability & Performance Models
+
+/// Large-scale metrics processing results
+public struct LargeScaleProcessingResult: Codable, Equatable {
+    let processedDataPoints: Int
+    let isAccurate: Bool
+    let throughput: Double
+    let memoryUsage: Int
+    
+    public init(processedDataPoints: Int, isAccurate: Bool, throughput: Double, memoryUsage: Int) {
+        self.processedDataPoints = processedDataPoints
+        self.isAccurate = isAccurate
+        self.throughput = throughput
+        self.memoryUsage = memoryUsage
+    }
+}
+
+/// Real-time metrics update configuration
+public struct RealTimeMetricsResult: Codable, Equatable {
+    let isActive: Bool
+    let updateInterval: Double
+    let averageLatency: Double
+    let supportsPushUpdates: Bool
+    let connectionStatus: String
+    
+    public init(isActive: Bool, updateInterval: Double, averageLatency: Double, supportsPushUpdates: Bool, connectionStatus: String) {
+        self.isActive = isActive
+        self.updateInterval = updateInterval
+        self.averageLatency = averageLatency
+        self.supportsPushUpdates = supportsPushUpdates
+        self.connectionStatus = connectionStatus
+    }
+}
+
+// MARK: - Advanced Analytics Models
+
+/// Machine learning insights and recommendations
+public struct MachineLearningInsights: Codable, Equatable {
+    let predictionAccuracy: Double
+    let patterns: [String]
+    let recommendations: [String]
+    let confidenceScore: Double?
+    let anomalies: [String]
+    
+    public init(predictionAccuracy: Double, patterns: [String], recommendations: [String], confidenceScore: Double?, anomalies: [String]) {
+        self.predictionAccuracy = predictionAccuracy
+        self.patterns = patterns
+        self.recommendations = recommendations
+        self.confidenceScore = confidenceScore
+        self.anomalies = anomalies
+    }
+}
+
+// MARK: - Supporting Model Extensions
+
+extension DashboardWidget: Codable, Equatable {
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(id, forKey: .id)
+    }
+    
+    public init(from decoder: Decoder) throws {
+        // Initialize with default values since DashboardWidget is currently just an ID holder
+    }
+    
+    private enum CodingKeys: String, CodingKey {
+        case id
+    }
+    
+    public static func == (lhs: DashboardWidget, rhs: DashboardWidget) -> Bool {
+        lhs.id == rhs.id
+    }
+}
+
+extension DashboardSummary: Codable, Equatable {
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(overallScore, forKey: .overallScore)
+    }
+    
+    public init(from decoder: Decoder) throws {
+        // Initialize with default values
+    }
+    
+    private enum CodingKeys: String, CodingKey {
+        case overallScore
+    }
+    
+    public static func == (lhs: DashboardSummary, rhs: DashboardSummary) -> Bool {
+        lhs.overallScore == rhs.overallScore
+    }
+}
+
+extension TrendData: Codable, Equatable {
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(direction, forKey: .direction)
+    }
+    
+    public init(from decoder: Decoder) throws {
+        // Initialize with default values
+    }
+    
+    private enum CodingKeys: String, CodingKey {
+        case direction
+    }
+    
+    public static func == (lhs: TrendData, rhs: TrendData) -> Bool {
+        lhs.direction == rhs.direction
+    }
+}
+
+extension Alert: Codable, Equatable {
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(type, forKey: .type)
+        try container.encode(severity, forKey: .severity)
+        try container.encode(recommendations, forKey: .recommendations)
+        try container.encode(isActionable, forKey: .isActionable)
+    }
+    
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        type = try container.decode(AlertType.self, forKey: .type)
+        severity = try container.decode(AlertSeverity.self, forKey: .severity)
+        recommendations = try container.decode([String].self, forKey: .recommendations)
+        isActionable = try container.decode(Bool.self, forKey: .isActionable)
+    }
+    
+    private enum CodingKeys: String, CodingKey {
+        case type, severity, recommendations, isActionable
+    }
+    
+    public static func == (lhs: Alert, rhs: Alert) -> Bool {
+        lhs.type == rhs.type && lhs.severity == rhs.severity && lhs.recommendations == rhs.recommendations && lhs.isActionable == rhs.isActionable
+    }
+}
+
+
+
+// MARK: - Enum Conformances
+
+extension TrendDirection: Codable {}
+extension PerformanceRating: Codable {}
+extension StrengthArea: Codable {}
+extension ImprovementArea: Codable {}
+extension TeamMaturity: Codable {}
+extension TeamStrength: Codable {}
+extension ImprovementOpportunity: Codable {}
+extension SuccessFactor: Codable {}
+extension AlertType: Codable {}
+extension AlertSeverity: Codable {}

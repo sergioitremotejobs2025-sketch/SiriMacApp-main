@@ -1,0 +1,285 @@
+import XCTest
+import SwiftUI
+@testable import SiriMacApp
+
+/// Project 3, Task 3.0.3: UI Polish and Refinements (TDD)
+/// TDD test suite for visual feedback improvements
+@MainActor
+final class VisualFeedbackImprovementsTests: XCTestCase {
+    
+    var visualFeedback: VisualFeedbackManager!
+    
+    override func setUp() async throws {
+        visualFeedback = VisualFeedbackManager()
+    }
+    
+    override func tearDown() async throws {
+        visualFeedback = nil
+    }
+    
+    // MARK: - Button Press Visual Feedback
+    
+    func testButtonPress_ShouldShowHighlight() async {
+        // Given
+        let buttonIndex = 0
+        
+        // When
+        visualFeedback.handleButtonPress(at: buttonIndex)
+        
+        // Then
+        XCTAssertEqual(visualFeedback.pressedButtonIndex, buttonIndex, "Button press should set pressedButtonIndex")
+        XCTAssertNotEqual(visualFeedback.buttonBackgroundColor(for: buttonIndex), Color.clear, "Pressed button should have background color")
+        XCTAssertNotEqual(visualFeedback.buttonBorderColor(for: buttonIndex), Color.clear, "Pressed button should have border color")
+        XCTAssertEqual(visualFeedback.buttonBorderWidth(for: buttonIndex), 2.0, "Pressed button should have border width")
+    }
+    
+    func testButtonPress_ShouldShowShadowEffect() async {
+        // Given
+        let buttonIndex = 0
+        
+        // When
+        visualFeedback.handleButtonPress(at: buttonIndex)
+        
+        // Then
+        XCTAssertNotEqual(visualFeedback.buttonShadowColor(for: buttonIndex), Color.clear, "Pressed button should have shadow color")
+        XCTAssertGreaterThan(visualFeedback.buttonShadowRadius(for: buttonIndex), 0, "Pressed button should have shadow radius")
+        XCTAssertGreaterThan(visualFeedback.buttonShadowOffset(for: buttonIndex), 0, "Pressed button should have shadow offset")
+    }
+    
+    // MARK: - Error/Success Visual Feedback
+    
+    func testErrorState_ShouldShowErrorColor() async {
+        // When
+        visualFeedback.showErrorState()
+        
+        // Then
+        XCTAssertTrue(visualFeedback.errorState, "Error state should be true")
+        XCTAssertNotEqual(visualFeedback.errorColor(), Color.clear, "Error color should not be clear")
+        XCTAssertGreaterThan(visualFeedback.errorBorderWidth(), 0, "Error border width should be greater than 0")
+    }
+    
+    func testSuccessState_ShouldShowSuccessIndicator() async {
+        // When
+        visualFeedback.showSuccessState()
+        
+        // Then
+        XCTAssertTrue(visualFeedback.successState, "Success state should be true")
+        XCTAssertNotEqual(visualFeedback.successColor(), Color.clear, "Success color should not be clear")
+        XCTAssertGreaterThan(visualFeedback.successBorderWidth(), 0, "Success border width should be greater than 0")
+    }
+    
+    // MARK: - Focus/Selection Visual Feedback
+    
+    func testFocus_ShouldShowFocusRingOrBorder() async {
+        // Given
+        let buttonIndex = 0
+        
+        // When
+        visualFeedback.handleButtonHover(at: buttonIndex, isHovered: true)
+        
+        // Then
+        XCTAssertEqual(visualFeedback.focusedButtonIndex, buttonIndex, "Focus should set focusedButtonIndex")
+        XCTAssertNotEqual(visualFeedback.buttonBorderColor(for: buttonIndex), Color.clear, "Focused button should have border color")
+        XCTAssertGreaterThan(visualFeedback.buttonBorderWidth(for: buttonIndex), 0, "Focused button should have border width")
+    }
+    
+    func testSelection_ShouldShowSelectedState() async {
+        // Given
+        let buttonIndex = 0
+        
+        // When
+        visualFeedback.handleButtonSelection(at: buttonIndex)
+        
+        // Then
+        XCTAssertEqual(visualFeedback.selectedButtonIndex, buttonIndex, "Selection should set selectedButtonIndex")
+        XCTAssertNotEqual(visualFeedback.buttonBackgroundColor(for: buttonIndex), Color.clear, "Selected button should have background color")
+        XCTAssertNotEqual(visualFeedback.buttonBorderColor(for: buttonIndex), Color.clear, "Selected button should have border color")
+        XCTAssertEqual(visualFeedback.buttonBorderWidth(for: buttonIndex), 2.0, "Selected button should have border width")
+    }
+    
+    // MARK: - Accessibility Adaptation
+    
+    func testHighContrastMode_ShouldAdaptVisualFeedback() async {
+        // Given
+        let buttonIndex = 0
+        visualFeedback.handleButtonPress(at: buttonIndex)
+        
+        // When
+        visualFeedback.updateAccessibilitySettings(highContrast: true, reducedMotion: false)
+        
+        // Then
+        XCTAssertEqual(visualFeedback.errorBorderWidth(), 3.0, "High contrast should increase error border width")
+        XCTAssertEqual(visualFeedback.successBorderWidth(), 3.0, "High contrast should increase success border width")
+        XCTAssertEqual(visualFeedback.errorColor(), Color.red, "High contrast should use solid red for error")
+        XCTAssertEqual(visualFeedback.successColor(), Color.green, "High contrast should use solid green for success")
+    }
+    
+    func testReducedMotion_ShouldDisableAnimatedFeedback() async {
+        // Given
+        let buttonIndex = 0
+        visualFeedback.handleButtonPress(at: buttonIndex)
+        
+        // When
+        visualFeedback.updateAccessibilitySettings(highContrast: false, reducedMotion: true)
+        
+        // Then
+        XCTAssertEqual(visualFeedback.buttonShadowColor(for: buttonIndex), Color.clear, "Reduced motion should disable shadow color")
+        XCTAssertEqual(visualFeedback.buttonShadowRadius(for: buttonIndex), 0, "Reduced motion should disable shadow radius")
+        XCTAssertEqual(visualFeedback.buttonShadowOffset(for: buttonIndex), 0, "Reduced motion should disable shadow offset")
+        XCTAssertEqual(visualFeedback.buttonScale(for: buttonIndex), 1.0, "Reduced motion should disable scale effect")
+    }
+    
+    // MARK: - Edge Cases
+    
+    func testRapidInteraction_ShouldNotStackFeedback() async {
+        // Given
+        let buttonIndex = 0
+        
+        // When - Rapid button presses
+        visualFeedback.handleButtonPress(at: buttonIndex)
+        visualFeedback.handleButtonPress(at: buttonIndex)
+        visualFeedback.handleButtonPress(at: buttonIndex)
+        
+        // Then
+        XCTAssertEqual(visualFeedback.pressedButtonIndex, buttonIndex, "Rapid presses should not stack, should maintain single pressed state")
+    }
+    
+    func testFeedbackClearsAfterTimeout() async {
+        // Given
+        let buttonIndex = 0
+        visualFeedback.setFeedbackDuration(0.1) // Short duration for testing
+        
+        // When
+        visualFeedback.handleButtonPress(at: buttonIndex)
+        
+        // Then - Initially pressed
+        XCTAssertEqual(visualFeedback.pressedButtonIndex, buttonIndex, "Button should be pressed initially")
+        
+        // Wait for feedback to clear
+        try? await Task.sleep(nanoseconds: 150_000_000) // 0.15 seconds
+        
+        // Then - Should be cleared
+        XCTAssertNil(visualFeedback.pressedButtonIndex, "Button press feedback should clear after timeout")
+    }
+    
+    // MARK: - Loading State Tests
+    
+    func testLoadingState_ShouldShowLoadingIndicator() async {
+        // When
+        visualFeedback.showLoadingState()
+        
+        // Then
+        XCTAssertTrue(visualFeedback.loadingState, "Loading state should be true")
+        
+        // When
+        visualFeedback.hideLoadingState()
+        
+        // Then
+        XCTAssertFalse(visualFeedback.loadingState, "Loading state should be false after hiding")
+    }
+    
+    // MARK: - State Reset Tests
+    
+    func testResetState_ShouldClearAllFeedback() async {
+        // Given - Set various states
+        visualFeedback.handleButtonPress(at: 0)
+        visualFeedback.handleButtonHover(at: 1, isHovered: true)
+        visualFeedback.handleButtonSelection(at: 2)
+        visualFeedback.showErrorState()
+        visualFeedback.showSuccessState()
+        visualFeedback.showLoadingState()
+        
+        // When
+        visualFeedback.resetState()
+        
+        // Then
+        XCTAssertNil(visualFeedback.pressedButtonIndex, "Pressed button should be nil after reset")
+        XCTAssertNil(visualFeedback.focusedButtonIndex, "Focused button should be nil after reset")
+        XCTAssertNil(visualFeedback.selectedButtonIndex, "Selected button should be nil after reset")
+        XCTAssertFalse(visualFeedback.errorState, "Error state should be false after reset")
+        XCTAssertFalse(visualFeedback.successState, "Success state should be false after reset")
+        XCTAssertFalse(visualFeedback.loadingState, "Loading state should be false after reset")
+    }
+    
+    // MARK: - Configuration Tests
+    
+    func testCustomConfiguration_ShouldApplySettings() async {
+        // Given
+        let customShadowRadius: CGFloat = 8.0
+        let customShadowOffset: CGFloat = 4.0
+        let customScale: CGFloat = 0.95
+        let customFocusScale: CGFloat = 1.05
+        
+        // When
+        visualFeedback.setShadowRadius(customShadowRadius)
+        visualFeedback.setShadowOffset(customShadowOffset)
+        visualFeedback.setScaleAmount(customScale)
+        visualFeedback.setFocusScaleAmount(customFocusScale)
+        visualFeedback.handleButtonPress(at: 0)
+        visualFeedback.handleButtonHover(at: 1, isHovered: true)
+        
+        // Then
+        XCTAssertEqual(visualFeedback.buttonShadowRadius(for: 0), customShadowRadius, "Custom shadow radius should be applied")
+        XCTAssertEqual(visualFeedback.buttonShadowOffset(for: 0), customShadowOffset, "Custom shadow offset should be applied")
+        XCTAssertEqual(visualFeedback.buttonScale(for: 0), customScale, "Custom scale should be applied for pressed button")
+        XCTAssertEqual(visualFeedback.buttonScale(for: 1), customFocusScale, "Custom focus scale should be applied for focused button")
+    }
+
+    func testProvideHotkeyFeedback_SetsFeedbackTypeAndState() async {
+        await visualFeedback.provideHotkeyFeedback()
+        // After feedback, state should be reset
+        XCTAssertFalse(visualFeedback.isProvidingFeedback)
+        XCTAssertNil(visualFeedback.currentFeedbackType)
+    }
+
+    func testProvideMenuItemSelectionFeedback_SetsFeedbackTypeAndState() async {
+        await visualFeedback.provideMenuItemSelectionFeedback()
+        XCTAssertFalse(visualFeedback.isProvidingFeedback)
+        XCTAssertNil(visualFeedback.currentFeedbackType)
+    }
+
+    func testProvideErrorFeedback_SetsFeedbackTypeAndState() async {
+        await visualFeedback.provideErrorFeedback()
+        XCTAssertFalse(visualFeedback.isProvidingFeedback)
+        XCTAssertNil(visualFeedback.currentFeedbackType)
+    }
+
+    func testProvideSuccessFeedback_SetsFeedbackTypeAndState() async {
+        await visualFeedback.provideSuccessFeedback()
+        XCTAssertFalse(visualFeedback.isProvidingFeedback)
+        XCTAssertNil(visualFeedback.currentFeedbackType)
+    }
+
+    func testProvideLoadingFeedback_SetsFeedbackTypeAndState() async {
+        await visualFeedback.provideLoadingFeedback()
+        XCTAssertFalse(visualFeedback.isProvidingFeedback)
+        XCTAssertNil(visualFeedback.currentFeedbackType)
+    }
+
+    func testButtonStylingMethods_ReturnExpectedValues() {
+        let index = 0
+        XCTAssertEqual(visualFeedback.buttonBackgroundColor(for: index), Color(NSColor.controlBackgroundColor))
+        XCTAssertEqual(visualFeedback.buttonBorderColor(for: index), Color(NSColor.separatorColor))
+        XCTAssertEqual(visualFeedback.buttonBorderWidth(for: index), 1.0)
+        XCTAssertEqual(visualFeedback.buttonShadowColor(for: index), Color.black.opacity(0.1))
+        XCTAssertEqual(visualFeedback.buttonShadowRadius(for: index), 2.0)
+        XCTAssertEqual(visualFeedback.buttonShadowOffset(for: index), 1.0)
+        XCTAssertEqual(visualFeedback.buttonScale(for: index), 1.0)
+    }
+
+    func testHandleButtonSelection_TriggersMenuItemSelectionFeedback() async {
+        visualFeedback.handleButtonSelection(at: 0)
+        // No direct way to assert async effect, but should not crash
+        await Task.yield()
+    }
+
+    func testHandleButtonPress_TriggersHotkeyFeedback() async {
+        visualFeedback.handleButtonPress(at: 0)
+        await Task.yield()
+    }
+
+    func testHandleButtonHover_DoesNotCrash() {
+        visualFeedback.handleButtonHover(at: 0, isHovered: true)
+        visualFeedback.handleButtonHover(at: 0, isHovered: false)
+    }
+} 

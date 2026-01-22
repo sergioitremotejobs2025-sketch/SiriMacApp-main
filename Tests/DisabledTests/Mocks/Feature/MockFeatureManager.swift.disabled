@@ -1,0 +1,163 @@
+import Foundation
+import XCTest
+@testable import SiriMacApp
+
+@MainActor
+final class MockFeatureManager: FeatureManagerProtocol {
+    
+    // MARK: - Properties
+    
+    var activatedFeatures: [AppFeature] = []
+    var shouldFail = false
+    var activationDelay: TimeInterval = 0.0
+    
+    // Test tracking properties
+    var didActivateFeature = false
+    var didAttemptActivation = false
+    var shouldFailActivation = false
+    var featureExists = true
+    var simulateDelay = false
+    
+    var activatedFeature: AppFeature?
+    var activationCount = 0
+    
+    var lastActivationError: Error?
+    
+    // MARK: - State-Modifying Operations (Main Actor Required)
+    
+    func activateFeature(_ feature: AppFeature) async -> Bool {
+        didAttemptActivation = true
+        
+        if shouldFailActivation || shouldFail {
+            lastActivationError = NSError(domain: "MockFeatureManager", code: 1, userInfo: [NSLocalizedDescriptionKey: "Activation failed"])
+            return false
+        }
+        
+        if simulateDelay {
+            try? await Task.sleep(nanoseconds: UInt64(activationDelay * 1_000_000_000))
+        }
+        
+        didActivateFeature = true
+        activatedFeature = feature
+        activationCount += 1
+        
+        if !activatedFeatures.contains(feature) {
+            activatedFeatures.append(feature)
+        }
+        
+        lastActivationError = nil
+        return true
+    }
+    
+    func deactivateFeature(_ feature: AppFeature) async -> Bool {
+        if shouldFail {
+            return false
+        }
+        
+        activatedFeatures.removeAll { $0 == feature }
+        return true
+    }
+    
+    func setFeatureState(_ feature: AppFeature, state: FeatureState) async {
+        // Mock implementation - in real system this would update feature state
+        // For testing purposes, we can track state changes
+        if state == .active && !activatedFeatures.contains(feature) {
+            activatedFeatures.append(feature)
+        } else if state != .active && activatedFeatures.contains(feature) {
+            activatedFeatures.removeAll { $0 == feature }
+        }
+    }
+    
+    func clearErrors() async {
+        lastActivationError = nil
+    }
+    
+    // MARK: - Read-Only Operations (Can Run on Background Actors)
+    
+    func isFeatureActive(_ feature: AppFeature) async -> Bool {
+        return activatedFeatures.contains(feature)
+    }
+    
+    func getActiveFeatures() async -> [AppFeature] {
+        return activatedFeatures
+    }
+    
+    func featureExists(_ feature: AppFeature) async -> Bool {
+        return featureExists
+    }
+    
+    func validateFeature(_ feature: AppFeature) async -> Bool {
+        return feature != .invalid && featureExists
+    }
+    
+    func getFeatureState(_ feature: AppFeature) async -> FeatureState {
+        if activatedFeatures.contains(feature) {
+            return .active
+        } else if featureExists {
+            return .available
+        } else {
+            return .unavailable
+        }
+    }
+    
+    func getLastError() async -> Error? {
+        return lastActivationError
+    }
+    
+    func getErrorCount() async -> Int {
+        return lastActivationError != nil ? 1 : 0
+    }
+    
+    // MARK: - Legacy Support (Deprecated)
+    
+    func activateFeature(_ feature: AppFeature, completion: @escaping @Sendable (Bool) -> Void) async {
+        let result = await activateFeature(feature)
+        completion(result)
+    }
+    
+    // MARK: - Test Helpers
+    
+    func reset() {
+        activatedFeatures.removeAll()
+        shouldFail = false
+        activationDelay = 0.0
+        didActivateFeature = false
+        didAttemptActivation = false
+        shouldFailActivation = false
+        featureExists = true
+        simulateDelay = false
+        activatedFeature = nil
+        activationCount = 0
+        lastActivationError = nil
+    }
+    
+    func simulateFeatureActivation(_ feature: AppFeature) {
+        activatedFeatures.append(feature)
+    }
+    
+    func simulateFeatureDeactivation(_ feature: AppFeature) {
+        activatedFeatures.removeAll { $0 == feature }
+    }
+    
+    func setFeatureExists(_ exists: Bool) {
+        featureExists = exists
+    }
+    
+    func setShouldFail(_ shouldFail: Bool) {
+        self.shouldFail = shouldFail
+    }
+    
+    func setShouldFailActivation(_ shouldFail: Bool) {
+        shouldFailActivation = shouldFail
+    }
+    
+    func setActivationDelay(_ delay: TimeInterval) {
+        activationDelay = delay
+    }
+    
+    func setSimulateDelay(_ simulate: Bool) {
+        simulateDelay = simulate
+    }
+}
+
+ 

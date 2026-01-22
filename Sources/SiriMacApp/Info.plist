@@ -1,0 +1,273 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleIdentifier</key>
+    <string>com.sergioabad.SiriMacApp</string>
+    <key>CFBundleName</key>
+    <string>SiriMacApp</string>
+    <key>CFBundleDisplayName</key>
+    <string>SiriMacApp</string>
+    <key>CFBundleVersion</key>
+    <string>1.0</string>
+    <key>CFBundleShortVersionString</key>
+    <string>1.0</string>
+    <key>CFBundlePackageType</key>
+    <string>APPL</string>
+    <key>CFBundleExecutable</key>
+    <string>SiriMacApp</string>
+    <key>CFBundleSignature</key>
+    <string>????</string>
+    <key>LSMinimumSystemVersion</key>
+    <string>13.0</string>
+    <key>NSAppTransportSecurity</key>
+    <dict>
+        <key>NSAllowsArbitraryLoads</key>
+        <true/>
+    </dict>
+    <key>NSSupportsAutomaticTermination</key>
+    <true/>
+    <key>NSSupportsSuddenTermination</key>
+    <true/>
+    <key>NSSpeechRecognitionUsageDescription</key>
+    <string>This app uses speech recognition to provide voice commands and accessibility features.</string>
+    <key>NSMicrophoneUsageDescription</key>
+    <string>This app uses the microphone for speech recognition and voice commands.</string>
+    <key>NSAppIntents</key>
+    <array>
+        <dict>
+            <key>NSAppIntentsName</key>
+            <string>CreateTaskIntent</string>
+            <key>NSAppIntentsTitle</key>
+            <string>Create Task</string>
+            <key>NSAppIntentsDescription</key>
+            <string>Create a new task with a title and priority</string>
+        </dict>
+        <dict>
+            <key>NSAppIntentsName</key>
+            <string>CreateTodoIntent</string>
+            <key>NSAppIntentsTitle</key>
+            <string>Create Todo</string>
+            <key>NSAppIntentsDescription</key>
+            <string>Create a new todo with a title and priority</string>
+        </dict>
+        <dict>
+            <key>NSAppIntentsName</key>
+            <string>ListTasksIntent</string>
+            <key>NSAppIntentsTitle</key>
+            <string>List Tasks</string>
+            <key>NSAppIntentsDescription</key>
+            <string>List all tasks</string>
+        </dict>
+        <dict>
+            <key>NSAppIntentsName</key>
+            <string>CreateNoteIntent</string>
+            <key>NSAppIntentsTitle</key>
+            <string>Create Note</string>
+            <key>NSAppIntentsDescription</key>
+            <string>Create a new note with title and content</string>
+        </dict>
+        <dict>
+            <key>NSAppIntentsName</key>
+            <string>SummarizeTextIntent</string>
+            <key>NSAppIntentsTitle</key>
+            <string>Summarize Text</string>
+            <key>NSAppIntentsDescription</key>
+            <string>Summarize long text using AI</string>
+        </dict>
+        
+        <dict>
+            <key>NSAppIntentsName</key>
+            <string>ConversationalAIIntent</string>
+            <key>NSAppIntentsTitle</key>
+            <string>Conversational AI</string>
+            <key>NSAppIntentsDescription</key>
+            <string>Ask a question or give a command in natural language and get an AI response</string>
+        </dict>
+        <dict>
+            <key>NSAppIntentsName</key>
+            <string>CompleteTaskIntent</string>
+            <key>NSAppIntentsTitle</key>
+            <string>Complete Activity</string>
+            <key>NSAppIntentsDescription</key>
+            <string>Mark an activity as completed</string>
+        </dict>
+        <dict>
+            <key>NSAppIntentsName</key>
+            <string>SearchNotesIntent</string>
+            <key>NSAppIntentsTitle</key>
+            <string>Search Notes</string>
+            <key>NSAppIntentsDescription</key>
+            <string>Search notes by query</string>
+        </dict>
+        <dict>
+            <key>NSAppIntentsName</key>
+            <string>ViewNotesIntent</string>
+            <key>NSAppIntentsTitle</key>
+            <string>View Notes</string>
+            <key>NSAppIntentsDescription</key>
+            <string>View all notes</string>
+        </dict>
+        <dict>
+            <key>NSAppIntentsName</key>
+            <string>EditNoteIntent</string>
+            <key>NSAppIntentsTitle</key>
+            <string>Edit Note</string>
+            <key>NSAppIntentsDescription</key>
+            <string>Edit a note's title and content</string>
+        </dict>
+        <dict>
+            <key>NSAppIntentsName</key>
+            <string>GetNoteDetailsIntent</string>
+            <key>NSAppIntentsTitle</key>
+            <string>Get Note Details</string>
+            <key>NSAppIntentsDescription</key>
+            <string>Get detailed information about a specific note</string>
+        </dict>
+        <dict>
+            <key>NSAppIntentsName</key>
+            <string>SummarizeNoteIntent</string>
+            <key>NSAppIntentsTitle</key>
+            <string>Summarize Note</string>
+            <key>NSAppIntentsDescription</key>
+            <string>Summarize the content of a note using AI</string>
+        </dict>
+        <dict>
+            <key>NSAppIntentsName</key>
+            <string>CreateNoteFromSummaryIntent</string>
+            <key>NSAppIntentsTitle</key>
+            <string>Create Note From Summary</string>
+            <key>NSAppIntentsDescription</key>
+            <string>Create a note from summarized text with AI-generated title</string>
+        </dict>
+        <dict>
+            <key>NSAppIntentsName</key>
+            <string>CreateTaskFromNoteIntent</string>
+            <key>NSAppIntentsTitle</key>
+            <string>Create Activity From Note</string>
+            <key>NSAppIntentsDescription</key>
+            <string>Create an activity from note content using AI analysis</string>
+        </dict>
+        <dict>
+            <key>NSAppIntentsName</key>
+            <string>CreateMultipleTasksFromNoteIntent</string>
+            <key>NSAppIntentsTitle</key>
+            <string>Create Multiple Activities From Note</string>
+            <key>NSAppIntentsDescription</key>
+            <string>Create multiple activities from note content using AI analysis</string>
+        </dict>
+        <dict>
+            <key>NSAppIntentsName</key>
+            <string>GetTaskSuggestionsIntent</string>
+            <key>NSAppIntentsTitle</key>
+            <string>Get Activity Suggestions</string>
+            <key>NSAppIntentsDescription</key>
+            <string>Get AI-powered activity suggestions based on context</string>
+        </dict>
+        <dict>
+            <key>NSAppIntentsName</key>
+            <string>CreateSmartTaskIntent</string>
+            <key>NSAppIntentsTitle</key>
+            <string>Create Smart Activity</string>
+            <key>NSAppIntentsDescription</key>
+            <string>Create an activity with AI-determined priority</string>
+        </dict>
+        <dict>
+            <key>NSAppIntentsName</key>
+            <string>GenerateTaskTitleIntent</string>
+            <key>NSAppIntentsTitle</key>
+            <string>Generate Activity Title</string>
+            <key>NSAppIntentsDescription</key>
+            <string>Generate a concise activity title from a long description using AI</string>
+        </dict>
+        <dict>
+            <key>NSAppIntentsName</key>
+            <string>CategorizeTaskIntent</string>
+            <key>NSAppIntentsTitle</key>
+            <string>Categorize Activity</string>
+            <key>NSAppIntentsDescription</key>
+            <string>Suggest a category for an activity using AI</string>
+        </dict>
+        <dict>
+            <key>NSAppIntentsName</key>
+            <string>SuggestReminderIntent</string>
+            <key>NSAppIntentsTitle</key>
+            <string>Suggest Reminder</string>
+            <key>NSAppIntentsDescription</key>
+            <string>Suggest a reminder time based on content using AI</string>
+        </dict>
+        <dict>
+            <key>NSAppIntentsName</key>
+            <string>CreateProjectIntent</string>
+            <key>NSAppIntentsTitle</key>
+            <string>Create Project</string>
+            <key>NSAppIntentsDescription</key>
+            <string>Create a new project with name and description</string>
+        </dict>
+        <dict>
+            <key>NSAppIntentsName</key>
+            <string>ListProjectsIntent</string>
+            <key>NSAppIntentsTitle</key>
+            <string>List Projects</string>
+            <key>NSAppIntentsDescription</key>
+            <string>List all projects</string>
+        </dict>
+        <dict>
+            <key>NSAppIntentsName</key>
+            <string>AddTaskToProjectIntent</string>
+            <key>NSAppIntentsTitle</key>
+            <string>Add Task to Project</string>
+            <key>NSAppIntentsDescription</key>
+            <string>Add an existing task to a project</string>
+        </dict>
+        <dict>
+            <key>NSAppIntentsName</key>
+            <string>GetProjectStatisticsIntent</string>
+            <key>NSAppIntentsTitle</key>
+            <string>Get Project Statistics</string>
+            <key>NSAppIntentsDescription</key>
+            <string>Get statistics for a project</string>
+        </dict>
+        <dict>
+            <key>NSAppIntentsName</key>
+            <string>DeleteTaskIntent</string>
+            <key>NSAppIntentsTitle</key>
+            <string>Delete Task</string>
+            <key>NSAppIntentsDescription</key>
+            <string>Delete a task by title</string>
+        </dict>
+        <dict>
+            <key>NSAppIntentsName</key>
+            <string>UpdateTaskPriorityIntent</string>
+            <key>NSAppIntentsTitle</key>
+            <string>Update Task Priority</string>
+            <key>NSAppIntentsDescription</key>
+            <string>Update the priority of a task</string>
+        </dict>
+        <dict>
+            <key>NSAppIntentsName</key>
+            <string>SearchTasksIntent</string>
+            <key>NSAppIntentsTitle</key>
+            <string>Search Tasks</string>
+            <key>NSAppIntentsDescription</key>
+            <string>Search for tasks by query</string>
+        </dict>
+        <dict>
+            <key>NSAppIntentsName</key>
+            <string>AttachFileToTaskIntent</string>
+            <key>NSAppIntentsTitle</key>
+            <string>Attach File to Task</string>
+            <key>NSAppIntentsDescription</key>
+            <string>Attach a file to a task</string>
+        </dict>
+        <dict>
+            <key>NSAppIntentsName</key>
+            <string>ListAttachedFilesIntent</string>
+            <key>NSAppIntentsTitle</key>
+            <string>List Attached Files</string>
+            <key>NSAppIntentsDescription</key>
+            <string>List files attached to a task or note</string>
+        </dict>
+    </array>
+</dict>
+</plist> 

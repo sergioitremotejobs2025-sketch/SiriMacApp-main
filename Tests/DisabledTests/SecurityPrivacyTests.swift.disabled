@@ -1,0 +1,443 @@
+import XCTest
+@testable import SiriMacApp
+
+/// RED PHASE: Security & Privacy Testing Framework Tests
+/// 
+/// This test suite validates the security and privacy testing infrastructure,
+/// ensuring comprehensive vulnerability assessment, privacy analysis, and
+/// data protection validation.
+///
+/// Test Coverage Areas:
+/// 1. Vulnerability Assessment (5 tests)
+/// 2. Privacy Analysis (4 tests)
+/// 3. Permission Security (3 tests)
+/// 4. Data Protection (4 tests)
+/// 5. Security Monitoring (3 tests)
+/// 6. Encryption Validation (3 tests)
+/// 7. Security Compliance (3 tests)
+///
+/// Total: 25 comprehensive security and privacy tests
+final class SecurityPrivacyTests: XCTestCase {
+    
+    var securityManager: SecurityPrivacyManager!
+    var mockVulnerabilityScanner: MockVulnerabilityScanner!
+    var mockPrivacyAnalyzer: MockPrivacyAnalyzer!
+    var mockEncryptionValidator: MockEncryptionValidator!
+    
+    override func setUp() {
+        super.setUp()
+        mockVulnerabilityScanner = MockVulnerabilityScanner()
+        mockPrivacyAnalyzer = MockPrivacyAnalyzer()
+        mockEncryptionValidator = MockEncryptionValidator()
+        securityManager = SecurityPrivacyManager(
+            vulnerabilityScanner: mockVulnerabilityScanner,
+            privacyAnalyzer: mockPrivacyAnalyzer,
+            encryptionValidator: mockEncryptionValidator
+        )
+    }
+    
+    override func tearDown() {
+        securityManager = nil
+        mockVulnerabilityScanner = nil
+        mockPrivacyAnalyzer = nil
+        mockEncryptionValidator = nil
+        super.tearDown()
+    }
+    
+    // MARK: - Vulnerability Assessment Tests
+    
+    func testVulnerabilityScanning_ShouldIdentifyCommonVulnerabilities() {
+        // RED: Test vulnerability scanning identifies common security issues
+        let result = securityManager.scanForVulnerabilities()
+        
+        XCTAssertTrue(result.success, "Vulnerability scan should complete successfully")
+        XCTAssertFalse(result.vulnerabilities.isEmpty, "Should identify vulnerabilities")
+        XCTAssertTrue(result.vulnerabilities.contains { $0.type == .sqlInjection }, "Should check for SQL injection")
+        XCTAssertTrue(result.vulnerabilities.contains { $0.type == .xss }, "Should check for XSS")
+        XCTAssertTrue(result.vulnerabilities.contains { $0.type == .insecureStorage }, "Should check for insecure storage")
+    }
+    
+    func testVulnerabilityScanning_ShouldAssessSeverityLevels() {
+        // RED: Test vulnerability severity assessment
+        let result = securityManager.scanForVulnerabilities()
+        
+        for vulnerability in result.vulnerabilities {
+            XCTAssertNotNil(vulnerability.severity, "Each vulnerability should have severity")
+            XCTAssertTrue([.critical, .high, .medium, .low, .info].contains(vulnerability.severity))
+        }
+    }
+    
+    func testVulnerabilityScanning_ShouldProvideRemediationSteps() {
+        // RED: Test remediation guidance
+        let result = securityManager.scanForVulnerabilities()
+        
+        for vulnerability in result.vulnerabilities where vulnerability.severity == .critical || vulnerability.severity == .high {
+            XCTAssertFalse(vulnerability.remediation.isEmpty, "Critical/high vulnerabilities should have remediation steps")
+            XCTAssertGreaterThan(vulnerability.remediation.count, 10, "Remediation should be detailed")
+        }
+    }
+    
+    func testVulnerabilityScanning_ShouldMeetPerformanceTarget() {
+        // RED: Test scan completes within 5 seconds
+        let startTime = CFAbsoluteTimeGetCurrent()
+        
+        _ = securityManager.scanForVulnerabilities()
+        
+        let duration = CFAbsoluteTimeGetCurrent() - startTime
+        XCTAssertLessThan(duration, 5.0, "Vulnerability scan should complete within 5 seconds")
+    }
+    
+    func testVulnerabilityScanning_ShouldGenerateDetailedReport() {
+        // RED: Test vulnerability report generation
+        let result = securityManager.scanForVulnerabilities()
+        let report = securityManager.generateVulnerabilityReport(from: result)
+        
+        XCTAssertFalse(report.isEmpty, "Should generate vulnerability report")
+        XCTAssertTrue(report.contains("Vulnerability Scan Report"), "Report should have header")
+        XCTAssertTrue(report.contains("Total Vulnerabilities:"), "Report should include count")
+        XCTAssertTrue(report.contains("Severity Breakdown:"), "Report should include severity breakdown")
+    }
+    
+    // MARK: - Privacy Analysis Tests
+    
+    func testPrivacyAnalysis_ShouldIdentifyDataCollectionPoints() {
+        // RED: Test privacy analysis identifies data collection
+        let result = securityManager.analyzePrivacy()
+        
+        XCTAssertTrue(result.success, "Privacy analysis should complete successfully")
+        XCTAssertFalse(result.dataCollectionPoints.isEmpty, "Should identify data collection points")
+        XCTAssertTrue(result.dataCollectionPoints.contains { $0.dataType == .userInput })
+        XCTAssertTrue(result.dataCollectionPoints.contains { $0.dataType == .systemInfo })
+    }
+    
+    func testPrivacyAnalysis_ShouldValidateConsentMechanisms() {
+        // RED: Test consent mechanism validation
+        let result = securityManager.analyzePrivacy()
+        
+        for collectionPoint in result.dataCollectionPoints where collectionPoint.requiresConsent {
+            XCTAssertTrue(collectionPoint.hasConsentMechanism, "Sensitive data collection should have consent mechanism")
+            XCTAssertFalse(collectionPoint.consentText.isEmpty, "Consent mechanism should have clear text")
+        }
+    }
+    
+    func testPrivacyAnalysis_ShouldCheckDataRetentionPolicies() {
+        // RED: Test data retention policy validation
+        let result = securityManager.analyzePrivacy()
+        
+        for collectionPoint in result.dataCollectionPoints {
+            XCTAssertNotNil(collectionPoint.retentionPolicy, "Each collection point should have retention policy")
+            XCTAssertGreaterThan(collectionPoint.retentionPolicy.retentionDays, 0)
+            XCTAssertLessThanOrEqual(collectionPoint.retentionPolicy.retentionDays, 365, "Retention should not exceed 1 year")
+        }
+    }
+    
+    func testPrivacyAnalysis_ShouldValidateThirdPartySharing() {
+        // RED: Test third-party data sharing validation
+        let result = securityManager.analyzePrivacy()
+        
+        let thirdPartySharing = result.dataCollectionPoints.filter { $0.sharedWithThirdParties }
+        
+        for sharing in thirdPartySharing {
+            XCTAssertTrue(sharing.hasUserConsent, "Third-party sharing requires explicit consent")
+            XCTAssertFalse(sharing.thirdPartyRecipients.isEmpty, "Should list third-party recipients")
+        }
+    }
+    
+    // MARK: - Permission Security Tests
+    
+    func testPermissionSecurity_ShouldValidateRequiredPermissions() {
+        // RED: Test permission requirements validation
+        let result = securityManager.validatePermissions()
+        
+        XCTAssertTrue(result.success, "Permission validation should complete")
+        XCTAssertFalse(result.requiredPermissions.isEmpty, "Should list required permissions")
+        XCTAssertTrue(result.requiredPermissions.contains(.accessibility), "Should require accessibility permission")
+    }
+    
+    func testPermissionSecurity_ShouldDetectUnnecessaryPermissions() {
+        // RED: Test detection of unnecessary permissions
+        let result = securityManager.validatePermissions()
+        
+        if !result.unnecessaryPermissions.isEmpty {
+            for permission in result.unnecessaryPermissions {
+                XCTAssertFalse(permission.isRequired, "Unnecessary permissions should be flagged")
+                XCTAssertFalse(permission.justification.isEmpty, "Should provide justification for flagging")
+            }
+        }
+    }
+    
+    func testPermissionSecurity_ShouldValidatePermissionScope() {
+        // RED: Test permission scope validation (principle of least privilege)
+        let result = securityManager.validatePermissions()
+        
+        for permission in result.requiredPermissions {
+            XCTAssertTrue(permission.scopeIsMinimal, "Permissions should follow principle of least privilege")
+            XCTAssertFalse(permission.justification.isEmpty, "Each permission should have justification")
+        }
+    }
+    
+    // MARK: - Data Protection Tests
+    
+    func testDataProtection_ShouldValidateEncryptionAtRest() {
+        // RED: Test data encryption at rest
+        let sensitiveData = ["apiKey": "secret123", "userToken": "token456"]
+        
+        let result = securityManager.validateDataProtection(for: sensitiveData)
+        
+        XCTAssertTrue(result.success, "Data protection validation should complete")
+        XCTAssertTrue(result.encryptedAtRest, "Sensitive data should be encrypted at rest")
+        XCTAssertEqual(result.encryptionAlgorithm, "AES-256", "Should use AES-256 encryption")
+    }
+    
+    func testDataProtection_ShouldValidateEncryptionInTransit() {
+        // RED: Test data encryption in transit
+        let networkEndpoint = "https://api.example.com/data"
+        
+        let result = securityManager.validateNetworkSecurity(for: networkEndpoint)
+        
+        XCTAssertTrue(result.success, "Network security validation should complete")
+        XCTAssertTrue(result.usesTLS, "Should use TLS for network communication")
+        XCTAssertTrue(result.tlsVersion >= "1.2", "Should use TLS 1.2 or higher")
+        XCTAssertTrue(result.certificateValidation, "Should validate SSL certificates")
+    }
+    
+    func testDataProtection_ShouldValidateSecureKeyStorage() {
+        // RED: Test secure key storage (should use Keychain)
+        let result = securityManager.validateKeyStorage()
+        
+        XCTAssertTrue(result.success, "Key storage validation should complete")
+        XCTAssertTrue(result.usesKeychain, "Should use macOS Keychain for sensitive keys")
+        XCTAssertFalse(result.keysInUserDefaults, "Should not store keys in UserDefaults")
+        XCTAssertFalse(result.keysInPlainTextFiles, "Should not store keys in plain text files")
+    }
+    
+    func testDataProtection_ShouldValidateDataSanitization() {
+        // RED: Test data sanitization before logging/display
+        let sensitiveInput = "API_KEY=sk_live_123456 password=secret123"
+        
+        let result = securityManager.validateDataSanitization(input: sensitiveInput)
+        
+        XCTAssertTrue(result.success, "Data sanitization validation should complete")
+        XCTAssertTrue(result.isSanitized, "Sensitive data should be sanitized")
+        XCTAssertFalse(result.sanitizedOutput.contains("sk_live_123456"), "API keys should be redacted")
+        XCTAssertFalse(result.sanitizedOutput.contains("secret123"), "Passwords should be redacted")
+    }
+    
+    // MARK: - Security Monitoring Tests
+    
+    func testSecurityMonitoring_ShouldDetectAnomalousActivity() {
+        // RED: Test anomalous activity detection
+        let activities = [
+            SecurityActivity(type: .apiCall, timestamp: Date(), metadata: ["endpoint": "/api/data", "count": "1000"]),
+            SecurityActivity(type: .dataAccess, timestamp: Date(), metadata: ["resource": "users", "count": "5000"]),
+            SecurityActivity(type: .authenticationAttempt, timestamp: Date(), metadata: ["failures": "10"])
+        ]
+        
+        let result = securityManager.detectAnomalies(in: activities)
+        
+        XCTAssertTrue(result.success, "Anomaly detection should complete")
+        if result.hasAnomalies {
+            XCTAssertFalse(result.anomalies.isEmpty, "Should report detected anomalies")
+            for anomaly in result.anomalies {
+                XCTAssertNotNil(anomaly.severity)
+                XCTAssertFalse(anomaly.description.isEmpty)
+            }
+        }
+    }
+    
+    func testSecurityMonitoring_ShouldLogSecurityEvents() {
+        // RED: Test security event logging
+        let event = SecurityEvent(type: .unauthorizedAccess, severity: .high, description: "Failed permission check")
+        
+        let result = securityManager.logSecurityEvent(event)
+        
+        XCTAssertTrue(result.success, "Security event logging should succeed")
+        XCTAssertTrue(result.logged, "Event should be logged")
+        XCTAssertNotNil(result.logTimestamp, "Should have log timestamp")
+    }
+    
+    func testSecurityMonitoring_ShouldGenerateSecurityAlerts() {
+        // RED: Test security alert generation for critical events
+        let criticalEvent = SecurityEvent(type: .dataBreachAttempt, severity: .critical, description: "Unauthorized data export attempt")
+        
+        let result = securityManager.processSecurityEvent(criticalEvent)
+        
+        XCTAssertTrue(result.success, "Event processing should complete")
+        if criticalEvent.severity == .critical {
+            XCTAssertTrue(result.alertGenerated, "Critical events should generate alerts")
+            XCTAssertFalse(result.alertMessage.isEmpty, "Alert should have message")
+        }
+    }
+    
+    // MARK: - Encryption Validation Tests
+    
+    func testEncryption_ShouldValidateKeyLength() {
+        // RED: Test encryption key length validation
+        let keys = [
+            "shortkey": 128,
+            "mediumkey": 192,
+            "strongkey": 256
+        ]
+        
+        for (keyName, bitLength) in keys {
+            let result = securityManager.validateEncryptionKey(name: keyName, bitLength: bitLength)
+            
+            if bitLength >= 256 {
+                XCTAssertTrue(result.isSecure, "256-bit keys should be considered secure")
+            } else {
+                XCTAssertFalse(result.isSecure, "Keys under 256 bits should be flagged as insecure")
+            }
+        }
+    }
+    
+    func testEncryption_ShouldValidateRandomnessQuality() {
+        // RED: Test encryption randomness quality
+        let randomData = Data(repeating: 0, count: 32) // Poor randomness
+        
+        let result = securityManager.validateRandomness(of: randomData)
+        
+        XCTAssertTrue(result.success, "Randomness validation should complete")
+        XCTAssertNotNil(result.entropyScore, "Should calculate entropy score")
+        XCTAssertTrue(result.entropyScore >= 0.0 && result.entropyScore <= 1.0, "Entropy score should be 0-1")
+    }
+    
+    func testEncryption_ShouldDetectWeakAlgorithms() {
+        // RED: Test detection of weak encryption algorithms
+        let algorithms = ["MD5", "SHA1", "DES", "AES-256", "SHA-256"]
+        
+        for algorithm in algorithms {
+            let result = securityManager.validateEncryptionAlgorithm(algorithm)
+            
+            if ["MD5", "SHA1", "DES"].contains(algorithm) {
+                XCTAssertFalse(result.isSecure, "Weak algorithms should be flagged")
+                XCTAssertFalse(result.recommendation.isEmpty, "Should provide recommendation")
+            } else {
+                XCTAssertTrue(result.isSecure, "Strong algorithms should pass validation")
+            }
+        }
+    }
+    
+    // MARK: - Security Compliance Tests
+    
+    func testCompliance_ShouldValidateGDPRCompliance() {
+        // RED: Test GDPR compliance validation
+        let result = securityManager.validateGDPRCompliance()
+        
+        XCTAssertTrue(result.success, "GDPR validation should complete")
+        XCTAssertTrue(result.hasDataDeletionCapability, "Should support data deletion (right to erasure)")
+        XCTAssertTrue(result.hasDataExportCapability, "Should support data export (data portability)")
+        XCTAssertTrue(result.hasConsentManagement, "Should have consent management")
+        XCTAssertTrue(result.hasPrivacyPolicy, "Should have privacy policy")
+    }
+    
+    func testCompliance_ShouldValidateSOCCompliance() {
+        // RED: Test SOC 2 compliance basics
+        let result = securityManager.validateSOCCompliance()
+        
+        XCTAssertTrue(result.success, "SOC validation should complete")
+        XCTAssertTrue(result.hasAccessControls, "Should have access controls")
+        XCTAssertTrue(result.hasAuditLogging, "Should have audit logging")
+        XCTAssertTrue(result.hasIncidentResponse, "Should have incident response plan")
+        XCTAssertTrue(result.hasDataEncryption, "Should encrypt sensitive data")
+    }
+    
+    func testCompliance_ShouldGenerateComplianceReport() {
+        // RED: Test compliance report generation
+        let report = securityManager.generateComplianceReport()
+        
+        XCTAssertFalse(report.isEmpty, "Should generate compliance report")
+        XCTAssertTrue(report.contains("Security & Privacy Compliance Report"))
+        XCTAssertTrue(report.contains("GDPR Compliance"))
+        XCTAssertTrue(report.contains("SOC 2 Compliance"))
+        XCTAssertTrue(report.contains("Data Protection Status"))
+        XCTAssertTrue(report.contains("Generated:"), "Should include generation timestamp")
+    }
+}
+
+// MARK: - Mock Objects for Testing
+
+class MockVulnerabilityScanner: VulnerabilityScannerProtocol {
+    var shouldFindVulnerabilities = true
+    var scanCallCount = 0
+    
+    func scan() -> VulnerabilityScanResult {
+        scanCallCount += 1
+        return VulnerabilityScanResult(
+            success: true,
+            vulnerabilities: shouldFindVulnerabilities ? createMockVulnerabilities() : [],
+            scanDuration: 2.5
+        )
+    }
+    
+    private func createMockVulnerabilities() -> [Vulnerability] {
+        return [
+            Vulnerability(type: .sqlInjection, severity: .high, description: "Potential SQL injection", remediation: "Use parameterized queries"),
+            Vulnerability(type: .xss, severity: .medium, description: "XSS vulnerability in input", remediation: "Sanitize user input"),
+            Vulnerability(type: .insecureStorage, severity: .critical, description: "Storing keys in plain text", remediation: "Use Keychain for sensitive data")
+        ]
+    }
+}
+
+class MockPrivacyAnalyzer: PrivacyAnalyzerProtocol {
+    var analyzeCallCount = 0
+    
+    func analyze() -> PrivacyAnalysisResult {
+        analyzeCallCount += 1
+        return PrivacyAnalysisResult(
+            success: true,
+            dataCollectionPoints: createMockDataCollectionPoints()
+        )
+    }
+    
+    private func createMockDataCollectionPoints() -> [DataCollectionPoint] {
+        return [
+            DataCollectionPoint(
+                dataType: .userInput,
+                requiresConsent: true,
+                hasConsentMechanism: true,
+                consentText: "We collect your input to provide AI responses",
+                retentionPolicy: RetentionPolicy(retentionDays: 30),
+                sharedWithThirdParties: false,
+                hasUserConsent: true,
+                thirdPartyRecipients: []
+            ),
+            DataCollectionPoint(
+                dataType: .systemInfo,
+                requiresConsent: false,
+                hasConsentMechanism: false,
+                consentText: "",
+                retentionPolicy: RetentionPolicy(retentionDays: 7),
+                sharedWithThirdParties: false,
+                hasUserConsent: false,
+                thirdPartyRecipients: []
+            )
+        ]
+    }
+}
+
+class MockEncryptionValidator: EncryptionValidatorProtocol {
+    func validateKey(name: String, bitLength: Int) -> KeyValidationResult {
+        return KeyValidationResult(isSecure: bitLength >= 256)
+    }
+    
+    func validateRandomness(of data: Data) -> RandomnessResult {
+        let entropy = calculateEntropy(for: data)
+        return RandomnessResult(success: true, entropyScore: entropy)
+    }
+    
+    func validateAlgorithm(_ algorithm: String) -> AlgorithmValidationResult {
+        let weakAlgorithms = ["MD5", "SHA1", "DES"]
+        let isSecure = !weakAlgorithms.contains(algorithm)
+        return AlgorithmValidationResult(
+            isSecure: isSecure,
+            recommendation: isSecure ? "" : "Use AES-256 or SHA-256 instead"
+        )
+    }
+    
+    private func calculateEntropy(for data: Data) -> Double {
+        // Simple entropy calculation for testing
+        let uniqueBytes = Set(data).count
+        return Double(uniqueBytes) / 256.0
+    }
+}
+

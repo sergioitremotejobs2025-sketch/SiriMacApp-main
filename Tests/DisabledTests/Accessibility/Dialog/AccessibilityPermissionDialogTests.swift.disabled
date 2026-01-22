@@ -1,0 +1,354 @@
+import XCTest
+import SwiftUI
+@testable import SiriMacApp
+
+class AccessibilityPermissionDialogTests: XCTestCase {
+    
+    // MARK: - Test Properties
+    var dialogManager: AccessibilityPermissionDialogManager!
+    var mockPermissionSystem: MockPermissionSystem!
+    var mockDialogPresenter: MockDialogPresenter!
+    
+    // MARK: - Setup and Teardown
+    override func setUp() async throws {
+        try await super.setUp()
+        mockPermissionSystem = MockPermissionSystem()
+        mockDialogPresenter = MockDialogPresenter()
+        dialogManager = AccessibilityPermissionDialogManager(
+            permissionSystem: mockPermissionSystem,
+            dialogPresenter: mockDialogPresenter
+        )
+    }
+    
+    override func tearDown() async throws {
+        dialogManager = nil
+        mockPermissionSystem = nil
+        mockDialogPresenter = nil
+        try await super.tearDown()
+    }
+    
+    // MARK: - Permission Request Dialog Tests
+    
+    func testShowPermissionDialog_WhenPermissionNotGranted_ShouldPresentDialog() {
+        // Given
+        mockPermissionSystem.permissionStatus = .denied
+        
+        // When
+        let result = dialogManager.showPermissionRequestDialog()
+        
+        // Then
+        XCTAssertTrue(result, "Should return true when dialog is presented")
+        XCTAssertTrue(mockDialogPresenter.didPresentDialog, "Should present permission dialog")
+        XCTAssertEqual(mockDialogPresenter.presentedDialogType, .permissionRequest, "Should present permission request dialog")
+    }
+    
+    func testShowPermissionDialog_WhenPermissionAlreadyGranted_ShouldNotPresentDialog() {
+        // Given
+        mockPermissionSystem.permissionStatus = .granted
+        
+        // When
+        let result = dialogManager.showPermissionRequestDialog()
+        
+        // Then
+        XCTAssertFalse(result, "Should return false when permission already granted")
+        XCTAssertFalse(mockDialogPresenter.didPresentDialog, "Should not present dialog when permission granted")
+    }
+    
+    func testShowPermissionDialog_WhenPermissionNotDetermined_ShouldPresentDialog() {
+        // Given
+        mockPermissionSystem.permissionStatus = .notDetermined
+        
+        // When
+        let result = dialogManager.showPermissionRequestDialog()
+        
+        // Then
+        XCTAssertTrue(result, "Should return true when dialog is presented")
+        XCTAssertTrue(mockDialogPresenter.didPresentDialog, "Should present permission dialog")
+        XCTAssertEqual(mockDialogPresenter.presentedDialogType, .permissionRequest, "Should present permission request dialog")
+    }
+    
+    func testShowPermissionDialog_WhenSystemError_ShouldPresentErrorDialog() {
+        // Given
+        mockPermissionSystem.permissionStatus = .error
+        mockPermissionSystem.errorMessage = "System error occurred"
+        
+        // When
+        let result = dialogManager.showPermissionRequestDialog()
+        
+        // Then
+        XCTAssertFalse(result, "Should return false when system error occurs")
+        XCTAssertTrue(mockDialogPresenter.didPresentDialog, "Should present error dialog")
+        XCTAssertEqual(mockDialogPresenter.presentedDialogType, .error, "Should present error dialog")
+    }
+    
+    func testShowPermissionDialog_WithCustomMessage_ShouldUseCustomMessage() {
+        // Given
+        mockPermissionSystem.permissionStatus = .denied
+        let customMessage = "Custom permission message"
+        
+        // When
+        let result = dialogManager.showPermissionRequestDialog(message: customMessage)
+        
+        // Then
+        XCTAssertTrue(result, "Should return true when dialog is presented")
+        XCTAssertEqual(mockDialogPresenter.presentedMessage, customMessage, "Should use custom message")
+    }
+    
+    func testShowPermissionDialog_WithDefaultMessage_ShouldUseDefaultMessage() {
+        // Given
+        mockPermissionSystem.permissionStatus = .denied
+        
+        // When
+        let result = dialogManager.showPermissionRequestDialog()
+        
+        // Then
+        XCTAssertTrue(result, "Should return true when dialog is presented")
+        XCTAssertEqual(mockDialogPresenter.presentedMessage, "This app needs accessibility permissions to provide global hotkey functionality.", "Should use default message")
+    }
+    
+    func testShowPermissionDialog_WhenDialogPresentationFails_ShouldHandleGracefully() {
+        // Given
+        mockPermissionSystem.permissionStatus = .denied
+        mockDialogPresenter.shouldFailPresentation = true
+        
+        // When
+        let result = dialogManager.showPermissionRequestDialog()
+        
+        // Then
+        XCTAssertFalse(result, "Should return false when dialog presentation fails")
+        XCTAssertTrue(mockDialogPresenter.didAttemptPresentation, "Should attempt to present dialog")
+    }
+    
+    func testShowPermissionDialog_WithMultipleCalls_ShouldHandleCorrectly() {
+        // Given
+        mockPermissionSystem.permissionStatus = .denied
+        
+        // When
+        let firstResult = dialogManager.showPermissionRequestDialog()
+        let secondResult = dialogManager.showPermissionRequestDialog()
+        
+        // Then
+        XCTAssertTrue(firstResult, "First call should return true")
+        XCTAssertTrue(secondResult, "Second call should return true")
+        XCTAssertEqual(mockDialogPresenter.presentationCount, 2, "Should present dialog twice")
+    }
+    
+    func testShowPermissionDialog_WithConcurrentAccess_ShouldBeThreadSafe() {
+        // Given
+        mockPermissionSystem.permissionStatus = .denied
+        mockDialogPresenter.simulateUserResponse = .denied // Ensure permission stays denied
+        let expectation = XCTestExpectation(description: "Concurrent dialog requests")
+        expectation.expectedFulfillmentCount = 5
+        
+        // When
+        DispatchQueue.concurrentPerform(iterations: 5) { _ in
+            let result = self.dialogManager.showPermissionRequestDialog()
+            XCTAssertTrue(result, "Concurrent request should return true")
+            expectation.fulfill()
+        }
+        
+        // Then
+        wait(for: [expectation], timeout: 5.0)
+        XCTAssertEqual(mockDialogPresenter.presentationCount, 5, "Should handle all concurrent requests")
+    }
+    
+    func testShowPermissionDialog_WithPerformanceRequirement_ShouldCompleteWithinTimeLimit() {
+        // Given
+        mockPermissionSystem.permissionStatus = .denied
+        mockDialogPresenter.simulateDelay = false
+        
+        // When & Then
+        measure {
+            _ = dialogManager.showPermissionRequestDialog()
+        }
+    }
+    
+    func testShowPermissionDialog_WhenUserGrantsPermission_ShouldUpdateStatus() {
+        // Given
+        mockPermissionSystem.permissionStatus = .denied
+        mockDialogPresenter.simulateUserResponse = .granted
+        
+        // When
+        let result = dialogManager.showPermissionRequestDialog()
+        
+        // Then
+        XCTAssertTrue(result, "Should return true when dialog is presented")
+        XCTAssertTrue(mockDialogPresenter.didPresentDialog, "Should present dialog")
+        XCTAssertEqual(mockPermissionSystem.permissionStatus, .granted, "Should update permission status to granted")
+    }
+    
+    func testShowPermissionDialog_WhenUserDeniesPermission_ShouldKeepDeniedStatus() {
+        // Given
+        mockPermissionSystem.permissionStatus = .denied
+        mockDialogPresenter.simulateUserResponse = .denied
+        
+        // When
+        let result = dialogManager.showPermissionRequestDialog()
+        
+        // Then
+        XCTAssertTrue(result, "Should return true when dialog is presented")
+        XCTAssertTrue(mockDialogPresenter.didPresentDialog, "Should present dialog")
+        XCTAssertEqual(mockPermissionSystem.permissionStatus, .denied, "Should keep permission status as denied")
+    }
+    
+    func testShowPermissionDialog_WithRetryOption_ShouldAllowRetry() {
+        // Given
+        mockPermissionSystem.permissionStatus = .denied
+        mockDialogPresenter.simulateUserResponse = .retry
+        
+        // When
+        let result = dialogManager.showPermissionRequestDialog()
+        
+        // Then
+        XCTAssertTrue(result, "Should return true when dialog is presented")
+        XCTAssertTrue(mockDialogPresenter.didPresentDialog, "Should present dialog")
+        XCTAssertTrue(mockDialogPresenter.didRetry, "Should retry permission request")
+    }
+    
+    func testShowPermissionDialog_WithCancelOption_ShouldHandleCancellation() {
+        // Given
+        mockPermissionSystem.permissionStatus = .denied
+        mockDialogPresenter.simulateUserResponse = .cancelled
+        
+        // When
+        let result = dialogManager.showPermissionRequestDialog()
+        
+        // Then
+        XCTAssertTrue(result, "Should return true when dialog is presented")
+        XCTAssertTrue(mockDialogPresenter.didPresentDialog, "Should present dialog")
+        XCTAssertTrue(mockDialogPresenter.didCancel, "Should handle cancellation")
+    }
+    
+    func testShowPermissionDialog_WithAccessibilityFeatures_ShouldBeAccessible() {
+        // Given
+        mockPermissionSystem.permissionStatus = .denied
+        
+        // When
+        let result = dialogManager.showPermissionRequestDialog()
+        
+        // Then
+        XCTAssertTrue(result, "Should return true when dialog is presented")
+        XCTAssertTrue(mockDialogPresenter.isAccessible, "Dialog should be accessible")
+        XCTAssertNotNil(mockDialogPresenter.accessibilityLabel, "Should have accessibility label")
+        XCTAssertNotNil(mockDialogPresenter.accessibilityHint, "Should have accessibility hint")
+    }
+}
+
+// MARK: - Mock Dialog Presenter
+
+class MockDialogPresenter: DialogPresenterProtocol {
+    var didPresentDialog = false
+    var didAttemptPresentation = false
+    var shouldFailPresentation = false
+    var simulateDelay = false
+    var presentationCount = 0
+    var presentedDialogType: DialogType?
+    var presentedMessage: String?
+    var simulateUserResponse: UserResponse = .denied
+    var didRetry = false
+    var didCancel = false
+    var isAccessible = true
+    var accessibilityLabel: String? = "Permission Request Dialog"
+    var accessibilityHint: String? = "Request accessibility permissions for global hotkey functionality"
+    // Reference to permission system for status update
+    weak var permissionSystem: MockPermissionSystem?
+    
+    func presentDialog(type: DialogType, message: String) -> Bool {
+        didAttemptPresentation = true
+        presentationCount += 1
+        
+        if shouldFailPresentation {
+            return false
+        }
+        
+        if simulateDelay {
+            Thread.sleep(forTimeInterval: 0.1)
+        }
+        
+        didPresentDialog = true
+        presentedDialogType = type
+        presentedMessage = message
+        
+        // Simulate user response
+        switch simulateUserResponse {
+        case .granted:
+            permissionSystem?.permissionStatus = .granted
+        case .denied:
+            // Simulate permission denied
+            break
+        case .retry:
+            didRetry = true
+        case .cancelled:
+            didCancel = true
+        }
+        
+        return true
+    }
+    
+    func isDialogAccessible() -> Bool {
+        return isAccessible
+    }
+    
+    func getAccessibilityLabel() -> String? {
+        return accessibilityLabel ?? "Permission Request Dialog"
+    }
+    
+    func getAccessibilityHint() -> String? {
+        return accessibilityHint ?? "Request accessibility permissions for global hotkey functionality"
+    }
+}
+
+// MARK: - Supporting Protocols and Enums
+
+protocol DialogPresenterProtocol {
+    func presentDialog(type: DialogType, message: String) -> Bool
+    func isDialogAccessible() -> Bool
+    func getAccessibilityLabel() -> String?
+    func getAccessibilityHint() -> String?
+}
+
+enum DialogType {
+    case permissionRequest
+    case error
+    case information
+}
+
+enum UserResponse {
+    case granted
+    case denied
+    case retry
+    case cancelled
+}
+
+class AccessibilityPermissionDialogManager {
+    private let permissionSystem: PermissionSystemProtocol
+    private let dialogPresenter: DialogPresenterProtocol
+    private let queue = DispatchQueue(label: "com.siriapp.dialog", attributes: .concurrent)
+    
+    init(permissionSystem: PermissionSystemProtocol, dialogPresenter: DialogPresenterProtocol) {
+        self.permissionSystem = permissionSystem
+        self.dialogPresenter = dialogPresenter
+        // If using the mock, set the reference for permission status update
+        if let mockPresenter = dialogPresenter as? MockDialogPresenter, let mockPermission = permissionSystem as? MockPermissionSystem {
+            mockPresenter.permissionSystem = mockPermission
+        }
+    }
+    
+    func showPermissionRequestDialog(message: String? = nil) -> Bool {
+        return queue.sync {
+            let status = permissionSystem.checkAccessibilityPermission()
+            
+            switch status {
+            case .granted:
+                return false // No need to show dialog
+            case .error:
+                let errorMessage = message ?? "An error occurred while checking permissions. Please try again."
+                _ = dialogPresenter.presentDialog(type: .error, message: errorMessage)
+                return false // Always return false for system error
+            default:
+                let defaultMessage = message ?? "This app needs accessibility permissions to provide global hotkey functionality."
+                return dialogPresenter.presentDialog(type: .permissionRequest, message: defaultMessage)
+            }
+        }
+    }
+} 

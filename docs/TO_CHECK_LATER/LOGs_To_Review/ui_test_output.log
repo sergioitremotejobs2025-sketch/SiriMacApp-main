@@ -1,0 +1,14 @@
+Building for debugging...
+[0/4] Write swift-version--58304C5D6DBC2206.txt
+Build complete! (0.27s)
+warning: No matching test cases were run
+Test Suite 'Selected tests' started at 2025-07-02 21:23:30.501.
+Test Suite 'SiriMacAppPackageTests.xctest' started at 2025-07-02 21:23:30.503.
+Test Suite 'SiriMacAppPackageTests.xctest' passed at 2025-07-02 21:23:30.503.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+Test Suite 'Selected tests' passed at 2025-07-02 21:23:30.503.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.003) seconds
+◇ Test run started.
+↳ Testing Library Version: 124.4
+↳ Target Platform: x86_64-apple-macos14.0
+✔ Test run with 0 tests passed after 0.001 seconds.

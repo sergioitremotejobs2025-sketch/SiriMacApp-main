@@ -1,0 +1,264 @@
+import XCTest
+@testable import SiriMacApp
+
+final class TaskCompletionReorderingTests: XCTestCase {
+    
+    var taskManager: TaskManager!
+    
+    override func setUp() async throws {
+        try await super.setUp()
+        taskManager = await TaskManager.shared
+        await MainActor.run { TaskCompletionReorderingTests.clearAllDataStatic() }
+    }
+    
+    override func tearDown() async throws {
+        await MainActor.run { TaskCompletionReorderingTests.clearAllDataStatic() }
+        try await super.tearDown()
+    }
+    
+    @MainActor
+    static func clearAllDataStatic() {
+        let taskManager = TaskManager.shared
+        taskManager.tasks.removeAll()
+        taskManager.saveTasks()
+    }
+    
+    // MARK: - Task Completion Reordering Tests
+    
+    @MainActor
+    func testCompleteTask_ShouldMoveToBottomOfList() {
+        // Given
+        let task1 = taskManager.createTask(title: "First Task", priority: .low)
+        let task2 = taskManager.createTask(title: "Second Task", priority: .medium)
+        let task3 = taskManager.createTask(title: "Third Task", priority: .high)
+        
+        let originalTasks = taskManager.tasks
+        XCTAssertEqual(originalTasks.count, 3)
+        XCTAssertEqual(originalTasks[0].title, "First Task")
+        XCTAssertEqual(originalTasks[1].title, "Second Task")
+        XCTAssertEqual(originalTasks[2].title, "Third Task")
+        
+        // When - Complete the first task
+        taskManager.toggleTaskCompletion(task1)
+        
+        // Then - First task should be moved to the bottom
+        let reorderedTasks = taskManager.tasks
+        XCTAssertEqual(reorderedTasks.count, 3)
+        XCTAssertEqual(reorderedTasks[0].title, "Second Task")
+        XCTAssertEqual(reorderedTasks[1].title, "Third Task")
+        XCTAssertEqual(reorderedTasks[2].title, "First Task")
+        XCTAssertTrue(reorderedTasks[2].isCompleted)
+    }
+    
+    @MainActor
+    func testCompleteTask_ShouldMoveToBottomWhenAlreadyAtBottom() {
+        // Given
+        let task1 = taskManager.createTask(title: "First Task", priority: .low)
+        let task2 = taskManager.createTask(title: "Second Task", priority: .medium)
+        let task3 = taskManager.createTask(title: "Third Task", priority: .high)
+        
+        // When - Complete the last task (already at bottom)
+        taskManager.toggleTaskCompletion(task3)
+        
+        // Then - Order should remain the same
+        let reorderedTasks = taskManager.tasks
+        XCTAssertEqual(reorderedTasks.count, 3)
+        XCTAssertEqual(reorderedTasks[0].title, "First Task")
+        XCTAssertEqual(reorderedTasks[1].title, "Second Task")
+        XCTAssertEqual(reorderedTasks[2].title, "Third Task")
+        XCTAssertTrue(reorderedTasks[2].isCompleted)
+    }
+    
+    @MainActor
+    func testCompleteMultipleTasks_ShouldMoveAllCompletedToBottom() {
+        // Given
+        let task1 = taskManager.createTask(title: "First Task", priority: .low)
+        let task2 = taskManager.createTask(title: "Second Task", priority: .medium)
+        let task3 = taskManager.createTask(title: "Third Task", priority: .high)
+        let task4 = taskManager.createTask(title: "Fourth Task", priority: .medium)
+        
+        // When - Complete first and third tasks
+        taskManager.toggleTaskCompletion(task1)
+        taskManager.toggleTaskCompletion(task3)
+        
+        // Then - Completed tasks should be at the bottom
+        let reorderedTasks = taskManager.tasks
+        XCTAssertEqual(reorderedTasks.count, 4)
+        XCTAssertEqual(reorderedTasks[0].title, "Second Task")
+        XCTAssertEqual(reorderedTasks[1].title, "Fourth Task")
+        XCTAssertEqual(reorderedTasks[2].title, "First Task")
+        XCTAssertEqual(reorderedTasks[3].title, "Third Task")
+        XCTAssertTrue(reorderedTasks[2].isCompleted)
+        XCTAssertTrue(reorderedTasks[3].isCompleted)
+    }
+    
+    @MainActor
+    func testUncompleteTask_ShouldMoveToTopOfIncompleteTasks() {
+        // Given
+        let task1 = taskManager.createTask(title: "First Task", priority: .low)
+        let task2 = taskManager.createTask(title: "Second Task", priority: .medium)
+        let task3 = taskManager.createTask(title: "Third Task", priority: .high)
+        
+        // Complete first task to move it to bottom
+        taskManager.toggleTaskCompletion(task1)
+        
+        let afterCompletion = taskManager.tasks
+        XCTAssertEqual(afterCompletion[2].title, "First Task")
+        XCTAssertTrue(afterCompletion[2].isCompleted)
+        
+        // When - Uncomplete the first task
+        taskManager.toggleTaskCompletion(task1)
+        
+        // Then - Task should move back to top of incomplete tasks
+        let reorderedTasks = taskManager.tasks
+        XCTAssertEqual(reorderedTasks.count, 3)
+        XCTAssertEqual(reorderedTasks[0].title, "First Task")
+        XCTAssertEqual(reorderedTasks[1].title, "Second Task")
+        XCTAssertEqual(reorderedTasks[2].title, "Third Task")
+        XCTAssertFalse(reorderedTasks[0].isCompleted)
+    }
+    
+    @MainActor
+    func testCompleteTask_ShouldPreserveTaskProperties() {
+        // Given
+        let task1 = taskManager.createTask(title: "First Task", priority: .low)
+        let task2 = taskManager.createTask(title: "Second Task", priority: .high)
+        let task3 = taskManager.createTask(title: "Third Task", priority: .medium)
+        
+        // When - Complete the first task
+        taskManager.toggleTaskCompletion(task1)
+        
+        // Then - Properties should be preserved
+        let reorderedTasks = taskManager.tasks
+        XCTAssertEqual(reorderedTasks.count, 3)
+        
+        // Find the completed task (should be at the bottom)
+        let completedTask = reorderedTasks.first { $0.isCompleted }
+        XCTAssertNotNil(completedTask)
+        XCTAssertEqual(completedTask?.title, "First Task")
+        XCTAssertEqual(completedTask?.priority, .low)
+    }
+    
+    @MainActor
+    func testCompleteTask_ShouldHandleEmptyList() {
+        // Given
+        let tasks = taskManager.tasks
+        XCTAssertTrue(tasks.isEmpty)
+        
+        // When - Try to complete a task in empty list
+        let task = taskManager.createTask(title: "Single Task", priority: .medium)
+        taskManager.toggleTaskCompletion(task)
+        
+        // Then - Should not crash and task should be completed
+        let reorderedTasks = taskManager.tasks
+        XCTAssertEqual(reorderedTasks.count, 1)
+        XCTAssertTrue(reorderedTasks[0].isCompleted)
+    }
+    
+    @MainActor
+    func testCompleteTask_ShouldHandleSingleTask() {
+        // Given
+        let task = taskManager.createTask(title: "Single Task", priority: .medium)
+        
+        // When - Complete single task
+        taskManager.toggleTaskCompletion(task)
+        
+        // Then - Should remain in same position but be completed
+        let reorderedTasks = taskManager.tasks
+        XCTAssertEqual(reorderedTasks.count, 1)
+        XCTAssertEqual(reorderedTasks[0].title, "Single Task")
+        XCTAssertTrue(reorderedTasks[0].isCompleted)
+    }
+    
+    @MainActor
+    func testCompleteTask_ShouldPersistOrderAfterAppRestart() {
+        // Given
+        let task1 = taskManager.createTask(title: "First Task", priority: .low)
+        let task2 = taskManager.createTask(title: "Second Task", priority: .medium)
+        let task3 = taskManager.createTask(title: "Third Task", priority: .high)
+        
+        // Complete first task
+        taskManager.toggleTaskCompletion(task1)
+        
+        // When - Create new instance to simulate app restart
+        let newTaskManager = TaskManager.shared
+        
+        // Then
+        let reorderedTasks = newTaskManager.tasks
+        XCTAssertEqual(reorderedTasks.count, 3)
+        XCTAssertEqual(reorderedTasks[0].title, "Second Task")
+        XCTAssertEqual(reorderedTasks[1].title, "Third Task")
+        XCTAssertEqual(reorderedTasks[2].title, "First Task")
+        XCTAssertTrue(reorderedTasks[2].isCompleted)
+    }
+    
+    @MainActor
+    func testCompleteTask_ShouldHandleAllTasksCompleted() {
+        // Given
+        let task1 = taskManager.createTask(title: "First Task", priority: .low)
+        let task2 = taskManager.createTask(title: "Second Task", priority: .medium)
+        let task3 = taskManager.createTask(title: "Third Task", priority: .high)
+        
+        // When - Complete all tasks
+        taskManager.toggleTaskCompletion(task1)
+        taskManager.toggleTaskCompletion(task2)
+        taskManager.toggleTaskCompletion(task3)
+        
+        // Then - All tasks should be completed and in original order
+        let reorderedTasks = taskManager.tasks
+        XCTAssertEqual(reorderedTasks.count, 3)
+        XCTAssertEqual(reorderedTasks[0].title, "First Task")
+        XCTAssertEqual(reorderedTasks[1].title, "Second Task")
+        XCTAssertEqual(reorderedTasks[2].title, "Third Task")
+        XCTAssertTrue(reorderedTasks[0].isCompleted)
+        XCTAssertTrue(reorderedTasks[1].isCompleted)
+        XCTAssertTrue(reorderedTasks[2].isCompleted)
+    }
+    
+    @MainActor
+    func testCompleteTask_ShouldHandleConcurrentCompletions() {
+        // Given
+        let task1 = taskManager.createTask(title: "First Task", priority: .low)
+        let task2 = taskManager.createTask(title: "Second Task", priority: .medium)
+        let task3 = taskManager.createTask(title: "Third Task", priority: .high)
+        let task4 = taskManager.createTask(title: "Fourth Task", priority: .medium)
+        
+        // When - Complete tasks in different order
+        taskManager.toggleTaskCompletion(task3) // Complete third
+        taskManager.toggleTaskCompletion(task1) // Complete first
+        taskManager.toggleTaskCompletion(task2) // Complete second
+        
+        // Then - Completed tasks should be at bottom in completion order
+        let reorderedTasks = taskManager.tasks
+        XCTAssertEqual(reorderedTasks.count, 4)
+        XCTAssertEqual(reorderedTasks[0].title, "Fourth Task")
+        XCTAssertEqual(reorderedTasks[1].title, "Third Task")
+        XCTAssertEqual(reorderedTasks[2].title, "First Task")
+        XCTAssertEqual(reorderedTasks[3].title, "Second Task")
+        XCTAssertTrue(reorderedTasks[1].isCompleted)
+        XCTAssertTrue(reorderedTasks[2].isCompleted)
+        XCTAssertTrue(reorderedTasks[3].isCompleted)
+    }
+    
+    // MARK: - Performance Tests
+    
+    @MainActor
+    func testCompleteTaskPerformance() {
+        // Given
+        let taskCount = 100
+        
+        for i in 0..<taskCount {
+            _ = taskManager.createTask(title: "Task \(i)", priority: .medium)
+        }
+        
+        // When & Then
+        measure {
+            // Complete first task (should move to bottom)
+            let firstTask = taskManager.tasks[0]
+            taskManager.toggleTaskCompletion(firstTask)
+            
+            // Uncomplete it (should move back to top)
+            taskManager.toggleTaskCompletion(firstTask)
+        }
+    }
+} 

@@ -1,0 +1,129 @@
+import XCTest
+import SwiftUI
+@testable import SiriMacApp
+
+class FloatingMenuTests: XCTestCase {
+    
+    // MARK: - Test Properties
+    var globalManager: GlobalAccessibilityManager!
+    var mockEventTap: MockEventTap!
+    
+    // MARK: - Setup and Teardown
+    override func setUp() {
+        super.setUp()
+        // Initialize synchronously
+        mockEventTap = MockEventTap()
+        globalManager = GlobalAccessibilityManager(eventTap: mockEventTap)
+    }
+    
+    override func tearDown() {
+        // Cleanup synchronously
+        globalManager = nil
+        mockEventTap = nil
+        super.tearDown()
+    }
+    
+    // MARK: - Basic Functionality Tests
+    
+    func testGlobalAccessibilityManager_ShouldBeInitialized() {
+        // Given & When
+        // Initialization happens in setUp()
+        
+        // Then
+        XCTAssertNotNil(globalManager, "GlobalAccessibilityManager should be initialized")
+        XCTAssertNotNil(mockEventTap, "MockEventTap should be initialized")
+    }
+    
+    func testMockEventTap_ShouldBeValid() {
+        // Given & When
+        // Initialization happens in setUp()
+        
+        // Then
+        XCTAssertNotNil(mockEventTap, "MockEventTap should be initialized")
+        XCTAssertFalse(mockEventTap.isHotkeyRegistered(), "MockEventTap should start with no registered hotkey")
+    }
+    
+    func testGlobalAccessibilityManager_ShouldHaveAnimationSystem() {
+        // Given & When
+        // Initialization happens in setUp()
+        
+        // Then
+        XCTAssertNotNil(globalManager.animationSystem, "GlobalAccessibilityManager should have an animation system")
+    }
+    
+    // MARK: - Hotkey Registration Tests
+    
+    func testHotkeyRegistration_ShouldWorkWithMockEventTap() async {
+        // Given
+        let hotkey = GlobalHotkey(keyCode: 49, modifierFlags: [.command, .shift], identifier: "TEST_HOTKEY")
+        
+        // When
+        let registrationResult = await globalManager.registerHotkey(hotkey)
+        
+        // Then
+        XCTAssertTrue(registrationResult, "Hotkey should register successfully with mock event tap")
+    }
+    
+    func testHotkeyRegistration_ShouldHandleInvalidHotkey() async {
+        // Given
+        let invalidHotkey = GlobalHotkey(keyCode: 0, modifierFlags: [], identifier: "INVALID_HOTKEY")
+        
+        // When
+        let registrationResult = await globalManager.registerHotkey(invalidHotkey)
+        
+        // Then
+        // The mock event tap should handle invalid hotkeys gracefully
+        XCTAssertTrue(registrationResult, "Mock event tap should handle invalid hotkeys")
+    }
+    
+    // MARK: - Event Tap Integration Tests
+    
+    func testEventTapIntegration_ShouldWorkWithMock() {
+        // Given & When
+        // MockEventTap is initialized in setUp()
+        
+        // Then
+        XCTAssertFalse(mockEventTap.isHotkeyRegistered(), "MockEventTap should start with no registered hotkey")
+        XCTAssertNil(mockEventTap.getRegisteredHotkey(), "MockEventTap should start with no registered hotkey")
+    }
+    
+    func testEventTapValidation_ShouldWorkWithMock() {
+        // Given
+        let validHotkey = GlobalHotkey(keyCode: 49, modifierFlags: [.command, .shift], identifier: "VALID_HOTKEY")
+        let invalidHotkey = GlobalHotkey(keyCode: 0, modifierFlags: [], identifier: "INVALID_HOTKEY")
+        
+        // When & Then
+        let validResult = mockEventTap.validateHotkey(validHotkey)
+        let invalidResult = mockEventTap.validateHotkey(invalidHotkey)
+        
+        // Mock should handle validation
+        XCTAssertNil(validResult, "Valid hotkey should pass validation in mock")
+        XCTAssertNotNil(invalidResult, "Invalid hotkey should fail validation in mock")
+    }
+    
+    // MARK: - Animation System Tests
+    
+    func testAnimationSystem_ShouldBeAccessible() {
+        // Given & When
+        // Animation system is initialized in setUp()
+        
+        // Then
+        XCTAssertNotNil(globalManager.animationSystem, "Animation system should be accessible")
+    }
+    
+    // MARK: - Error Handling Tests
+    
+    func testErrorHandling_ShouldWorkWithMock() {
+        // Given
+        let invalidHotkey = GlobalHotkey(keyCode: 0, modifierFlags: [], identifier: "INVALID_HOTKEY")
+        
+        // When
+        let validationError = mockEventTap.validateHotkey(invalidHotkey)
+        
+        // Then
+        XCTAssertNotNil(validationError, "Mock should return validation error for invalid hotkey")
+        XCTAssertTrue(validationError?.localizedDescription.contains("Invalid") == true || 
+                     validationError?.localizedDescription.contains("No modifiers") == true,
+                     "Error should contain appropriate message")
+    }
+}

@@ -1,0 +1,149 @@
+name: Cursor MCP Connection Tests
+
+on:
+  pull_request:
+    paths:
+      - 'Sources/SiriMacApp/MCPIntegration/**'
+      - 'Tests/SiriMacAppTests/MCPIntegration/**'
+      - 'Scripts/test_cursor_mcp.sh'
+      - '.github/workflows/test-cursor-mcp.yml'
+  push:
+    branches:
+      - main
+      - develop
+    paths:
+      - 'Sources/SiriMacApp/MCPIntegration/**'
+      - 'Tests/SiriMacAppTests/MCPIntegration/**'
+      - 'Scripts/test_cursor_mcp.sh'
+  schedule:
+    # Run nightly at 2 AM UTC
+    - cron: '0 2 * * *'
+  workflow_dispatch:
+
+env:
+  XCODE_VERSION: '15.0'
+  SWIFT_VERSION: '5.9'
+
+jobs:
+  test-cursor-mcp:
+    name: Test Cursor MCP Connection
+    runs-on: macos-14
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+        
+    - name: Setup Xcode
+      uses: maxim-lobanov/setup-xcode@v1
+      with:
+        xcode-version: ${{ env.XCODE_VERSION }}
+        
+    - name: Setup Swift
+      uses: swift-actions/setup-swift@v1
+      with:
+        swift-version: ${{ env.SWIFT_VERSION }}
+        
+    - name: Cache Swift packages
+      uses: actions/cache@v3
+      with:
+        path: |
+          ~/.build
+          .build
+          Package.resolved
+        key: ${{ runner.os }}-swift-${{ hashFiles('Package.resolved') }}
+        restore-keys: |
+          ${{ runner.os }}-swift-
+          
+    - name: Setup test environment
+      run: |
+        ./Scripts/setup_cursor_test_env.sh
+        
+    - name: Run Cursor MCP tests
+      id: test
+      run: |
+        ./Scripts/test_cursor_mcp.sh --all --output-dir ./test-results/cursor-mcp
+      continue-on-error: true
+      
+    - name: Format test results
+      if: always()
+      run: |
+        ./Scripts/format_cursor_test_results.sh \
+          ./test-results/cursor-mcp/test-output.txt \
+          --format all \
+          --output-dir ./test-results/cursor-mcp
+        
+    - name: Upload test results
+      if: always()
+      uses: actions/upload-artifact@v3
+      with:
+        name: cursor-mcp-test-results
+        path: |
+          test-results/cursor-mcp/*.json
+          test-results/cursor-mcp/*.html
+          test-results/cursor-mcp/*.xml
+          test-results/cursor-mcp/*.txt
+          test-results/cursor-mcp/*.log
+        retention-days: 30
+        
+    - name: Parse test results
+      if: always()
+      id: results
+      run: |
+        if [ -f test-results/cursor-mcp/test-results.json ]; then
+          TOTAL=$(jq -r '.total_tests' test-results/cursor-mcp/test-results.json)
+          PASSED=$(jq -r '.passed' test-results/cursor-mcp/test-results.json)
+          FAILED=$(jq -r '.failed' test-results/cursor-mcp/test-results.json)
+          SUCCESS=$(jq -r '.success' test-results/cursor-mcp/test-results.json)
+          
+          echo "total=$TOTAL" >> $GITHUB_OUTPUT
+          echo "passed=$PASSED" >> $GITHUB_OUTPUT
+          echo "failed=$FAILED" >> $GITHUB_OUTPUT
+          echo "success=$SUCCESS" >> $GITHUB_OUTPUT
+        else
+          echo "total=0" >> $GITHUB_OUTPUT
+          echo "passed=0" >> $GITHUB_OUTPUT
+          echo "failed=0" >> $GITHUB_OUTPUT
+          echo "success=false" >> $GITHUB_OUTPUT
+        fi
+        
+    - name: Comment PR with results
+      if: github.event_name == 'pull_request' && always()
+      uses: actions/github-script@v6
+      with:
+        script: |
+          const fs = require('fs');
+          let comment = '## 🧪 Cursor MCP Connection Tests\n\n';
+          
+          try {
+            const results = JSON.parse(fs.readFileSync('test-results/cursor-mcp/test-results.json', 'utf8'));
+            comment += `**Total Tests:** ${results.total_tests}\n`;
+            comment += `**Passed:** ${results.passed} ✅\n`;
+            comment += `**Failed:** ${results.failed} ${results.failed > 0 ? '❌' : ''}\n`;
+            comment += `**Duration:** ${results.duration_seconds}s\n\n`;
+            
+            if (results.failed > 0) {
+              comment += '⚠️ Some tests failed. Check the test results artifact for details.\n';
+            } else {
+              comment += '✅ All tests passed!\n';
+            }
+          } catch (error) {
+            comment += '❌ Failed to parse test results. Check the workflow logs.\n';
+          }
+          
+          comment += '\n[View detailed results]( artifacts/cursor-mcp-test-results)';
+          
+          github.rest.issues.createComment({
+            issue_number: context.issue.number,
+            owner: context.repo.owner,
+            repo: context.repo.repo,
+            body: comment
+          });
+          
+    - name: Fail if tests failed
+      if: steps.results.outputs.success == 'false'
+      run: |
+        echo "Tests failed! Check the logs above for details."
+        exit 1
+

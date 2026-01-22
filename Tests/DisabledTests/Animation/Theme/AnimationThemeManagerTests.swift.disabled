@@ -1,0 +1,51 @@
+// Project 3 Task 3.0.4: Animation System Theming and Customization
+// TDD tests for AnimationThemeManager and theming logic
+
+import XCTest
+@testable import SiriMacApp
+
+// @MainActor
+final class AnimationThemeManagerTests: XCTestCase {
+    
+    @MainActor
+    func testDefaultThemeIsGentle() {
+        let themeManager = AnimationThemeManager()
+        XCTAssertEqual(themeManager.selectedTheme, .gentle)
+    }
+    
+    @MainActor
+    func testRegisterAndSelectCustomTheme() {
+        let themeManager = AnimationThemeManager()
+        let custom = AnimationTheme(
+            id: "custom1",
+            name: "Custom",
+            description: "Custom theme for testing.",
+            curve: .easeIn,
+            duration: 0.42,
+            accessibilityAware: false,
+            highContrast: true,
+            reducedMotion: false
+        )
+        themeManager.registerTheme(custom)
+        XCTAssertTrue(themeManager.availableThemes.contains(custom))
+        themeManager.selectTheme(custom)
+        XCTAssertEqual(themeManager.selectedTheme, custom)
+    }
+    
+    @MainActor
+    func testPersistenceOfSelectedTheme() {
+        let themeManager = AnimationThemeManager()
+        let expressive = AnimationTheme.expressive
+        themeManager.selectTheme(expressive)
+        let newManager = AnimationThemeManager()
+        XCTAssertEqual(newManager.selectedTheme, expressive)
+    }
+    
+    @MainActor
+    func testAccessibilityFlags() {
+        let minimal = AnimationTheme.minimal
+        XCTAssertTrue(minimal.reducedMotion)
+        XCTAssertFalse(minimal.highContrast)
+        XCTAssertTrue(minimal.accessibilityAware)
+    }
+} 

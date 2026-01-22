@@ -1,0 +1,629 @@
+import Foundation
+@testable import SiriMacApp
+
+/// Mock Hotkey System - Task 4.1 RED PHASE
+/// Comprehensive mock implementations for hotkey system testing
+/// Provides realistic behavior simulation for all hotkey operations
+
+// MARK: - Mock Hotkey Manager
+
+class MockHotkeyManager: HotkeyManagerProtocol {
+    
+    // MARK: - State Management
+    
+    var registeredHotkeys: [String: CustomHotkey] = [:]
+    var observers: [(HotkeyChangeNotification) -> Void] = []
+    var currentConfiguration: HotkeyConfiguration?
+    
+    // MARK: - Test Control Properties
+    
+    var shouldSimulateRegistrationFailure = false
+    var shouldSimulateSystemConflict = false
+    var shouldSimulateValidationFailure = false
+    var shouldSimulateNetworkDelay = false
+    var registrationDelay: TimeInterval = 0.01
+    
+    // MARK: - Call Tracking
+    
+    var loadConfigurationCallCount = 0
+    var saveConfigurationCallCount = 0
+    var registerHotkeyCallCount = 0
+    var unregisterHotkeyCallCount = 0
+    var lastRegisteredHotkey: CustomHotkey?
+    var lastUnregisteredHotkey: String?
+    
+    // MARK: - HotkeyManagerProtocol Implementation
+    
+    func loadConfiguration(completion: @escaping (Result<HotkeyConfiguration, Error>) -> Void) {
+        loadConfigurationCallCount += 1
+        
+        DispatchQueue.global().asyncAfter(deadline: .now() + (shouldSimulateNetworkDelay ? 0.1 : 0.001)) {
+            if let config = self.currentConfiguration {
+                completion(.success(config))
+            } else {
+                // Return default configuration
+                let defaultConfig = HotkeyConfiguration.defaultConfiguration()
+                self.currentConfiguration = defaultConfig
+                completion(.success(defaultConfig))
+            }
+        }
+    }
+    
+    func saveConfiguration(completion: @escaping (Result<Void, Error>) -> Void) {
+        saveConfigurationCallCount += 1
+        
+        DispatchQueue.global().asyncAfter(deadline: .now() + (shouldSimulateNetworkDelay ? 0.1 : 0.001)) {
+            if self.shouldSimulateValidationFailure {
+                completion(.failure(HotkeyError.validationFailed))
+            } else {
+                completion(.success(()))
+            }
+        }
+    }
+    
+    func registerHotkey(_ hotkey: CustomHotkey, completion: @escaping (Result<Void, Error>) -> Void) {
+        registerHotkeyCallCount += 1
+        lastRegisteredHotkey = hotkey
+        
+        DispatchQueue.global().asyncAfter(deadline: .now() + registrationDelay) {
+            if self.shouldSimulateRegistrationFailure {
+                completion(.failure(HotkeyError.registrationFailed))
+            } else if self.shouldSimulateSystemConflict {
+                completion(.failure(HotkeyError.systemConflict(hotkey.combination)))
+            } else {
+                self.registeredHotkeys[hotkey.combination] = hotkey
+                
+                // Notify observers
+                let notification = HotkeyChangeNotification(
+                    action: hotkey.action,
+                    oldHotkey: nil,
+                    newHotkey: hotkey.combination,
+                    changeType: .registered
+                )
+                self.notifyObservers(notification)
+                
+                completion(.success(()))
+            }
+        }
+    }
+    
+    func unregisterHotkey(_ combination: String, completion: @escaping (Result<Void, Error>) -> Void) {
+        unregisterHotkeyCallCount += 1
+        lastUnregisteredHotkey = combination
+        
+        DispatchQueue.global().asyncAfter(deadline: .now() + registrationDelay) {
+            if self.shouldSimulateRegistrationFailure {
+                completion(.failure(HotkeyError.unregistrationFailed))
+            } else {
+                let oldHotkey = self.registeredHotkeys.removeValue(forKey: combination)
+                
+                if let hotkey = oldHotkey {
+                    // Notify observers
+                    let notification = HotkeyChangeNotification(
+                        action: hotkey.action,
+                        oldHotkey: hotkey.combination,
+                        newHotkey: nil,
+                        changeType: .unregistered
+                    )
+                    self.notifyObservers(notification)
+                }
+                
+                completion(.success(()))
+            }
+        }
+    }
+    
+    func updatePrimaryHotkey(_ newHotkey: String, completion: @escaping (Result<Void, Error>) -> Void) {
+        DispatchQueue.global().asyncAfter(deadline: .now() + registrationDelay) {
+            if self.shouldSimulateValidationFailure {
+                completion(.failure(HotkeyError.invalidFormat))
+            } else {
+                let oldHotkey = self.currentConfiguration?.primary
+                self.currentConfiguration = HotkeyConfiguration(
+                    primary: newHotkey,
+                    isEnabled: self.currentConfiguration?.isEnabled ?? true,
+                    allowConflicts: self.currentConfiguration?.allowConflicts ?? false,
+                    customHotkeys: self.currentConfiguration?.customHotkeys ?? []
+                )
+                
+                // Notify observers
+                let notification = HotkeyChangeNotification(
+                    action: "primaryHotkey",
+                    oldHotkey: oldHotkey,
+                    newHotkey: newHotkey,
+                    changeType: .updated
+                )
+                self.notifyObservers(notification)
+                
+                completion(.success(()))
+            }
+        }
+    }
+    
+    func addHotkeyChangeObserver(_ observer: @escaping (HotkeyChangeNotification) -> Void) {
+        observers.append(observer)
+    }
+    
+    func removeHotkeyChangeObserver(at index: Int) {
+        guard index < observers.count else { return }
+        observers.remove(at: index)
+    }
+    
+    // MARK: - Helper Methods
+    
+    private func notifyObservers(_ notification: HotkeyChangeNotification) {
+        for observer in observers {
+            observer(notification)
+        }
+    }
+    
+    func reset() {
+        registeredHotkeys.removeAll()
+        observers.removeAll()
+        currentConfiguration = nil
+        loadConfigurationCallCount = 0
+        saveConfigurationCallCount = 0
+        registerHotkeyCallCount = 0
+        unregisterHotkeyCallCount = 0
+        lastRegisteredHotkey = nil
+        lastUnregisteredHotkey = nil
+        shouldSimulateRegistrationFailure = false
+        shouldSimulateSystemConflict = false
+        shouldSimulateValidationFailure = false
+        shouldSimulateNetworkDelay = false
+        registrationDelay = 0.01
+    }
+}
+
+// MARK: - Mock System Hotkey Detector
+
+class MockSystemHotkeyDetector: SystemHotkeyDetectorProtocol {
+    
+    // MARK: - State Management
+    
+    var systemHotkeys: Set<String> = [
+        "cmd+space",           // Spotlight
+        "cmd+tab",             // App Switcher
+        "cmd+shift+tab",       // Reverse App Switcher
+        "cmd+option+esc",      // Force Quit
+        "cmd+ctrl+space",      // Character Viewer
+        "cmd+shift+3",         // Screenshot
+        "cmd+shift+4",         // Screenshot Selection
+        "cmd+shift+5",         // Screenshot & Recording Options
+        "ctrl+up",             // Mission Control
+        "ctrl+down",           // Application Windows
+        "f11",                 // Show Desktop
+        "f12"                  // Dashboard
+    ]
+    
+    var registeredHotkeys: Set<String> = []
+    var conflictResolutions: [String: ConflictResolution] = [:]
+    
+    // MARK: - Test Control Properties
+    
+    var shouldSimulateSystemUnavailable = false
+    var shouldSimulateMemoryPressure = false
+    var shouldSimulateSlowDetection = false
+    var detectionDelay: TimeInterval = 0.001
+    
+    // MARK: - Call Tracking
+    
+    var detectConflictCallCount = 0
+    var registerWithSystemCallCount = 0
+    var unregisterFromSystemCallCount = 0
+    var lastCheckedHotkey: String?
+    
+    // MARK: - SystemHotkeyDetectorProtocol Implementation
+    
+    func detectConflict(for hotkey: String, completion: @escaping (Result<ConflictDetectionResult, Error>) -> Void) {
+        detectConflictCallCount += 1
+        lastCheckedHotkey = hotkey
+        
+        let delay = shouldSimulateSlowDetection ? 0.1 : detectionDelay
+        
+        DispatchQueue.global().asyncAfter(deadline: .now() + delay) {
+            if self.shouldSimulateSystemUnavailable {
+                completion(.failure(HotkeyError.systemUnavailable))
+                return
+            }
+            
+            if self.shouldSimulateMemoryPressure {
+                completion(.failure(HotkeyError.memoryPressure))
+                return
+            }
+            
+            let hasSystemConflict = self.systemHotkeys.contains(hotkey.lowercased())
+            let hasApplicationConflict = self.registeredHotkeys.contains(hotkey)
+            
+            let result = ConflictDetectionResult(
+                hotkey: hotkey,
+                hasSystemConflict: hasSystemConflict,
+                hasApplicationConflict: hasApplicationConflict,
+                systemConflictDetails: hasSystemConflict ? self.getSystemConflictDetails(for: hotkey) : nil,
+                applicationConflictDetails: hasApplicationConflict ? self.getApplicationConflictDetails(for: hotkey) : nil,
+                suggestedAlternatives: self.generateAlternatives(for: hotkey)
+            )
+            
+            completion(.success(result))
+        }
+    }
+    
+    func registerWithSystem(_ hotkey: String, completion: @escaping (Result<Void, Error>) -> Void) {
+        registerWithSystemCallCount += 1
+        
+        DispatchQueue.global().asyncAfter(deadline: .now() + detectionDelay) {
+            if self.shouldSimulateSystemUnavailable {
+                completion(.failure(HotkeyError.systemUnavailable))
+            } else if self.systemHotkeys.contains(hotkey.lowercased()) {
+                completion(.failure(HotkeyError.systemConflict(hotkey)))
+            } else {
+                self.registeredHotkeys.insert(hotkey)
+                completion(.success(()))
+            }
+        }
+    }
+    
+    func unregisterFromSystem(_ hotkey: String, completion: @escaping (Result<Void, Error>) -> Void) {
+        unregisterFromSystemCallCount += 1
+        
+        DispatchQueue.global().asyncAfter(deadline: .now() + detectionDelay) {
+            if self.shouldSimulateSystemUnavailable {
+                completion(.failure(HotkeyError.systemUnavailable))
+            } else {
+                self.registeredHotkeys.remove(hotkey)
+                completion(.success(()))
+            }
+        }
+    }
+    
+    func getSystemHotkeys() -> Set<String> {
+        return systemHotkeys
+    }
+    
+    func setConflictResolution(for hotkey: String, resolution: ConflictResolution) {
+        conflictResolutions[hotkey] = resolution
+    }
+    
+    // MARK: - Helper Methods
+    
+    private func getSystemConflictDetails(for hotkey: String) -> SystemConflictDetails {
+        switch hotkey.lowercased() {
+        case "cmd+space":
+            return SystemConflictDetails(
+                conflictingService: "Spotlight",
+                description: "Global search functionality",
+                canOverride: false,
+                overrideInstructions: "Cannot override system search shortcut"
+            )
+        case "cmd+tab":
+            return SystemConflictDetails(
+                conflictingService: "Application Switcher",
+                description: "Switch between applications",
+                canOverride: false,
+                overrideInstructions: "Cannot override system app switcher"
+            )
+        case "cmd+shift+3":
+            return SystemConflictDetails(
+                conflictingService: "Screenshot",
+                description: "Take full screen screenshot",
+                canOverride: true,
+                overrideInstructions: "Can be overridden in System Preferences > Keyboard > Shortcuts"
+            )
+        default:
+            return SystemConflictDetails(
+                conflictingService: "Unknown System Service",
+                description: "System hotkey",
+                canOverride: false,
+                overrideInstructions: "Check System Preferences for override options"
+            )
+        }
+    }
+    
+    private func getApplicationConflictDetails(for hotkey: String) -> ApplicationConflictDetails {
+        return ApplicationConflictDetails(
+            conflictingAction: "Previous Registration",
+            description: "Already registered for application use",
+            canReplace: true,
+            replacementInstructions: "Will replace existing registration"
+        )
+    }
+    
+    private func generateAlternatives(for hotkey: String) -> [String] {
+        let components = hotkey.lowercased().split(separator: "+")
+        guard let lastComponent = components.last else { return [] }
+        
+        var alternatives: [String] = []
+        
+        // Generate modifier variations
+        let baseModifiers = ["cmd", "option", "ctrl", "shift"]
+        let currentModifiers = Set(components.dropLast())
+        
+        for modifier in baseModifiers {
+            if !currentModifiers.contains(modifier) {
+                let newModifiers = (currentModifiers + [modifier]).sorted()
+                let alternative = newModifiers.joined(separator: "+") + "+\(lastComponent)"
+                alternatives.append(alternative)
+            }
+        }
+        
+        // Generate key variations
+        if let keyChar = lastComponent.first, keyChar.isLetter {
+            let alphabet = "abcdefghijklmnopqrstuvwxyz"
+            for char in alphabet {
+                if char != keyChar {
+                    let modifiers = components.dropLast().joined(separator: "+")
+                    let alternative = "\(modifiers)+\(char)"
+                    alternatives.append(alternative)
+                    if alternatives.count >= 5 { break } // Limit alternatives
+                }
+            }
+        }
+        
+        return alternatives
+    }
+    
+    func reset() {
+        systemHotkeys = [
+            "cmd+space", "cmd+tab", "cmd+shift+tab", "cmd+option+esc",
+            "cmd+ctrl+space", "cmd+shift+3", "cmd+shift+4", "cmd+shift+5",
+            "ctrl+up", "ctrl+down", "f11", "f12"
+        ]
+        registeredHotkeys.removeAll()
+        conflictResolutions.removeAll()
+        shouldSimulateSystemUnavailable = false
+        shouldSimulateMemoryPressure = false
+        shouldSimulateSlowDetection = false
+        detectionDelay = 0.001
+        detectConflictCallCount = 0
+        registerWithSystemCallCount = 0
+        unregisterFromSystemCallCount = 0
+        lastCheckedHotkey = nil
+    }
+}
+
+// MARK: - Mock Hotkey Validator
+
+class MockHotkeyValidator: HotkeyValidatorProtocol {
+    
+    // MARK: - Test Control Properties
+    
+    var shouldFailValidation = false
+    var shouldFailFormatValidation = false
+    var shouldSimulateSlowValidation = false
+    var validationDelay: TimeInterval = 0.001
+    
+    // MARK: - Call Tracking
+    
+    var validateHotkeyCallCount = 0
+    var validateFormatCallCount = 0
+    var lastValidatedHotkey: String?
+    var lastValidatedFormat: String?
+    
+    // MARK: - HotkeyValidatorProtocol Implementation
+    
+    func validateHotkey(_ hotkey: CustomHotkey, completion: @escaping (Result<ValidationResult, Error>) -> Void) {
+        validateHotkeyCallCount += 1
+        lastValidatedHotkey = hotkey.combination
+        
+        let delay = shouldSimulateSlowValidation ? 0.1 : validationDelay
+        
+        DispatchQueue.global().asyncAfter(deadline: .now() + delay) {
+            if self.shouldFailValidation {
+                completion(.failure(HotkeyError.validationFailed))
+            } else {
+                let result = ValidationResult(
+                    isValid: !self.shouldFailValidation,
+                    errors: self.shouldFailValidation ? [.invalidFormat] : [],
+                    warnings: self.generateWarnings(for: hotkey),
+                    suggestions: self.generateSuggestions(for: hotkey)
+                )
+                completion(.success(result))
+            }
+        }
+    }
+    
+    func validateFormat(_ format: String, completion: @escaping (Result<FormatValidationResult, Error>) -> Void) {
+        validateFormatCallCount += 1
+        lastValidatedFormat = format
+        
+        let delay = shouldSimulateSlowValidation ? 0.1 : validationDelay
+        
+        DispatchQueue.global().asyncAfter(deadline: .now() + delay) {
+            if self.shouldFailFormatValidation {
+                completion(.failure(HotkeyError.invalidFormat))
+            } else {
+                let isValidFormat = self.isValidHotkeyFormat(format)
+                let result = FormatValidationResult(
+                    format: format,
+                    isValid: isValidFormat && !self.shouldFailFormatValidation,
+                    errors: !isValidFormat || self.shouldFailFormatValidation ? [.invalidPattern] : [],
+                    normalizedFormat: self.normalizeFormat(format),
+                    components: self.parseComponents(format)
+                )
+                completion(.success(result))
+            }
+        }
+    }
+    
+    func validateConfiguration(_ configuration: HotkeyConfiguration, completion: @escaping (Result<ConfigurationValidationResult, Error>) -> Void) {
+        DispatchQueue.global().asyncAfter(deadline: .now() + validationDelay) {
+            if self.shouldFailValidation {
+                completion(.failure(HotkeyError.validationFailed))
+            } else {
+                let result = ConfigurationValidationResult(
+                    configuration: configuration,
+                    isValid: !self.shouldFailValidation,
+                    errors: self.shouldFailValidation ? [.configurationInvalid] : [],
+                    warnings: [],
+                    suggestions: []
+                )
+                completion(.success(result))
+            }
+        }
+    }
+    
+    // MARK: - Helper Methods
+    
+    private func isValidHotkeyFormat(_ format: String) -> Bool {
+        let pattern = #"^(cmd|option|ctrl|shift)(\+(cmd|option|ctrl|shift))*\+[a-zA-Z0-9]$"#
+        return format.range(of: pattern, options: .regularExpression) != nil
+    }
+    
+    private func normalizeFormat(_ format: String) -> String {
+        return format.lowercased().replacingOccurrences(of: " ", with: "")
+    }
+    
+    private func parseComponents(_ format: String) -> HotkeyComponents {
+        let parts = format.lowercased().split(separator: "+")
+        let modifiers = Set(parts.dropLast().map(String.init))
+        let key = parts.last.map(String.init) ?? ""
+        
+        return HotkeyComponents(
+            modifiers: modifiers,
+            key: key,
+            isValid: !modifiers.isEmpty && !key.isEmpty
+        )
+    }
+    
+    private func generateWarnings(for hotkey: CustomHotkey) -> [ValidationWarning] {
+        var warnings: [ValidationWarning] = []
+        
+        if hotkey.combination.contains("ctrl") && hotkey.combination.contains("cmd") {
+            warnings.append(.unusualModifierCombination)
+        }
+        
+        if hotkey.action.isEmpty {
+            warnings.append(.emptyAction)
+        }
+        
+        return warnings
+    }
+    
+    private func generateSuggestions(for hotkey: CustomHotkey) -> [ValidationSuggestion] {
+        var suggestions: [ValidationSuggestion] = []
+        
+        if !hotkey.combination.contains("cmd") && !hotkey.combination.contains("option") {
+            suggestions.append(.addStandardModifier)
+        }
+        
+        if hotkey.action.count < 3 {
+            suggestions.append(.useDescriptiveAction)
+        }
+        
+        return suggestions
+    }
+    
+    func reset() {
+        shouldFailValidation = false
+        shouldFailFormatValidation = false
+        shouldSimulateSlowValidation = false
+        validationDelay = 0.001
+        validateHotkeyCallCount = 0
+        validateFormatCallCount = 0
+        lastValidatedHotkey = nil
+        lastValidatedFormat = nil
+    }
+}
+
+// MARK: - Supporting Data Structures
+
+struct HotkeyChangeNotification {
+    let action: String
+    let oldHotkey: String?
+    let newHotkey: String?
+    let changeType: HotkeyChangeType
+}
+
+enum HotkeyChangeType {
+    case registered
+    case unregistered
+    case updated
+}
+
+struct ConflictDetectionResult {
+    let hotkey: String
+    let hasSystemConflict: Bool
+    let hasApplicationConflict: Bool
+    let systemConflictDetails: SystemConflictDetails?
+    let applicationConflictDetails: ApplicationConflictDetails?
+    let suggestedAlternatives: [String]
+}
+
+struct SystemConflictDetails {
+    let conflictingService: String
+    let description: String
+    let canOverride: Bool
+    let overrideInstructions: String
+}
+
+struct ApplicationConflictDetails {
+    let conflictingAction: String
+    let description: String
+    let canReplace: Bool
+    let replacementInstructions: String
+}
+
+enum ConflictResolution {
+    case override
+    case suggest
+    case block
+}
+
+struct ValidationResult {
+    let isValid: Bool
+    let errors: [ValidationError]
+    let warnings: [ValidationWarning]
+    let suggestions: [ValidationSuggestion]
+}
+
+struct FormatValidationResult {
+    let format: String
+    let isValid: Bool
+    let errors: [FormatValidationError]
+    let normalizedFormat: String
+    let components: HotkeyComponents
+}
+
+struct ConfigurationValidationResult {
+    let configuration: HotkeyConfiguration
+    let isValid: Bool
+    let errors: [ConfigurationValidationError]
+    let warnings: [ValidationWarning]
+    let suggestions: [ValidationSuggestion]
+}
+
+struct HotkeyComponents {
+    let modifiers: Set<String>
+    let key: String
+    let isValid: Bool
+}
+
+enum ValidationError {
+    case invalidFormat
+    case systemConflict
+    case applicationConflict
+}
+
+enum FormatValidationError {
+    case invalidPattern
+    case missingModifiers
+    case missingKey
+}
+
+enum ConfigurationValidationError {
+    case configurationInvalid
+    case primaryHotkeyInvalid
+    case customHotkeyInvalid
+}
+
+enum ValidationWarning {
+    case unusualModifierCombination
+    case emptyAction
+    case potentialConflict
+}
+
+enum ValidationSuggestion {
+    case addStandardModifier
+    case useDescriptiveAction
+    case tryAlternativeKey
+}

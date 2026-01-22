@@ -1,0 +1,81 @@
+warning: 'ai_macos_app_sergio': found 44 file(s) which are unhandled; explicitly declare them as resources or exclude from the target
+    /Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/Tests/SiriMacAppTests/HapticFeedbackIntegrationTests.swift.disabled
+    /Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/Tests/SiriMacAppTests/HighContrastModeTests.swift.disabled
+    /Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/Tests/SiriMacAppTests/SmoothTransitionsTests.swift.disabled
+    /Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/Tests/SiriMacAppTests/AnimationAnalyticsTests.swift.disabled
+    /Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/Tests/SiriMacAppTests/AccessibilityPermissionDialogTests.swift.disabled
+    /Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/Tests/SiriMacAppTests/AnimationAccessibilityComplianceTests.swift.disabled
+    /Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/Tests/SiriMacAppTests/AnimationEndToEndTests.swift.disabled
+    /Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/Tests/SiriMacAppTests/AnimationPerformanceBenchmarkingUITests.swift.disabled
+    /Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/Tests/SiriMacAppTests/HotkeyVisualFeedbackTests.swift.disabled
+    /Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/Tests/SiriMacAppTests/SubtaskDragAndDropTests.swift.disabled
+    /Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/Tests/SiriMacAppTests/AIViewTests.swift.disabled
+    /Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/Tests/SiriMacAppTests/VoiceOverSupportTests.swift.disabled
+    /Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/Tests/SiriMacAppTests/SharedTestTypes.swift.disabled
+    /Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/Tests/SiriMacAppTests/AccessibilityPermissionFallbackTests.swift.disabled
+    /Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/Tests/SiriMacAppTests/VisualFeedbackImprovementsTests.swift.disabled
+    /Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/Tests/SiriMacAppTests/QualityAssuranceFoundationTests.swift.disabled
+    /Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/Tests/SiriMacAppTests/AccessibilityIntegrationTests.swift.disabled
+    /Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/Tests/SiriMacAppTests/KeyboardNavigationTests.swift.disabled
+    /Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/Tests/SiriMacAppTests/AnimationAccessibilityComplianceValidatorTests.swift.disabled
+    /Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/Tests/SiriMacAppTests/AnimationQualityAssuranceFrameworkTests.swift.disabled
+    /Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/Tests/SiriMacAppTests/SmoothStateTransitionTests.swift.disabled
+    /Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/Tests/SiriMacAppTests/SubtaskManagementTests.swift.disabled
+    /Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/Tests/SiriMacAppTests/AnimationEndToEndUserJourneyUITests.swift.disabled
+    /Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/Tests/SiriMacAppTests/AccessibilityPermissionStatusMonitoringTests.swift.disabled
+    /Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/Tests/SiriMacAppTests/AnimationSystemIntegrationTests.swift.disabled
+    /Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/Tests/SiriMacAppTests/AnimationSystemQualityAssuranceTests.swift.disabled
+    /Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/Tests/SiriMacAppTests/AnimationThemeManagerTests.swift.disabled
+    /Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/Tests/SiriMacAppTests/MenuAppearanceAnimationTests.swift.disabled
+    /Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/Tests/SiriMacAppTests/AnimationMonitoringTests.swift.disabled
+    /Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/Tests/SiriMacAppTests/QualityDashboardIntegrationTests.swift.disabled
+    /Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/Tests/SiriMacAppTests/AccessibilityComprehensiveTests.swift.disabled
+    /Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/Tests/SiriMacAppTests/SubtaskDragAndDropUITests.swift.disabled
+    /Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/Tests/SiriMacAppTests/AnimationPerformanceBenchmarkTests.swift.disabled
+    /Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/Tests/SiriMacAppTests/AnimationReleaseTests.swift.disabled
+    /Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/Tests/SiriMacAppTests/HotkeyVisualFeedbackUITests.swift.disabled
+    /Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/Tests/SiriMacAppTests/ReducedMotionTests.swift.disabled
+    /Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/Tests/SiriMacAppTests/AnimationEndToEndCITests.swift.disabled
+    /Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/Tests/SiriMacAppTests/AnimationFeedbackTests.swift.disabled
+    /Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/Tests/SiriMacAppTests/AccessibilityEnhancementTests.swift.disabled
+    /Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/Tests/SiriMacAppTests/AnimationPerformanceMonitoringTests.swift.disabled
+    /Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/Tests/SiriMacAppTests/QualityDashboardViewTests.swift.disabled
+    /Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/Tests/SiriMacAppTests/AnimationQualityAssuranceTests.swift.disabled
+    /Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/Tests/SiriMacAppTests/README.md
+    /Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/Tests/SiriMacAppTests/AnimationAccessibilityComplianceUITests.swift.disabled
+warning: 'ai_macos_app_sergio': found 4 file(s) which are unhandled; explicitly declare them as resources or exclude from the target
+    /Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/Sources/SiriMacApp/SiriMacApp.entitlements
+    /Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/Sources/SiriMacApp/Assets.xcassets
+    /Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/Sources/SiriMacApp/Info.plist
+    /Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/Sources/SiriMacApp/Preview Content/Preview Assets.xcassets
+[0/1] Planning build
+Building for debugging...
+[0/6] Write sources
+[2/6] Write swift-version--58304C5D6DBC2206.txt
+[4/8] Compiling SiriMacApp AnimationDeploymentManager.swift
+/Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/Sources/SiriMacApp/AnimationDeploymentManager.swift:395:11: warning: 'catch' block is unreachable because no errors are thrown in 'do' block
+393 |             addDeploymentLog("Pre-deployment validation completed", level: .success)
+394 |             
+395 |         } catch {
+    |           `- warning: 'catch' block is unreachable because no errors are thrown in 'do' block
+396 |             result.success = false
+397 |             result.error = error.localizedDescription
+[5/8] Emitting module SiriMacApp
+[5/10] Write Objects.LinkFileList
+[6/10] Linking SiriMacApp
+[7/10] Applying SiriMacApp
+[9/12] Compiling SiriMacAppTests AnimationDeploymentTests.swift
+[10/12] Emitting module SiriMacAppTests
+[10/12] Write Objects.LinkFileList
+[11/12] Linking SiriMacAppPackageTests
+Build complete! (16.50s)
+error: Exited with unexpected signal code 4
+Test Suite 'Selected tests' started at 2025-07-07 11:08:37.646.
+Test Suite 'SiriMacAppPackageTests.xctest' started at 2025-07-07 11:08:37.649.
+Test Suite 'AnimationDeploymentTests' started at 2025-07-07 11:08:37.649.
+Test Case '-[SiriMacAppTests.AnimationDeploymentTests testCodeSigningWithoutConfiguration]' started.
+SiriMacApp/AnimationDeploymentManager.swift:142: Fatal error: PreDeploymentValidation failed (main deploy): developmentValidation=false, buildConfigurationValid=false, signingConfigurationValid=false
+◇ Test run started.
+↳ Testing Library Version: 124.4
+↳ Target Platform: x86_64-apple-macos14.0
+✔ Test run with 0 tests passed after 0.001 seconds.

@@ -1,0 +1,351 @@
+import XCTest
+@testable import SiriMacApp
+
+// MARK: - User Acceptance Tests (Task 5.2)
+
+/// Tests for user acceptance criteria related to VoiceOver accessibility functionality.
+/// These tests ensure that users can successfully enable and use VoiceOver features.
+@MainActor
+final class UserAcceptanceTests: XCTestCase {
+    
+    // MARK: - VoiceOver Enablement Tests
+    
+    /// Test that users can successfully enable VoiceOver accessibility
+    func testUserCanEnableAndUseVoiceOverAccessibility() async {
+        // Reset state before test
+        await AccessibilityManager.reset()
+        
+        // Given: User wants to enable VoiceOver
+        XCTAssertFalse(AccessibilityManager.voiceOverEnabled, "VoiceOver should be disabled initially")
+        
+        // When: User enables VoiceOver
+        let enablementSuccessful = AccessibilityManager.enableVoiceOver()
+        let voiceOverEnabled = AccessibilityManager.voiceOverEnabled
+        
+        // Then: VoiceOver should be enabled and accessible
+        XCTAssertTrue(enablementSuccessful, "VoiceOver enablement should succeed")
+        XCTAssertTrue(voiceOverEnabled, "VoiceOver should be enabled for user accessibility")
+    }
+    
+    /// Test that users can disable VoiceOver accessibility
+    func testUserCanDisableVoiceOverAccessibility() async {
+        // Reset state before test
+        await AccessibilityManager.reset()
+        
+        // Given: VoiceOver is enabled
+        AccessibilityManager.enableVoiceOver()
+        XCTAssertTrue(AccessibilityManager.voiceOverEnabled, "VoiceOver should be enabled initially")
+        
+        // When: User disables VoiceOver
+        let disablementSuccessful = AccessibilityManager.disableVoiceOver()
+        let voiceOverEnabled = AccessibilityManager.voiceOverEnabled
+        
+        // Then: VoiceOver should be disabled
+        XCTAssertTrue(disablementSuccessful, "VoiceOver disablement should succeed")
+        XCTAssertFalse(voiceOverEnabled, "VoiceOver should be disabled")
+    }
+    
+    // MARK: - VoiceOver Label Management Tests
+    
+    /// Test that users can assign VoiceOver labels to UI elements
+    func testVoiceOverAccessibilityEnabled() async {
+        // Reset state before test
+        await AccessibilityManager.reset()
+        
+        // Given: A basic accessibility scenario
+        let elementId = "MainActionButton"
+        let expectedLabel = "Activate Main Action"
+        
+        // When: User enables VoiceOver and assigns a label
+        AccessibilityManager.enableVoiceOver()
+        let labelAssigned = AccessibilityManager.assignVoiceOverLabel(to: elementId, label: expectedLabel)
+        let voiceOverEnabled = AccessibilityManager.voiceOverEnabled
+        let retrievedLabel = AccessibilityManager.getVoiceOverLabel(for: elementId)
+        
+        // Then: Should pass in GREEN phase
+        XCTAssertTrue(voiceOverEnabled, "VoiceOver should be enabled")
+        XCTAssertTrue(labelAssigned, "Label should be assigned successfully")
+        XCTAssertEqual(retrievedLabel, expectedLabel, "Retrieved label should match assigned label")
+    }
+    
+    /// Test that users can assign multiple labels to different elements
+    func testUserCanAssignMultipleVoiceOverLabels() async {
+        // Reset state before test
+        await AccessibilityManager.reset()
+        
+        // Given: Multiple UI elements
+        let buttonId = "SubmitButton"
+        let fieldId = "EmailField"
+        let buttonLabel = "Submit Form"
+        let fieldLabel = "Enter Email Address"
+        
+        // When: User assigns labels to multiple elements
+        AccessibilityManager.enableVoiceOver()
+        let buttonLabelAssigned = AccessibilityManager.assignVoiceOverLabel(to: buttonId, label: buttonLabel)
+        let fieldLabelAssigned = AccessibilityManager.assignVoiceOverLabel(to: fieldId, label: fieldLabel)
+        
+        // Then: All labels should be assigned correctly
+        XCTAssertTrue(buttonLabelAssigned, "Button label should be assigned")
+        XCTAssertTrue(fieldLabelAssigned, "Field label should be assigned")
+        XCTAssertEqual(AccessibilityManager.getVoiceOverLabel(for: buttonId), buttonLabel)
+        XCTAssertEqual(AccessibilityManager.getVoiceOverLabel(for: fieldId), fieldLabel)
+        XCTAssertEqual(AccessibilityManager.labelCount, 2, "Should have 2 labels assigned")
+    }
+    
+    /// Test that users can remove VoiceOver labels
+    func testUserCanRemoveVoiceOverLabels() async {
+        // Reset state before test
+        await AccessibilityManager.reset()
+        
+        // Given: A label is assigned to an element
+        let elementId = "TestButton"
+        let label = "Test Label"
+        AccessibilityManager.assignVoiceOverLabel(to: elementId, label: label)
+        XCTAssertEqual(AccessibilityManager.labelCount, 1, "Should have 1 label initially")
+        
+        // When: User removes the label
+        let removalSuccessful = AccessibilityManager.removeVoiceOverLabel(from: elementId)
+        
+        // Then: Label should be removed
+        XCTAssertTrue(removalSuccessful, "Label removal should succeed")
+        XCTAssertNil(AccessibilityManager.getVoiceOverLabel(for: elementId), "Label should be nil after removal")
+        XCTAssertEqual(AccessibilityManager.labelCount, 0, "Should have 0 labels after removal")
+    }
+    
+    // MARK: - Edge Cases and Validation Tests
+    
+    /// Test that empty element IDs are handled gracefully
+    func testEmptyElementIdHandling() async {
+        // Reset state before test
+        await AccessibilityManager.reset()
+        
+        // Given: Empty element ID
+        let emptyElementId = ""
+        let label = "Valid Label"
+        
+        // When: User tries to assign label to empty element ID
+        let assignmentSuccessful = AccessibilityManager.assignVoiceOverLabel(to: emptyElementId, label: label)
+        
+        // Then: Assignment should fail gracefully
+        XCTAssertFalse(assignmentSuccessful, "Assignment should fail for empty element ID")
+    }
+    
+    /// Test that empty labels are handled gracefully
+    func testEmptyLabelHandling() async {
+        // Reset state before test
+        await AccessibilityManager.reset()
+        
+        // Given: Empty label
+        let elementId = "ValidElement"
+        let emptyLabel = ""
+        
+        // When: User tries to assign empty label
+        let assignmentSuccessful = AccessibilityManager.assignVoiceOverLabel(to: elementId, label: emptyLabel)
+        
+        // Then: Assignment should fail gracefully
+        XCTAssertFalse(assignmentSuccessful, "Assignment should fail for empty label")
+    }
+    
+    /// Test that label checking works correctly
+    func testLabelCheckingFunctionality() async {
+        // Reset state before test
+        await AccessibilityManager.reset()
+        
+        // Given: A label is assigned
+        let elementId = "CheckButton"
+        let label = "Check Me"
+        AccessibilityManager.assignVoiceOverLabel(to: elementId, label: label)
+        
+        // When: User checks if specific labels are assigned
+        let correctLabelCheck = AccessibilityManager.isLabelAssigned(to: elementId, label: label)
+        let wrongLabelCheck = AccessibilityManager.isLabelAssigned(to: elementId, label: "Wrong Label")
+        let nonExistentElementCheck = AccessibilityManager.isLabelAssigned(to: "NonExistent", label: label)
+        
+        // Then: Label checking should work correctly
+        XCTAssertTrue(correctLabelCheck, "Correct label should be found")
+        XCTAssertFalse(wrongLabelCheck, "Wrong label should not be found")
+        XCTAssertFalse(nonExistentElementCheck, "Non-existent element should not have label")
+    }
+    
+    // MARK: - VoiceOver Navigation Tests
+    
+    /// Test that users can navigate between UI elements using VoiceOver
+    func testUserCanNavigateBetweenElementsWithVoiceOver() async {
+        // Reset state before test
+        await AccessibilityManager.reset()
+        
+        // GREEN: Use AccessibilityManager navigation functionality
+        
+        // Given: Multiple UI elements are available for navigation
+        let elements = ["Button1", "TextField1", "Button2", "Menu1"]
+        AccessibilityManager.setNavigationElements(elements)
+        
+        // Assign labels to elements for better VoiceOver experience
+        AccessibilityManager.assignVoiceOverLabel(to: "Button1", label: "First Button")
+        AccessibilityManager.assignVoiceOverLabel(to: "TextField1", label: "Text Input Field")
+        AccessibilityManager.assignVoiceOverLabel(to: "Button2", label: "Second Button")
+        AccessibilityManager.assignVoiceOverLabel(to: "Menu1", label: "Menu Options")
+        
+        // When: User navigates to the next element
+        let navigationSuccessful = AccessibilityManager.navigateToNext()
+        let focusedElement = AccessibilityManager.currentFocusedElement
+        let announcements = AccessibilityManager.recentAnnouncements
+        
+        // Then: Focus should move to next element and VoiceOver should announce it
+        XCTAssertTrue(navigationSuccessful, "Navigation to next element should succeed")
+        XCTAssertEqual(focusedElement, "TextField1", "Focus should move to the next element")
+        XCTAssertFalse(announcements.isEmpty, "VoiceOver should announce the focused element")
+        XCTAssertTrue(announcements.contains { $0.contains("Text Input Field") }, "VoiceOver should announce the focused element")
+    }
+    
+    /// Test that users can navigate backwards through UI elements
+    func testUserCanNavigateBackwardsWithVoiceOver() async {
+        // Reset state before test
+        await AccessibilityManager.reset()
+        
+        // GREEN: Use AccessibilityManager navigation functionality
+        
+        // Given: User is currently focused on the second element
+        let elements = ["Button1", "TextField1", "Button2", "Menu1"]
+        AccessibilityManager.setNavigationElements(elements)
+        
+        // Assign labels to elements
+        AccessibilityManager.assignVoiceOverLabel(to: "Button1", label: "First Button")
+        AccessibilityManager.assignVoiceOverLabel(to: "TextField1", label: "Text Input Field")
+        AccessibilityManager.assignVoiceOverLabel(to: "Button2", label: "Second Button")
+        AccessibilityManager.assignVoiceOverLabel(to: "Menu1", label: "Menu Options")
+        
+        // Set focus to Button2 (index 2)
+        for _ in 0..<2 {
+            AccessibilityManager.navigateToNext()
+        }
+        XCTAssertEqual(AccessibilityManager.currentFocusedElement, "Button2", "Should be focused on Button2 initially")
+        
+        // Clear previous announcements
+        AccessibilityManager.clearAnnouncements()
+        
+        // When: User navigates to the previous element
+        let navigationSuccessful = AccessibilityManager.navigateToPrevious()
+        let focusedElement = AccessibilityManager.currentFocusedElement
+        let announcements = AccessibilityManager.recentAnnouncements
+        
+        // Then: Focus should move to previous element and VoiceOver should announce it
+        XCTAssertTrue(navigationSuccessful, "Backward navigation should succeed")
+        XCTAssertEqual(focusedElement, "TextField1", "Focus should move to the previous element")
+        XCTAssertFalse(announcements.isEmpty, "VoiceOver should announce the focused element")
+        XCTAssertTrue(announcements.contains { $0.contains("Text Input Field") }, "VoiceOver should announce the focused element")
+    }
+    
+    /// Test wrap-around navigation: next from last wraps to first, previous from first wraps to last
+    func testWrapAroundNavigationWithVoiceOver() async {
+        await AccessibilityManager.reset()
+        let elements = ["A", "B", "C"]
+        AccessibilityManager.setNavigationElements(elements)
+        // Move focus to last element
+        for _ in 0..<2 { AccessibilityManager.navigateToNext() }
+        XCTAssertEqual(AccessibilityManager.currentFocusedElement, "C", "Should be focused on last element")
+        AccessibilityManager.clearAnnouncements()
+        // Next from last should wrap to first
+        let nextWrap = AccessibilityManager.navigateToNext()
+        let focusedAfterNext = AccessibilityManager.currentFocusedElement
+        let announcements = AccessibilityManager.recentAnnouncements
+        XCTAssertTrue(nextWrap, "Navigation should succeed")
+        XCTAssertEqual(focusedAfterNext, "A", "Should wrap to first element")
+        XCTAssertTrue(announcements.contains { $0.contains("A") }, "Should announce first element")
+        AccessibilityManager.clearAnnouncements()
+        // Previous from first should wrap to last
+        let prevWrap = AccessibilityManager.navigateToPrevious()
+        let focusedAfterPrev = AccessibilityManager.currentFocusedElement
+        let announcementsPrev = AccessibilityManager.recentAnnouncements
+        XCTAssertTrue(prevWrap, "Navigation should succeed")
+        XCTAssertEqual(focusedAfterPrev, "C", "Should wrap to last element")
+        XCTAssertTrue(announcementsPrev.contains { $0.contains("C") }, "Should announce last element")
+    }
+    
+    /// Test navigation with a single element
+    func testSingleElementNavigationWithVoiceOver() async {
+        await AccessibilityManager.reset()
+        let elements = ["OnlyOne"]
+        AccessibilityManager.setNavigationElements(elements)
+        AccessibilityManager.assignVoiceOverLabel(to: "OnlyOne", label: "The Only Element")
+        // Next should stay on the same element
+        let next = AccessibilityManager.navigateToNext()
+        let focused = AccessibilityManager.currentFocusedElement
+        let announcements = AccessibilityManager.recentAnnouncements
+        XCTAssertTrue(next, "Navigation should succeed")
+        XCTAssertEqual(focused, "OnlyOne", "Should stay on the only element")
+        XCTAssertTrue(announcements.contains { $0.contains("The Only Element") }, "Should announce the only element")
+        AccessibilityManager.clearAnnouncements()
+        // Previous should also stay on the same element
+        let prev = AccessibilityManager.navigateToPrevious()
+        let focusedPrev = AccessibilityManager.currentFocusedElement
+        let announcementsPrev = AccessibilityManager.recentAnnouncements
+        XCTAssertTrue(prev, "Navigation should succeed")
+        XCTAssertEqual(focusedPrev, "OnlyOne", "Should stay on the only element")
+        XCTAssertTrue(announcementsPrev.contains { $0.contains("The Only Element") }, "Should announce the only element")
+    }
+    
+    /// Test navigation with an empty navigation list
+    func testEmptyNavigationListWithVoiceOver() async {
+        await AccessibilityManager.reset()
+        AccessibilityManager.setNavigationElements([])
+        let next = AccessibilityManager.navigateToNext()
+        let prev = AccessibilityManager.navigateToPrevious()
+        let focused = AccessibilityManager.currentFocusedElement
+        let announcements = AccessibilityManager.recentAnnouncements
+        XCTAssertFalse(next, "Navigation should fail with empty list")
+        XCTAssertFalse(prev, "Navigation should fail with empty list")
+        XCTAssertNil(focused, "No element should be focused")
+        XCTAssertTrue(announcements.isEmpty, "No announcements should be made")
+    }
+    
+    /// Test that setting a new navigation list resets focus and announces the first element
+    func testFocusResetAndAnnouncementOnNewNavigationList() async {
+        await AccessibilityManager.reset()
+        let elements1 = ["A", "B", "C"]
+        AccessibilityManager.setNavigationElements(elements1)
+        // Move focus to C
+        for _ in 0..<2 { AccessibilityManager.navigateToNext() }
+        XCTAssertEqual(AccessibilityManager.currentFocusedElement, "C", "Should be focused on C")
+        AccessibilityManager.clearAnnouncements()
+        // Set a new navigation list
+        let elements2 = ["X", "Y", "Z"]
+        AccessibilityManager.setNavigationElements(elements2)
+        let focused = AccessibilityManager.currentFocusedElement
+        let announcements = AccessibilityManager.recentAnnouncements
+        XCTAssertEqual(focused, "X", "Focus should reset to first element of new list")
+        XCTAssertFalse(announcements.isEmpty, "Should announce new focus")
+        XCTAssertTrue(announcements.last?.contains("X") ?? false, "Should announce first element of new list")
+    }
+    
+    /// Test that announcement history is limited to the last 10 announcements
+    func testAnnouncementHistoryLimit() async {
+        await AccessibilityManager.reset()
+        let elements = (1...12).map { "E\($0)" }
+        AccessibilityManager.setNavigationElements(elements)
+        for _ in 0..<11 { AccessibilityManager.navigateToNext() }
+        let announcements = AccessibilityManager.recentAnnouncements
+        XCTAssertEqual(announcements.count, 10, "Announcement history should be limited to 10")
+        XCTAssertTrue(announcements.first?.contains("E3") ?? false, "Oldest should be E3 after 11 navigations")
+        XCTAssertTrue(announcements.last?.contains("E12") ?? false, "Newest should be E12")
+    }
+    
+    /// Test that custom focus order is respected
+    func testCustomFocusOrderRespected() async {
+        await AccessibilityManager.reset()
+        let elements = ["Menu", "Field", "Button"]
+        AccessibilityManager.setNavigationElements(elements)
+        AccessibilityManager.assignVoiceOverLabel(to: "Menu", label: "Menu Label")
+        AccessibilityManager.assignVoiceOverLabel(to: "Field", label: "Field Label")
+        AccessibilityManager.assignVoiceOverLabel(to: "Button", label: "Button Label")
+        // Navigate through all elements and collect focus order
+        var focusOrder: [String] = []
+        for _ in 0..<elements.count {
+            AccessibilityManager.navigateToNext()
+            if let focused = AccessibilityManager.currentFocusedElement {
+                focusOrder.append(focused)
+            }
+        }
+        XCTAssertEqual(focusOrder, ["Field", "Button", "Menu"], "Focus order should match custom order (circular)")
+    }
+} 

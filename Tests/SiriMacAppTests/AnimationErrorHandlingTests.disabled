@@ -1,0 +1,372 @@
+// Task 2.2.5: Enhanced Animation Error Handling (TDD)
+// This file contains comprehensive error handling tests for the animation system.
+import XCTest
+@testable import SiriMacApp
+
+@MainActor
+final class AnimationErrorHandlingTests: XCTestCase {
+    
+    var animationSystem: AnimationSystem!
+    var voiceOverManager: MockVoiceOverManager!
+    var errorHandler: AnimationErrorHandler!
+    
+    override func setUp() async throws {
+        voiceOverManager = MockVoiceOverManager()
+        animationSystem = AnimationSystem(voiceOverManager: voiceOverManager)
+        errorHandler = animationSystem.getErrorHandler()
+    }
+    
+    override func tearDown() async throws {
+        animationSystem = nil
+        voiceOverManager = nil
+        errorHandler = nil
+    }
+    
+    // MARK: - Error Handler Initialization Tests
+    
+    func testErrorHandlerInitialization() async throws {
+        XCTAssertNotNil(errorHandler)
+        XCTAssertEqual(errorHandler.getTotalErrorCount(), 0)
+        XCTAssertFalse(errorHandler.isInErrorState)
+        XCTAssertNil(errorHandler.lastError)
+    }
+    
+    // MARK: - Enhanced Error Type Tests
+    
+    func testAnimationErrorTypes() async throws {
+        // Test timing failure error
+        let timingError = AnimationError.timingFailure(duration: 0.5, reason: "Test timing failure")
+        XCTAssertNotNil(timingError.errorDescription)
+        XCTAssertTrue(timingError.errorDescription?.contains("timing failed") == true)
+        
+        // Test VoiceOver announcement failure error
+        let voiceOverError = AnimationError.voiceOverAnnouncementFailure(message: "Test message", reason: "Test reason")
+        XCTAssertNotNil(voiceOverError.errorDescription)
+        XCTAssertTrue(voiceOverError.errorDescription?.contains("VoiceOver announcement failed") == true)
+        
+        // Test delegate callback failure error
+        let delegateError = AnimationError.delegateCallbackFailure(type: .menuAppearance, reason: "Test delegate failure")
+        XCTAssertNotNil(delegateError.errorDescription)
+        XCTAssertTrue(delegateError.errorDescription?.contains("Delegate callback failed") == true)
+        
+        // Test system resource failure error
+        let resourceError = AnimationError.systemResourceFailure(resource: "GPU", reason: "Out of memory")
+        XCTAssertNotNil(resourceError.errorDescription)
+        XCTAssertTrue(resourceError.errorDescription?.contains("System resource 'GPU' failed") == true)
+        
+        // Test accessibility failure error
+        let accessibilityError = AnimationError.accessibilityFailure(feature: "VoiceOver", reason: "Service unavailable")
+        XCTAssertNotNil(accessibilityError.errorDescription)
+        XCTAssertTrue(accessibilityError.errorDescription?.contains("Accessibility feature 'VoiceOver' failed") == true)
+        
+        // Test fallback failure error
+        let fallbackError = AnimationError.fallbackFailure(
+            originalError: AnimationError.timingFailure(duration: 0.5, reason: "Original failure"),
+            fallbackError: AnimationError.systemResourceFailure(resource: "CPU", reason: "Fallback failure")
+        )
+        XCTAssertNotNil(fallbackError.errorDescription)
+        XCTAssertTrue(fallbackError.errorDescription?.contains("Fallback failed") == true)
+    }
+    
+    // MARK: - Enhanced Error Handling Tests
+    
+    func testHandleTimingFailureError() async throws {
+        let timingError = AnimationError.timingFailure(duration: 0.5, reason: "Test timing failure")
+        let result = await errorHandler.handleError(timingError, for: .menuAppearance)
+        
+        // Should attempt retry for timing failure
+        XCTAssertTrue(result)
+        XCTAssertNotNil(errorHandler.lastError)
+        XCTAssertEqual(errorHandler.getErrorCount(for: timingError), 1)
+        XCTAssertTrue(errorHandler.isInErrorState)
+    }
+    
+    func testHandleVoiceOverAnnouncementFailureError() async throws {
+        let voiceOverError = AnimationError.voiceOverAnnouncementFailure(message: "Test", reason: "Test")
+        let result = await errorHandler.handleError(voiceOverError, for: .menuAppearance)
+        
+        // Should skip VoiceOver announcement failures
+        XCTAssertTrue(result)
+        XCTAssertNotNil(errorHandler.lastError)
+        XCTAssertEqual(errorHandler.getErrorCount(for: voiceOverError), 1)
+    }
+    
+    func testHandleCriticalError() async throws {
+        let criticalError = AnimationError.accessibilityFailure(feature: "Test", reason: "Test")
+        let result = await errorHandler.handleError(criticalError, for: .menuAppearance)
+        
+        // Should abort for critical errors
+        XCTAssertFalse(result)
+        XCTAssertNotNil(errorHandler.lastError)
+        XCTAssertEqual(errorHandler.getErrorCount(for: criticalError), 1)
+    }
+    
+    func testHandleSystemResourceFailure() async throws {
+        let resourceError = AnimationError.systemResourceFailure(resource: "GPU", reason: "Out of memory")
+        let result = await errorHandler.handleError(resourceError, for: .menuAppearance)
+        
+        // Should use fallback for system resource failures
+        XCTAssertTrue(result)
+        XCTAssertNotNil(errorHandler.lastError)
+        XCTAssertEqual(errorHandler.getErrorCount(for: resourceError), 1)
+    }
+    
+    func testHandleFallbackFailure() async throws {
+        let fallbackError = AnimationError.fallbackFailure(
+            originalError: AnimationError.timingFailure(duration: 0.5, reason: "Original"),
+            fallbackError: AnimationError.systemResourceFailure(resource: "CPU", reason: "Fallback")
+        )
+        let result = await errorHandler.handleError(fallbackError, for: .menuAppearance)
+        
+        // Should abort for fallback failures
+        XCTAssertFalse(result)
+        XCTAssertNotNil(errorHandler.lastError)
+        XCTAssertEqual(errorHandler.getErrorCount(for: fallbackError), 1)
+    }
+    
+    // MARK: - Enhanced Error Tracking Tests
+    
+    func testErrorTracking() async throws {
+        let error1 = AnimationError.timingFailure(duration: 0.5, reason: "Test 1")
+        let error2 = AnimationError.timingFailure(duration: 0.5, reason: "Test 2")
+        
+        await errorHandler.handleError(error1, for: .menuAppearance)
+        await errorHandler.handleError(error2, for: .menuDisappearance)
+        
+        XCTAssertEqual(errorHandler.getTotalErrorCount(), 2)
+        XCTAssertEqual(errorHandler.getErrorCount(for: error1), 1)
+        XCTAssertEqual(errorHandler.getErrorCount(for: error2), 1)
+        XCTAssertNotNil(errorHandler.lastError)
+        XCTAssertTrue(errorHandler.isInErrorState)
+    }
+    
+    func testErrorHistoryLimit() async throws {
+        // Add many errors to test history limit
+        for i in 0..<150 {
+            let error = AnimationError.timingFailure(duration: 0.1, reason: "Test \(i)")
+            await errorHandler.handleError(error, for: .menuAppearance)
+        }
+        
+        // Should limit history to prevent memory issues
+        XCTAssertLessThanOrEqual(errorHandler.getTotalErrorCount(), 100)
+        XCTAssertTrue(errorHandler.getTotalErrorCount() > 50) // Should keep recent errors
+    }
+    
+    // MARK: - Error Recovery Strategy Tests
+    
+    func testRecoveryStrategyRetry() async throws {
+        let timingError = AnimationError.timingFailure(duration: 0.5, reason: "Test retry")
+        
+        // Set custom retry strategy
+        errorHandler.setRecoveryStrategy(.retry(maxAttempts: 5, delay: 0.1), for: timingError)
+        
+        let result = await errorHandler.handleError(timingError, for: .menuAppearance)
+        XCTAssertTrue(result)
+    }
+    
+    func testRecoveryStrategyFallback() async throws {
+        let resourceError = AnimationError.systemResourceFailure(resource: "GPU", reason: "Test fallback")
+        
+        // Set custom fallback strategy
+        errorHandler.setRecoveryStrategy(.fallback(animationType: .menuDisappearance), for: resourceError)
+        
+        let result = await errorHandler.handleError(resourceError, for: .menuAppearance)
+        XCTAssertTrue(result)
+    }
+    
+    func testRecoveryStrategySkip() async throws {
+        let voiceOverError = AnimationError.voiceOverAnnouncementFailure(message: "Test", reason: "Test skip")
+        
+        // Set custom skip strategy
+        errorHandler.setRecoveryStrategy(.skip, for: voiceOverError)
+        
+        let result = await errorHandler.handleError(voiceOverError, for: .menuAppearance)
+        XCTAssertTrue(result)
+    }
+    
+    func testRecoveryStrategyAbort() async throws {
+        let criticalError = AnimationError.accessibilityFailure(feature: "Test", reason: "Test abort")
+        
+        // Set custom abort strategy
+        errorHandler.setRecoveryStrategy(.abort, for: criticalError)
+        
+        let result = await errorHandler.handleError(criticalError, for: .menuAppearance)
+        XCTAssertFalse(result)
+    }
+    
+    // MARK: - Error Severity Tests
+    
+    func testErrorSeverityDetermination() async throws {
+        // Test warning severity (can retry)
+        let timingError = AnimationError.timingFailure(duration: 0.5, reason: "Test")
+        XCTAssertTrue(errorHandler.isErrorRecoverable(timingError))
+        
+        // Test info severity (can continue)
+        let voiceOverError = AnimationError.voiceOverAnnouncementFailure(message: "Test", reason: "Test")
+        XCTAssertTrue(errorHandler.isErrorRecoverable(voiceOverError))
+        
+        // Test critical severity (cannot recover)
+        let accessibilityError = AnimationError.accessibilityFailure(feature: "Test", reason: "Test")
+        XCTAssertFalse(errorHandler.isErrorRecoverable(accessibilityError))
+        
+        let resourceError = AnimationError.systemResourceFailure(resource: "Test", reason: "Test")
+        XCTAssertFalse(errorHandler.isErrorRecoverable(resourceError))
+        
+        let fallbackError = AnimationError.fallbackFailure(
+            originalError: AnimationError.timingFailure(duration: 0.5, reason: "Original"),
+            fallbackError: AnimationError.systemResourceFailure(resource: "Test", reason: "Fallback")
+        )
+        XCTAssertFalse(errorHandler.isErrorRecoverable(fallbackError))
+    }
+    
+    // MARK: - Error State Management Tests
+    
+    func testErrorStateReset() async throws {
+        let error = AnimationError.timingFailure(duration: 0.5, reason: "Test reset")
+        await errorHandler.handleError(error, for: .menuAppearance)
+        
+        XCTAssertTrue(errorHandler.isInErrorState)
+        XCTAssertNotNil(errorHandler.lastError)
+        
+        errorHandler.resetErrorState()
+        
+        XCTAssertFalse(errorHandler.isInErrorState)
+        XCTAssertNil(errorHandler.lastError)
+    }
+    
+    func testErrorHistoryClear() async throws {
+        let error1 = AnimationError.timingFailure(duration: 0.5, reason: "Test 1")
+        let error2 = AnimationError.voiceOverAnnouncementFailure(message: "Test", reason: "Test")
+        
+        await errorHandler.handleError(error1, for: .menuAppearance)
+        await errorHandler.handleError(error2, for: .menuDisappearance)
+        
+        XCTAssertEqual(errorHandler.getTotalErrorCount(), 2)
+        
+        errorHandler.clearErrorHistory()
+        
+        XCTAssertEqual(errorHandler.getTotalErrorCount(), 0)
+        XCTAssertFalse(errorHandler.isInErrorState)
+        XCTAssertNil(errorHandler.lastError)
+    }
+    
+    // MARK: - Error Pattern Matching Tests
+    
+    func testErrorPatternMatching() async throws {
+        let specificError = AnimationError.timingFailure(duration: 0.5, reason: "Specific reason")
+        let patternError = AnimationError.timingFailure(duration: 0.0, reason: "")
+        
+        // Set strategy for pattern
+        errorHandler.setRecoveryStrategy(.retry(maxAttempts: 3, delay: 0.1), for: patternError)
+        
+        let result = await errorHandler.handleError(specificError, for: .menuAppearance)
+        XCTAssertTrue(result)
+    }
+    
+    // MARK: - Integration Tests
+    
+    func testAnimationSystemErrorIntegration() async throws {
+        // Test that AnimationSystemError can be handled
+        let systemError = AnimationSystemError.invalidDuration(0.0)
+        
+        // Convert to AnimationError for handling
+        let animationError = AnimationError.systemResourceFailure(resource: "Duration", reason: systemError.localizedDescription)
+        
+        let result = await errorHandler.handleError(animationError, for: .menuAppearance)
+        XCTAssertTrue(result)
+    }
+    
+    func testErrorHandlerWithAnimationSystem() async throws {
+        // Test error handling during animation
+        let timingError = AnimationError.timingFailure(duration: 0.5, reason: "Animation timing failure")
+        
+        // Simulate animation error
+        let result = await errorHandler.handleError(timingError, for: .menuAppearance)
+        
+        XCTAssertTrue(result)
+        XCTAssertNotNil(errorHandler.lastError)
+        XCTAssertTrue(errorHandler.isInErrorState)
+    }
+    
+    // MARK: - Error Reporting Tests
+    
+    func testErrorReporting() async throws {
+        let error = AnimationError.timingFailure(duration: 0.5, reason: "Test reporting")
+        
+        // Handle error to trigger logging
+        await errorHandler.handleError(error, for: .menuAppearance)
+        
+        // Verify error is tracked and reported
+        XCTAssertNotNil(errorHandler.lastError)
+        XCTAssertEqual(errorHandler.getErrorCount(for: error), 1)
+        XCTAssertTrue(errorHandler.isInErrorState)
+    }
+    
+    func testMultipleErrorTypes() async throws {
+        let errors: [AnimationError] = [
+            .timingFailure(duration: 0.5, reason: "Timing issue"),
+            .voiceOverAnnouncementFailure(message: "Test", reason: "VoiceOver issue"),
+            .delegateCallbackFailure(type: .menuAppearance, reason: "Delegate issue"),
+            .systemResourceFailure(resource: "GPU", reason: "Resource issue"),
+            .accessibilityFailure(feature: "VoiceOver", reason: "Accessibility issue")
+        ]
+        
+        for error in errors {
+            await errorHandler.handleError(error, for: .menuAppearance)
+        }
+        
+        XCTAssertEqual(errorHandler.getTotalErrorCount(), errors.count)
+        XCTAssertNotNil(errorHandler.lastError)
+        XCTAssertTrue(errorHandler.isInErrorState)
+    }
+    
+    // MARK: - Performance Tests
+    
+    func testErrorHandlingPerformance() async throws {
+        let startTime = Date()
+        
+        // Handle multiple errors quickly
+        for i in 0..<100 {
+            let error = AnimationError.timingFailure(duration: 0.1, reason: "Performance test \(i)")
+            await errorHandler.handleError(error, for: .menuAppearance)
+        }
+        
+        let endTime = Date()
+        let duration = endTime.timeIntervalSince(startTime)
+        
+        // Should handle 100 errors in reasonable time (less than 1 second)
+        XCTAssertLessThan(duration, 1.0)
+        XCTAssertEqual(errorHandler.getTotalErrorCount(), 100)
+    }
+    
+    // MARK: - Error Recovery Tests
+    
+    func testErrorRecoveryAfterReset() async throws {
+        let error = AnimationError.timingFailure(duration: 0.5, reason: "Test recovery")
+        
+        // Handle error
+        await errorHandler.handleError(error, for: .menuAppearance)
+        XCTAssertTrue(errorHandler.isInErrorState)
+        
+        // Reset error state
+        errorHandler.resetErrorState()
+        XCTAssertFalse(errorHandler.isInErrorState)
+        
+        // Handle another error
+        let newError = AnimationError.voiceOverAnnouncementFailure(message: "Test", reason: "Test")
+        let result = await errorHandler.handleError(newError, for: .menuAppearance)
+        
+        XCTAssertTrue(result)
+        XCTAssertTrue(errorHandler.isInErrorState)
+    }
+    
+    func testCustomRecoveryStrategies() async throws {
+        let customError = AnimationError.timingFailure(duration: 0.5, reason: "Custom strategy test")
+        
+        // Set custom retry strategy with more attempts
+        errorHandler.setRecoveryStrategy(.retry(maxAttempts: 10, delay: 0.05), for: customError)
+        
+        let result = await errorHandler.handleError(customError, for: .menuAppearance)
+        XCTAssertTrue(result)
+    }
+}

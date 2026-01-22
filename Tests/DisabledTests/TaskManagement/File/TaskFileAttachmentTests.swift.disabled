@@ -1,0 +1,389 @@
+import XCTest
+@testable import SiriMacApp
+
+final class TaskFileAttachmentTests: XCTestCase {
+    
+    var taskManager: TaskManager!
+    var fileAttachmentManager: FileAttachmentManager!
+    
+    override func setUp() async throws {
+        try await super.setUp()
+        taskManager = await TaskManager.shared
+        fileAttachmentManager = await FileAttachmentManager.shared
+        await MainActor.run { TaskFileAttachmentTests.clearAllDataStatic() }
+    }
+    
+    override func tearDown() async throws {
+        await MainActor.run { TaskFileAttachmentTests.clearAllDataStatic() }
+        try await super.tearDown()
+    }
+    
+    @MainActor
+    static func clearAllDataStatic() {
+        let taskManager = TaskManager.shared
+        let fileAttachmentManager = FileAttachmentManager.shared
+        taskManager.tasks.removeAll()
+        taskManager.saveTasks()
+        fileAttachmentManager.clearAllAttachments()
+    }
+    
+    // MARK: - FileAttachment Model Tests
+    
+    func testFileAttachment_ShouldHaveValidProperties() {
+        // Given
+        let fileName = "document.pdf"
+        let filePath = "/path/to/document.pdf"
+        let fileSize = 1024
+        let attachment = FileAttachment(fileName: fileName, filePath: filePath, fileSize: fileSize)
+        
+        // Then
+        XCTAssertFalse(attachment.id.isEmpty)
+        XCTAssertEqual(attachment.fileName, fileName)
+        XCTAssertEqual(attachment.filePath, filePath)
+        XCTAssertEqual(attachment.fileSize, fileSize)
+        XCTAssertNotNil(attachment.attachedAt)
+        XCTAssertFalse(attachment.isDeleted)
+    }
+    
+    func testFileAttachment_ShouldGenerateUniqueIds() {
+        // Given & When
+        let attachment1 = FileAttachment(fileName: "file1.pdf", filePath: "/path1", fileSize: 100)
+        let attachment2 = FileAttachment(fileName: "file2.pdf", filePath: "/path2", fileSize: 200)
+        
+        // Then
+        XCTAssertNotEqual(attachment1.id, attachment2.id)
+    }
+    
+    func testFileAttachment_ShouldHandleEmptyFileName() {
+        // Given & When
+        let attachment = FileAttachment(fileName: "", filePath: "/path", fileSize: 100)
+        
+        // Then
+        XCTAssertEqual(attachment.fileName, "")
+        XCTAssertFalse(attachment.isDeleted)
+    }
+    
+    func testFileAttachment_ShouldHandleZeroFileSize() {
+        // Given & When
+        let attachment = FileAttachment(fileName: "empty.txt", filePath: "/path", fileSize: 0)
+        
+        // Then
+        XCTAssertEqual(attachment.fileSize, 0)
+    }
+    
+    // MARK: - FileAttachmentManager Tests
+    
+    @MainActor
+    func testAddFileToTask_ShouldAssociateFileWithTask() {
+        // Given
+        let task = taskManager.createTask(title: "Test Task", priority: .medium)
+        let fileName = "document.pdf"
+        let filePath = "/path/to/document.pdf"
+        let fileSize = 1024
+        
+        // When
+        let attachment = fileAttachmentManager.addFileToTask(fileName: fileName, filePath: filePath, fileSize: fileSize, task: task)
+        
+        // Then
+        XCTAssertNotNil(attachment)
+        XCTAssertEqual(attachment.fileName, fileName)
+        XCTAssertEqual(attachment.filePath, filePath)
+        XCTAssertEqual(attachment.fileSize, fileSize)
+        
+        let taskAttachments = fileAttachmentManager.getAttachmentsForTask(task)
+        XCTAssertEqual(taskAttachments.count, 1)
+        XCTAssertTrue(taskAttachments.contains { $0.id == attachment.id })
+    }
+    
+    @MainActor
+    func testAddFileToTask_ShouldHandleMultipleFiles() {
+        // Given
+        let task = taskManager.createTask(title: "Test Task", priority: .medium)
+        
+        // When
+        let attachment1 = fileAttachmentManager.addFileToTask(fileName: "file1.pdf", filePath: "/path1", fileSize: 100, task: task)
+        let attachment2 = fileAttachmentManager.addFileToTask(fileName: "file2.txt", filePath: "/path2", fileSize: 200, task: task)
+        
+        // Then
+        let taskAttachments = fileAttachmentManager.getAttachmentsForTask(task)
+        XCTAssertEqual(taskAttachments.count, 2)
+        XCTAssertTrue(taskAttachments.contains { $0.id == attachment1.id })
+        XCTAssertTrue(taskAttachments.contains { $0.id == attachment2.id })
+    }
+    
+    @MainActor
+    func testRemoveFileFromTask_ShouldDisassociateFileFromTask() {
+        // Given
+        let task = taskManager.createTask(title: "Test Task", priority: .medium)
+        let attachment = fileAttachmentManager.addFileToTask(fileName: "document.pdf", filePath: "/path", fileSize: 1024, task: task)
+        
+        // When
+        fileAttachmentManager.removeFileFromTask(attachment, task: task)
+        
+        // Then
+        let taskAttachments = fileAttachmentManager.getAttachmentsForTask(task)
+        XCTAssertEqual(taskAttachments.count, 0)
+        XCTAssertFalse(taskAttachments.contains { $0.id == attachment.id })
+    }
+    
+    @MainActor
+    func testRemoveFileFromTask_ShouldHandleNonExistentFile() {
+        // Given
+        let task = taskManager.createTask(title: "Test Task", priority: .medium)
+        let attachment = FileAttachment(fileName: "nonexistent.pdf", filePath: "/path", fileSize: 1024)
+        
+        // When
+        fileAttachmentManager.removeFileFromTask(attachment, task: task)
+        
+        // Then
+        let taskAttachments = fileAttachmentManager.getAttachmentsForTask(task)
+        XCTAssertEqual(taskAttachments.count, 0)
+    }
+    
+    @MainActor
+    func testGetAttachmentsForTask_ShouldReturnOnlyTaskAttachments() {
+        // Given
+        let task1 = taskManager.createTask(title: "Task 1", priority: .high)
+        let task2 = taskManager.createTask(title: "Task 2", priority: .medium)
+        
+        let attachment1 = fileAttachmentManager.addFileToTask(fileName: "file1.pdf", filePath: "/path1", fileSize: 100, task: task1)
+        let attachment2 = fileAttachmentManager.addFileToTask(fileName: "file2.txt", filePath: "/path2", fileSize: 200, task: task2)
+        
+        // When
+        let task1Attachments = fileAttachmentManager.getAttachmentsForTask(task1)
+        let task2Attachments = fileAttachmentManager.getAttachmentsForTask(task2)
+        
+        // Then
+        XCTAssertEqual(task1Attachments.count, 1)
+        XCTAssertEqual(task2Attachments.count, 1)
+        XCTAssertTrue(task1Attachments.contains { $0.id == attachment1.id })
+        XCTAssertTrue(task2Attachments.contains { $0.id == attachment2.id })
+        XCTAssertFalse(task1Attachments.contains { $0.id == attachment2.id })
+        XCTAssertFalse(task2Attachments.contains { $0.id == attachment1.id })
+    }
+    
+    @MainActor
+    func testGetAttachmentsForTask_ShouldReturnEmptyArrayForTaskWithoutAttachments() {
+        // Given
+        let task = taskManager.createTask(title: "Task Without Files", priority: .low)
+        
+        // When
+        let attachments = fileAttachmentManager.getAttachmentsForTask(task)
+        
+        // Then
+        XCTAssertEqual(attachments.count, 0)
+    }
+    
+    @MainActor
+    func testDeleteTask_ShouldRemoveAllAssociatedFiles() {
+        let task = taskManager.createTask(title: "Task to Delete", priority: .medium)
+        fileAttachmentManager.addFileToTask(fileName: "file1.pdf", filePath: "/path1", fileSize: 100, task: task)
+        fileAttachmentManager.addFileToTask(fileName: "file2.txt", filePath: "/path2", fileSize: 200, task: task)
+        taskManager.deleteTask(task)
+        let attachments = fileAttachmentManager.getAttachmentsForTask(task)
+        XCTAssertEqual(attachments.count, 0)
+    }
+    
+    // MARK: - File Validation Tests
+    
+    @MainActor
+    func testAddFileToTask_ShouldValidateFileSize() {
+        // Given
+        let task = taskManager.createTask(title: "Test Task", priority: .medium)
+        let largeFileSize = 100 * 1024 * 1024 // 100MB
+        
+        // When
+        let attachment = fileAttachmentManager.addFileToTask(fileName: "large.pdf", filePath: "/path", fileSize: largeFileSize, task: task)
+        
+        // Then
+        XCTAssertNotNil(attachment)
+        XCTAssertEqual(attachment.fileSize, largeFileSize)
+    }
+    
+    @MainActor
+    func testAddFileToTask_ShouldHandleSpecialCharactersInFileName() {
+        // Given
+        let task = taskManager.createTask(title: "Test Task", priority: .medium)
+        let fileName = "file with spaces & symbols (1).pdf"
+        
+        // When
+        let attachment = fileAttachmentManager.addFileToTask(fileName: fileName, filePath: "/path", fileSize: 1024, task: task)
+        
+        // Then
+        XCTAssertNotNil(attachment)
+        XCTAssertEqual(attachment.fileName, fileName)
+    }
+    
+    @MainActor
+    func testAddFileToTask_ShouldHandleUnicodeCharacters() {
+        // Given
+        let task = taskManager.createTask(title: "Test Task", priority: .medium)
+        let fileName = "文档.pdf"
+        
+        // When
+        let attachment = fileAttachmentManager.addFileToTask(fileName: fileName, filePath: "/path", fileSize: 1024, task: task)
+        
+        // Then
+        XCTAssertNotNil(attachment)
+        XCTAssertEqual(attachment.fileName, fileName)
+    }
+    
+    // MARK: - File Statistics Tests
+    
+    @MainActor
+    func testGetTaskFileStatistics_ShouldReturnCorrectCounts() {
+        // Given
+        let task = taskManager.createTask(title: "Test Task", priority: .medium)
+        fileAttachmentManager.addFileToTask(fileName: "file1.pdf", filePath: "/path1", fileSize: 100, task: task)
+        fileAttachmentManager.addFileToTask(fileName: "file2.txt", filePath: "/path2", fileSize: 200, task: task)
+        fileAttachmentManager.addFileToTask(fileName: "file3.doc", filePath: "/path3", fileSize: 300, task: task)
+        
+        // When
+        let stats = fileAttachmentManager.getTaskFileStatistics(task)
+        
+        // Then
+        XCTAssertEqual(stats.totalFiles, 3)
+        XCTAssertEqual(stats.totalSize, 600)
+        XCTAssertEqual(stats.averageFileSize, 200)
+    }
+    
+    @MainActor
+    func testGetTaskFileStatistics_ShouldHandleEmptyTask() {
+        // Given
+        let task = taskManager.createTask(title: "Empty Task", priority: .low)
+        
+        // When
+        let stats = fileAttachmentManager.getTaskFileStatistics(task)
+        
+        // Then
+        XCTAssertEqual(stats.totalFiles, 0)
+        XCTAssertEqual(stats.totalSize, 0)
+        XCTAssertEqual(stats.averageFileSize, 0)
+    }
+    
+    // MARK: - Data Persistence Tests
+    
+    @MainActor
+    func testFileAttachmentPersistence_ShouldSaveAndLoadAttachments() {
+        // Given
+        let task = taskManager.createTask(title: "Test Task", priority: .medium)
+        let attachment = fileAttachmentManager.addFileToTask(fileName: "document.pdf", filePath: "/path", fileSize: 1024, task: task)
+        
+        // When
+        let newFileAttachmentManager = FileAttachmentManager.shared
+        
+        // Then
+        let taskAttachments = newFileAttachmentManager.getAttachmentsForTask(task)
+        XCTAssertEqual(taskAttachments.count, 1)
+        XCTAssertTrue(taskAttachments.contains { $0.id == attachment.id })
+        XCTAssertEqual(taskAttachments.first?.fileName, attachment.fileName)
+    }
+    
+    @MainActor
+    func testFileAttachmentPersistence_ShouldMaintainTaskAssociations() {
+        // Given
+        let task1 = taskManager.createTask(title: "Task 1", priority: .high)
+        let task2 = taskManager.createTask(title: "Task 2", priority: .medium)
+        
+        fileAttachmentManager.addFileToTask(fileName: "file1.pdf", filePath: "/path1", fileSize: 100, task: task1)
+        fileAttachmentManager.addFileToTask(fileName: "file2.txt", filePath: "/path2", fileSize: 200, task: task2)
+        
+        // When
+        let newFileAttachmentManager = FileAttachmentManager.shared
+        
+        // Then
+        let task1Attachments = newFileAttachmentManager.getAttachmentsForTask(task1)
+        let task2Attachments = newFileAttachmentManager.getAttachmentsForTask(task2)
+        XCTAssertEqual(task1Attachments.count, 1)
+        XCTAssertEqual(task2Attachments.count, 1)
+    }
+    
+    // MARK: - Edge Cases and Error Handling
+    
+    @MainActor
+    func testAddFileToTask_ShouldHandleDuplicateFileNames() {
+        // Given
+        let task = taskManager.createTask(title: "Test Task", priority: .medium)
+        let fileName = "duplicate.pdf"
+        
+        // When
+        let attachment1 = fileAttachmentManager.addFileToTask(fileName: fileName, filePath: "/path1", fileSize: 100, task: task)
+        let attachment2 = fileAttachmentManager.addFileToTask(fileName: fileName, filePath: "/path2", fileSize: 200, task: task)
+        
+        // Then
+        XCTAssertNotEqual(attachment1.id, attachment2.id)
+        XCTAssertEqual(attachment1.fileName, attachment2.fileName)
+        
+        let taskAttachments = fileAttachmentManager.getAttachmentsForTask(task)
+        XCTAssertEqual(taskAttachments.count, 2)
+    }
+    
+    @MainActor
+    func testAddFileToTask_ShouldHandleVeryLongFileName() {
+        // Given
+        let task = taskManager.createTask(title: "Test Task", priority: .medium)
+        let longFileName = String(repeating: "a", count: 255) + ".pdf"
+        
+        // When
+        let attachment = fileAttachmentManager.addFileToTask(fileName: longFileName, filePath: "/path", fileSize: 1024, task: task)
+        
+        // Then
+        XCTAssertNotNil(attachment)
+        XCTAssertEqual(attachment.fileName, longFileName)
+    }
+    
+    @MainActor
+    func testRemoveFileFromTask_ShouldHandleAlreadyRemovedFile() {
+        // Given
+        let task = taskManager.createTask(title: "Test Task", priority: .medium)
+        let attachment = fileAttachmentManager.addFileToTask(fileName: "document.pdf", filePath: "/path", fileSize: 1024, task: task)
+        
+        // When
+        fileAttachmentManager.removeFileFromTask(attachment, task: task)
+        fileAttachmentManager.removeFileFromTask(attachment, task: task) // Remove again
+        
+        // Then
+        let taskAttachments = fileAttachmentManager.getAttachmentsForTask(task)
+        XCTAssertEqual(taskAttachments.count, 0)
+    }
+    
+    // MARK: - Performance Tests
+    
+    @MainActor
+    func testFileAttachmentPerformance() {
+        // Given
+        let task = taskManager.createTask(title: "Performance Test", priority: .medium)
+        let fileCount = 50
+        
+        // When & Then
+        measure {
+            for i in 0..<fileCount {
+                _ = fileAttachmentManager.addFileToTask(fileName: "file\(i).pdf", filePath: "/path\(i)", fileSize: 100 + i, task: task)
+            }
+        }
+    }
+    
+    @MainActor
+    func testGetAttachmentsPerformance() {
+        // Given
+        let task = taskManager.createTask(title: "Performance Test", priority: .medium)
+        let fileCount = 100
+        
+        for i in 0..<fileCount {
+            _ = fileAttachmentManager.addFileToTask(fileName: "file\(i).pdf", filePath: "/path\(i)", fileSize: 100 + i, task: task)
+        }
+        
+        // When & Then
+        measure {
+            _ = fileAttachmentManager.getAttachmentsForTask(task)
+        }
+    }
+}
+
+// MARK: - FileAttachmentStatistics Model
+
+struct FileAttachmentStatistics {
+    let totalFiles: Int
+    let totalSize: Int
+    let averageFileSize: Int
+} 

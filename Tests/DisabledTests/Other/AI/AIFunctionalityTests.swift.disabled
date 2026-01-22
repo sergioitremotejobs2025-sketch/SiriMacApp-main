@@ -1,0 +1,702 @@
+import XCTest
+import AppIntents
+@testable import SiriMacApp
+
+final class AIFunctionalityTests: XCTestCase {
+    
+    // MARK: - Text Summarization Tests
+    
+    func testSummarizeTextIntent_ShouldSummarizeLongText() async throws {
+        // Given
+        let intent = SummarizeTextIntent()
+        intent.text = "This is a very long text that contains many sentences and should be summarized by the AI. It has multiple paragraphs and covers various topics that need to be condensed into a shorter, more concise version."
+        
+        // When
+        let result = try await intent.perform()
+        
+        // Then
+        if let value = result.value {
+            XCTAssertFalse(value.isEmpty)
+            XCTAssertLessThan(value.count, intent.text.count) // Summary should be shorter
+            XCTAssertTrue(value.contains("summary") || value.count < intent.text.count)
+        } else {
+            XCTFail("Result value was nil")
+        }
+    }
+    
+    func testSummarizeTextIntent_ShouldFailWithEmptyText() async throws {
+        // Given
+        let intent = SummarizeTextIntent()
+        intent.text = ""
+        
+        // When & Then
+        do {
+            _ = try await intent.perform()
+            XCTFail("Should have thrown an error for empty text")
+        } catch {
+            XCTAssertTrue(error is AppIntentError)
+        }
+    }
+    
+    func testSummarizeTextIntent_ShouldFailWithVeryShortText() async throws {
+        // Given
+        let intent = SummarizeTextIntent()
+        intent.text = "Hi"
+        
+        // When & Then
+        do {
+            _ = try await intent.perform()
+            XCTFail("Should have thrown an error for very short text")
+        } catch {
+            XCTAssertTrue(error is AppIntentError)
+        }
+    }
+    
+    // MARK: - Sentiment Analysis Tests
+    
+    func testAnalyzeSentimentIntent_ShouldAnalyzePositiveText() async throws {
+        // Given
+        let intent = AnalyzeSentimentIntent()
+        intent.text = "I love this app! It's amazing and works perfectly."
+        
+        // When
+        let result = try await intent.perform()
+        
+        // Then
+        if let value = result.value {
+            XCTAssertFalse(value.isEmpty)
+            XCTAssertTrue(value.contains("positive") || value.contains("sentiment"))
+        } else {
+            XCTFail("Result value was nil")
+        }
+    }
+    
+    func testAnalyzeSentimentIntent_ShouldAnalyzeNegativeText() async throws {
+        // Given
+        let intent = AnalyzeSentimentIntent()
+        intent.text = "This is terrible. I hate it and it doesn't work at all."
+        
+        // When
+        let result = try await intent.perform()
+        
+        // Then
+        if let value = result.value {
+            XCTAssertFalse(value.isEmpty)
+            XCTAssertTrue(value.contains("negative") || value.contains("sentiment"))
+        } else {
+            XCTFail("Result value was nil")
+        }
+    }
+    
+    func testAnalyzeSentimentIntent_ShouldFailWithEmptyText() async throws {
+        // Given
+        let intent = AnalyzeSentimentIntent()
+        intent.text = ""
+        
+        // When & Then
+        do {
+            _ = try await intent.perform()
+            XCTFail("Should have thrown an error for empty text")
+        } catch {
+            XCTAssertTrue(error is AppIntentError)
+        }
+    }
+    
+    // MARK: - Smart Task Suggestions Tests
+    
+    func testGetTaskSuggestionsIntent_ShouldSuggestTasksBasedOnContext() async throws {
+        // Given
+        let intent = GetTaskSuggestionsIntent()
+        intent.context = "I have a meeting tomorrow morning"
+        
+        // When
+        let result = try await intent.perform()
+        
+        // Then
+        if let value = result.value {
+            XCTAssertFalse(value.isEmpty)
+            XCTAssertGreaterThanOrEqual(value.count, 1)
+            let containsKeyword = value.contains(where: { $0.localizedCaseInsensitiveContains("meeting") || $0.localizedCaseInsensitiveContains("prepare") })
+            XCTAssertTrue(containsKeyword)
+        } else {
+            XCTFail("Result value was nil")
+        }
+    }
+    
+    func testGetTaskSuggestionsIntent_ShouldFailWithEmptyContext() async throws {
+        // Given
+        let intent = GetTaskSuggestionsIntent()
+        intent.context = ""
+        
+        // When & Then
+        do {
+            _ = try await intent.perform()
+            XCTFail("Should have thrown an error for empty context")
+        } catch {
+            XCTAssertTrue(error is AppIntentError)
+        }
+    }
+    
+    // MARK: - AI Manager Tests
+    
+    @MainActor
+    func testAIManager_ShouldInitializeCorrectly() {
+        // Given & When
+        let aiManager = AIManager.shared
+        
+        // Then
+        XCTAssertNotNil(aiManager)
+    }
+    
+    func testAIManager_ShouldSummarizeText() async throws {
+        // Given
+        let aiManager = await AIManager.shared
+        let longText = "This is a very long text that needs to be summarized. It contains multiple sentences and should be condensed into a shorter version."
+        
+        // When
+        let summary = try await aiManager.summarizeText(longText)
+        
+        // Then
+        XCTAssertFalse(summary.isEmpty)
+        XCTAssertLessThan(summary.count, longText.count)
+    }
+    
+    func testAIManager_ShouldAnalyzeSentiment() async throws {
+        // Given
+        let aiManager = await AIManager.shared
+        let text = "I am very happy with this product!"
+        
+        // When
+        let sentiment = try await aiManager.analyzeSentiment(text)
+        
+        // Then
+        XCTAssertFalse(sentiment.isEmpty)
+        XCTAssertTrue(sentiment.contains("positive") || sentiment.contains("happy"))
+    }
+    
+    func testAIManager_ShouldGenerateTaskSuggestions() async throws {
+        // Given
+        let aiManager = await AIManager.shared
+        let context = "I have a project deadline next week"
+        
+        // When
+        let suggestions = try await aiManager.generateTaskSuggestions(context: context)
+        
+        // Then
+        XCTAssertFalse(suggestions.isEmpty)
+        XCTAssertGreaterThanOrEqual(suggestions.count, 1)
+    }
+    
+    // MARK: - Error Handling Tests
+    
+    func testAIManager_ShouldHandleNetworkErrors() async throws {
+        // Given
+        let aiManager = await AIManager.shared
+        let invalidText = String(repeating: "a", count: 10000) // Very long text to simulate error
+        
+        // When & Then
+        do {
+            _ = try await aiManager.summarizeText(invalidText)
+            // This might succeed with mock implementation, but we test error handling structure
+        } catch {
+            XCTAssertTrue(error is AIError)
+        }
+    }
+    
+    // MARK: - AI-Powered Note Summarization Tests
+    func testSummarizeNoteIntent_ShouldSummarizeNoteContent() async throws {
+        // Given
+        let intent = SummarizeNoteIntent()
+        intent.noteContent = "This is a long note about the project. It contains details and should be summarized by the AI."
+        // When
+        let result = try await intent.perform()
+        // Then
+        if let value = result.value {
+            XCTAssertFalse(value.isEmpty)
+            XCTAssertLessThan(value.count, intent.noteContent.count)
+            XCTAssertTrue(value.contains("summary") || value.count < intent.noteContent.count)
+        } else {
+            XCTFail("Result value was nil")
+        }
+    }
+    func testSummarizeNoteIntent_ShouldFailWithEmptyContent() async throws {
+        // Given
+        let intent = SummarizeNoteIntent()
+        intent.noteContent = ""
+        // When & Then
+        do {
+            _ = try await intent.perform()
+            XCTFail("Should have thrown an error for empty note content")
+        } catch {
+            XCTAssertTrue(error is AppIntentError)
+        }
+    }
+    func testAIManager_ShouldSummarizeNoteContent() async throws {
+        // Given
+        let aiManager = await AIManager.shared
+        let noteContent = "This is a long note about the project. It contains details and should be summarized by the AI."
+        // When
+        let summary = try await aiManager.summarizeNoteContent(noteContent)
+        // Then
+        XCTAssertFalse(summary.isEmpty)
+        XCTAssertLessThan(summary.count, noteContent.count)
+    }
+    
+    // MARK: - Task Auto-Categorization Tests
+    func testCategorizeTaskIntent_ShouldSuggestCategory() async throws {
+        // Given
+        let intent = CategorizeTaskIntent()
+        intent.taskDescription = "Finish the quarterly report for the finance department."
+        // When
+        let result = try await intent.perform()
+        // Then
+        if let value = result.value {
+            XCTAssertFalse(value.isEmpty)
+            XCTAssertTrue(["Work", "Personal", "Urgent"].contains(value))
+        } else {
+            XCTFail("Result value was nil")
+        }
+    }
+    func testCategorizeTaskIntent_ShouldFailWithEmptyDescription() async throws {
+        // Given
+        let intent = CategorizeTaskIntent()
+        intent.taskDescription = ""
+        // When & Then
+        do {
+            _ = try await intent.perform()
+            XCTFail("Should have thrown an error for empty task description")
+        } catch {
+            XCTAssertTrue(error is AppIntentError)
+        }
+    }
+    func testAIManager_ShouldCategorizeTask() async throws {
+        // Given
+        let aiManager = await AIManager.shared
+        let description = "Call mom and wish her happy birthday."
+        // When
+        let category = try await aiManager.categorizeTask(description)
+        // Then
+        XCTAssertFalse(category.isEmpty)
+        XCTAssertTrue(["Work", "Personal", "Urgent"].contains(category))
+    }
+    
+    // MARK: - Smart Reminders Tests
+    func testSuggestReminderIntent_ShouldSuggestReminderTime() async throws {
+        // Given
+        let intent = SuggestReminderIntent()
+        intent.text = "Doctor appointment tomorrow at 9am."
+        // When
+        let result = try await intent.perform()
+        // Then
+        if let value = result.value {
+            XCTAssertFalse(value.isEmpty)
+            XCTAssertTrue(value.contains("9am") || value.contains("tomorrow"))
+        } else {
+            XCTFail("Result value was nil")
+        }
+    }
+    func testSuggestReminderIntent_ShouldFailWithEmptyText() async throws {
+        // Given
+        let intent = SuggestReminderIntent()
+        intent.text = ""
+        // When & Then
+        do {
+            _ = try await intent.perform()
+            XCTFail("Should have thrown an error for empty text")
+        } catch {
+            XCTAssertTrue(error is AppIntentError)
+        }
+    }
+    func testAIManager_ShouldSuggestReminderTime() async throws {
+        // Given
+        let aiManager = await AIManager.shared
+        let text = "Submit the report by Friday."
+        // When
+        let reminder = try await aiManager.suggestReminderTime(text)
+        // Then
+        XCTAssertFalse(reminder.isEmpty)
+        XCTAssertTrue(reminder.contains("Friday") || reminder.contains("reminder"))
+    }
+    
+    // MARK: - Conversational AI Assistant Tests
+    func testConversationalAIIntent_ShouldRespondToQuestion() async throws {
+        // Given
+        let intent = ConversationalAIIntent()
+        intent.userInput = "What tasks do I have today?"
+        // When
+        let result = try await intent.perform()
+        // Then
+        if let value = result.value {
+            XCTAssertFalse(value.isEmpty)
+            XCTAssertTrue(value.localizedCaseInsensitiveContains("tasks") || value.localizedCaseInsensitiveContains("today"))
+        } else {
+            XCTFail("Result value was nil")
+        }
+    }
+    
+    func testConversationalAIIntent_ShouldFailWithEmptyInput() async throws {
+        // Given
+        let intent = ConversationalAIIntent()
+        intent.userInput = ""
+        // When & Then
+        do {
+            _ = try await intent.perform()
+            XCTFail("Should have thrown an error for empty input")
+        } catch {
+            XCTAssertTrue(error is AppIntentError)
+        }
+    }
+    
+    func testAIManager_ShouldRespondToConversation() async throws {
+        // Given
+        let aiManager = await AIManager.shared
+        let input = "Remind me to call John tomorrow."
+        // When
+        let response = try await aiManager.conversationalAIResponse(input)
+        // Then
+        XCTAssertFalse(response.isEmpty)
+        XCTAssertTrue(response.localizedCaseInsensitiveContains("remind") || response.localizedCaseInsensitiveContains("call"))
+    }
+    
+    // MARK: - Enhanced Conversational AI Tests
+    
+    func testConversationalAI_ShouldHandleTaskCreation() async throws {
+        // Given
+        let aiManager = await AIManager.shared
+        let input = "Create a task to buy groceries tomorrow"
+        
+        // When
+        let response = try await aiManager.conversationalAIResponse(input)
+        
+        // Then
+        XCTAssertFalse(response.isEmpty)
+        XCTAssertTrue(response.localizedCaseInsensitiveContains("create") || response.localizedCaseInsensitiveContains("task"))
+        XCTAssertTrue(response.localizedCaseInsensitiveContains("tomorrow"))
+    }
+    
+    func testConversationalAI_ShouldHandleTaskListing() async throws {
+        // Given
+        let aiManager = await AIManager.shared
+        let input = "Show me my tasks for today"
+        
+        // When
+        let response = try await aiManager.conversationalAIResponse(input)
+        
+        // Then
+        XCTAssertFalse(response.isEmpty)
+        XCTAssertTrue(response.localizedCaseInsensitiveContains("tasks") || response.localizedCaseInsensitiveContains("today"))
+        XCTAssertTrue(response.localizedCaseInsensitiveContains("3") || response.localizedCaseInsensitiveContains("complete"))
+    }
+    
+    func testConversationalAI_ShouldHandleNoteCreation() async throws {
+        // Given
+        let aiManager = await AIManager.shared
+        let input = "Create a note about my meeting with the client"
+        
+        // When
+        let response = try await aiManager.conversationalAIResponse(input)
+        
+        // Then
+        XCTAssertFalse(response.isEmpty)
+        XCTAssertTrue(response.localizedCaseInsensitiveContains("note") || response.localizedCaseInsensitiveContains("create"))
+        XCTAssertTrue(response.localizedCaseInsensitiveContains("meeting") || response.localizedCaseInsensitiveContains("client"))
+    }
+    
+    func testConversationalAI_ShouldHandleGreeting() async throws {
+        // Given
+        let aiManager = await AIManager.shared
+        let input = "Hello there!"
+        
+        // When
+        let response = try await aiManager.conversationalAIResponse(input)
+        
+        // Then
+        XCTAssertFalse(response.isEmpty)
+        XCTAssertTrue(response.localizedCaseInsensitiveContains("hello") || 
+                     response.localizedCaseInsensitiveContains("good morning") ||
+                     response.localizedCaseInsensitiveContains("good afternoon") ||
+                     response.localizedCaseInsensitiveContains("good evening"))
+        XCTAssertTrue(response.localizedCaseInsensitiveContains("assistant") || response.localizedCaseInsensitiveContains("help"))
+    }
+    
+    func testConversationalAI_ShouldHandleHelpRequest() async throws {
+        // Given
+        let aiManager = await AIManager.shared
+        let input = "What can you do?"
+        
+        // When
+        let response = try await aiManager.conversationalAIResponse(input)
+        
+        // Then
+        XCTAssertFalse(response.isEmpty)
+        XCTAssertTrue(response.localizedCaseInsensitiveContains("tasks") || response.localizedCaseInsensitiveContains("notes"))
+        XCTAssertTrue(response.localizedCaseInsensitiveContains("reminders") || response.localizedCaseInsensitiveContains("sentiment"))
+    }
+    
+    func testConversationalAI_ShouldHandleWeatherQuery() async throws {
+        // Given
+        let aiManager = await AIManager.shared
+        let input = "What's the weather like today?"
+        
+        // When
+        let response = try await aiManager.conversationalAIResponse(input)
+        
+        // Then
+        XCTAssertFalse(response.isEmpty)
+        XCTAssertTrue(response.localizedCaseInsensitiveContains("weather") || response.localizedCaseInsensitiveContains("today"))
+        XCTAssertTrue(response.localizedCaseInsensitiveContains("sunny") || response.localizedCaseInsensitiveContains("75°F"))
+    }
+    
+    func testConversationalAI_ShouldHandleTimeQuery() async throws {
+        // Given
+        let aiManager = await AIManager.shared
+        let input = "What time is it?"
+        
+        // When
+        let response = try await aiManager.conversationalAIResponse(input)
+        
+        // Then
+        XCTAssertFalse(response.isEmpty)
+        XCTAssertTrue(response.localizedCaseInsensitiveContains("currently") || response.localizedCaseInsensitiveContains("time"))
+    }
+    
+    func testConversationalAI_ShouldHandleSentimentAnalysis() async throws {
+        // Given
+        let aiManager = await AIManager.shared
+        let input = "Analyze the sentiment of this text: I love this product!"
+        
+        // When
+        let response = try await aiManager.conversationalAIResponse(input)
+        
+        // Then
+        XCTAssertFalse(response.isEmpty)
+        XCTAssertTrue(response.localizedCaseInsensitiveContains("sentiment") || response.localizedCaseInsensitiveContains("analyze"))
+        XCTAssertTrue(response.localizedCaseInsensitiveContains("positive") || response.localizedCaseInsensitiveContains("85%"))
+    }
+    
+    func testConversationalAI_ShouldHandleSummarization() async throws {
+        // Given
+        let aiManager = await AIManager.shared
+        let input = "Summarize this long text about artificial intelligence"
+        
+        // When
+        let response = try await aiManager.conversationalAIResponse(input)
+        
+        // Then
+        XCTAssertFalse(response.isEmpty)
+        XCTAssertTrue(response.localizedCaseInsensitiveContains("summarize") || response.localizedCaseInsensitiveContains("summary"))
+        XCTAssertTrue(response.localizedCaseInsensitiveContains("artificial intelligence") || response.localizedCaseInsensitiveContains("key summary"))
+    }
+    
+    func testConversationalAI_ShouldHandlePriorityContext() async throws {
+        // Given
+        let aiManager = await AIManager.shared
+        let input = "Create an urgent task to finish the report"
+        
+        // When
+        let response = try await aiManager.conversationalAIResponse(input)
+        
+        // Then
+        XCTAssertFalse(response.isEmpty)
+        XCTAssertTrue(response.localizedCaseInsensitiveContains("urgent") || response.localizedCaseInsensitiveContains("high") || response.localizedCaseInsensitiveContains("priority"))
+    }
+    
+    func testConversationalAI_ShouldHandleCategoryContext() async throws {
+        // Given
+        let aiManager = await AIManager.shared
+        let input = "Create a work task to prepare the presentation"
+        
+        // When
+        let response = try await aiManager.conversationalAIResponse(input)
+        
+        // Then
+        XCTAssertFalse(response.isEmpty)
+        XCTAssertTrue(response.localizedCaseInsensitiveContains("work") || response.localizedCaseInsensitiveContains("category"))
+    }
+    
+    func testConversationalAI_ShouldHandleTimeContext() async throws {
+        // Given
+        let aiManager = await AIManager.shared
+        let input = "What tasks do I have tomorrow?"
+        
+        // When
+        let response = try await aiManager.conversationalAIResponse(input)
+        
+        // Then
+        XCTAssertFalse(response.isEmpty)
+        XCTAssertTrue(response.localizedCaseInsensitiveContains("tomorrow"))
+    }
+    
+    func testConversationalAI_ShouldHandleGeneralQuestions() async throws {
+        // Given
+        let aiManager = await AIManager.shared
+        let input = "How are you today?"
+        
+        // When
+        let response = try await aiManager.conversationalAIResponse(input)
+        
+        // Then
+        XCTAssertFalse(response.isEmpty)
+        XCTAssertTrue(response.localizedCaseInsensitiveContains("great") || response.localizedCaseInsensitiveContains("help"))
+    }
+    
+    func testConversationalAI_ShouldHandleGeneralStatements() async throws {
+        // Given
+        let aiManager = await AIManager.shared
+        let input = "I'm feeling overwhelmed with work"
+        
+        // When
+        let response = try await aiManager.conversationalAIResponse(input)
+        
+        // Then
+        XCTAssertFalse(response.isEmpty)
+        XCTAssertTrue(response.localizedCaseInsensitiveContains("overwhelmed") || response.localizedCaseInsensitiveContains("organize") || response.localizedCaseInsensitiveContains("tasks"))
+    }
+    
+    func testConversationalAI_ShouldHandleThankYou() async throws {
+        // Given
+        let aiManager = await AIManager.shared
+        let input = "Thank you for your help"
+        
+        // When
+        let response = try await aiManager.conversationalAIResponse(input)
+        
+        // Then
+        XCTAssertFalse(response.isEmpty)
+        XCTAssertTrue(response.localizedCaseInsensitiveContains("welcome") || response.localizedCaseInsensitiveContains("happy"))
+    }
+    
+    func testConversationalAI_ShouldHandleEmptyInput() async throws {
+        // Given
+        let aiManager = await AIManager.shared
+        let input = "   "
+        
+        // When & Then
+        do {
+            _ = try await aiManager.conversationalAIResponse(input)
+            XCTFail("Should have thrown an error for empty input")
+        } catch {
+            XCTAssertTrue(error is AIError)
+        }
+    }
+    
+    func testConversationalAI_ShouldHandleVeryShortInput() async throws {
+        // Given
+        let aiManager = await AIManager.shared
+        let input = "Hi"
+        
+        // When
+        let response = try await aiManager.conversationalAIResponse(input)
+        
+        // Then
+        XCTAssertFalse(response.isEmpty)
+        XCTAssertTrue(response.localizedCaseInsensitiveContains("hello") || 
+                     response.localizedCaseInsensitiveContains("good morning") ||
+                     response.localizedCaseInsensitiveContains("good afternoon") ||
+                     response.localizedCaseInsensitiveContains("good evening"))
+    }
+    
+    // MARK: - AI-Generated Task Titles Tests
+    func testGenerateTaskTitleIntent_ShouldGenerateTitle() async throws {
+        // Given
+        let intent = GenerateTaskTitleIntent()
+        intent.description = "Prepare a detailed financial report for the Q2 board meeting."
+        // When
+        let result = try await intent.perform()
+        // Then
+        if let value = result.value {
+            XCTAssertFalse(value.isEmpty)
+            XCTAssertTrue(value.localizedCaseInsensitiveContains("report") || value.localizedCaseInsensitiveContains("meeting"))
+        } else {
+            XCTFail("Result value was nil")
+        }
+    }
+    func testGenerateTaskTitleIntent_ShouldFailWithEmptyDescription() async throws {
+        // Given
+        let intent = GenerateTaskTitleIntent()
+        intent.description = ""
+        // When & Then
+        do {
+            _ = try await intent.perform()
+            XCTFail("Should have thrown an error for empty description")
+        } catch {
+            XCTAssertTrue(error is AppIntentError)
+        }
+    }
+    func testAIManager_ShouldGenerateTaskTitle() async throws {
+        // Given
+        let aiManager = await AIManager.shared
+        let description = "Schedule a call with the marketing team to discuss the new campaign."
+        // When
+        let title = try await aiManager.generateTaskTitle(description)
+        // Then
+        XCTAssertFalse(title.isEmpty)
+        XCTAssertTrue(title.localizedCaseInsensitiveContains("call") || title.localizedCaseInsensitiveContains("campaign"))
+    }
+    
+    // MARK: - Create Note from Summary Tests
+    func testCreateNoteFromSummaryIntent_ShouldCreateNoteWithAITitle() async throws {
+        // Given
+        let intent = CreateNoteFromSummaryIntent()
+        intent.summary = "This is a summary of a long text about artificial intelligence and machine learning."
+        intent.originalText = "This is the original long text about artificial intelligence and machine learning that was summarized."
+        
+        // When
+        let result = try await intent.perform()
+        
+        // Then
+        if let value = result.value {
+            XCTAssertFalse(value.isEmpty)
+            XCTAssertTrue(value.contains("Created note"))
+            XCTAssertTrue(value.contains("AI"))
+        } else {
+            XCTFail("Result value was nil")
+        }
+    }
+    
+    func testCreateNoteFromSummaryIntent_ShouldFailWithEmptySummary() async throws {
+        // Given
+        let intent = CreateNoteFromSummaryIntent()
+        intent.summary = ""
+        intent.originalText = "Some original text"
+        
+        // When & Then
+        do {
+            _ = try await intent.perform()
+            XCTFail("Should have thrown an error for empty summary")
+        } catch {
+            XCTAssertTrue(error is AppIntentError)
+        }
+    }
+    
+    func testCreateNoteFromSummaryIntent_ShouldFailWithEmptyOriginalText() async throws {
+        // Given
+        let intent = CreateNoteFromSummaryIntent()
+        intent.summary = "Some summary"
+        intent.originalText = ""
+        
+        // When & Then
+        do {
+            _ = try await intent.perform()
+            XCTFail("Should have thrown an error for empty original text")
+        } catch {
+            XCTAssertTrue(error is AppIntentError)
+        }
+    }
+    
+    func testAIManager_ShouldCreateNoteFromSummary() async throws {
+        // Given
+        let aiManager = await AIManager.shared
+        let summary = "AI summary of the text"
+        let originalText = "Original long text content"
+        
+        // When
+        let note = try await aiManager.createNoteFromSummary(summary: summary, originalText: originalText)
+        
+        // Then
+        XCTAssertFalse(note.title.isEmpty)
+        XCTAssertFalse(note.content.isEmpty)
+        XCTAssertTrue(note.title.contains("AI") || note.title.contains("Summary"))
+        XCTAssertTrue(note.content.contains(summary))
+    }
+} 

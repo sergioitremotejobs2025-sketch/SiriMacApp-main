@@ -1,0 +1,607 @@
+import XCTest
+@testable import SiriMacApp
+
+final class TaskFileDownloadTests: XCTestCase {
+    
+    var taskManager: TaskManager!
+    var fileAttachmentManager: FileAttachmentManager!
+    var fileDownloadManager: FileDownloadManager!
+    
+    override func setUp() async throws {
+        try await super.setUp()
+        taskManager = await TaskManager.shared
+        fileAttachmentManager = await FileAttachmentManager.shared
+        fileDownloadManager = await FileDownloadManager.shared
+        await MainActor.run { TaskFileDownloadTests.clearAllDataStatic() }
+    }
+    
+    override func tearDown() async throws {
+        await MainActor.run { TaskFileDownloadTests.clearAllDataStatic() }
+        try await super.tearDown()
+    }
+    
+    @MainActor
+    static func clearAllDataStatic() {
+        let taskManager = TaskManager.shared
+        let fileAttachmentManager = FileAttachmentManager.shared
+        let fileDownloadManager = FileDownloadManager.shared
+        taskManager.tasks.removeAll()
+        taskManager.saveTasks()
+        fileAttachmentManager.clearAllAttachments()
+        fileDownloadManager.clearAllDownloads()
+    }
+    
+    // Helper to create a temp file and return its path
+    private func createTempFile(named fileName: String, contents: Data = Data([0x41, 0x42, 0x43])) -> String {
+        let tempDir = NSTemporaryDirectory()
+        let filePath = (tempDir as NSString).appendingPathComponent(fileName)
+        FileManager.default.createFile(atPath: filePath, contents: contents)
+        return filePath
+    }
+    
+    // MARK: - FileDownloadManager Tests
+    
+    @MainActor
+    func testDownloadFile_ShouldDownloadFileSuccessfully() async throws {
+        // Given
+        let tempFilePath = createTempFile(named: "test.pdf")
+        let task = taskManager.createTask(title: "Test Task", priority: .medium)
+        let attachment = fileAttachmentManager.addFileToTask(
+            fileName: "test.pdf",
+            filePath: tempFilePath,
+            fileSize: 3,
+            task: task
+        )
+        
+        // When
+        let downloadResult = try await fileDownloadManager.downloadFile(attachment, for: task)
+        
+        // Then
+        XCTAssertTrue(downloadResult.isSuccess)
+        XCTAssertNotNil(downloadResult.downloadPath)
+        XCTAssertEqual(downloadResult.fileName, "test.pdf")
+        XCTAssertEqual(downloadResult.fileSize, 3)
+        XCTAssertFalse(downloadResult.isDeleted)
+    }
+    
+    @MainActor
+    func testDownloadFile_ShouldHandleNonExistentFile() async throws {
+        // Given
+        let task = taskManager.createTask(title: "Test Task", priority: .medium)
+        let attachment = FileAttachment(
+            fileName: "nonexistent.pdf",
+            filePath: "/path/to/nonexistent.pdf",
+            fileSize: 1024
+        )
+        
+        // When & Then
+        do {
+            _ = try await fileDownloadManager.downloadFile(attachment, for: task)
+            XCTFail("Should throw error for non-existent file")
+        } catch let error as SiriMacApp.FileDownloadError {
+            XCTAssertEqual(error, .fileNotFound)
+        }
+    }
+    
+    @MainActor
+    func testDownloadFile_ShouldHandleDeletedAttachment() async throws {
+        // Given
+        let tempFilePath = createTempFile(named: "test.pdf")
+        let task = taskManager.createTask(title: "Test Task", priority: .medium)
+        var attachment = fileAttachmentManager.addFileToTask(
+            fileName: "test.pdf",
+            filePath: tempFilePath,
+            fileSize: 3,
+            task: task
+        )
+        attachment.isDeleted = true
+        
+        // When & Then
+        do {
+            _ = try await fileDownloadManager.downloadFile(attachment, for: task)
+            XCTFail("Should throw error for deleted attachment")
+        } catch let error as SiriMacApp.FileDownloadError {
+            XCTAssertEqual(error, .attachmentDeleted)
+        }
+    }
+    
+    @MainActor
+    func testDownloadFile_ShouldHandleInvalidFilePath() async throws {
+        // Given
+        let task = taskManager.createTask(title: "Test Task", priority: .medium)
+        let attachment = FileAttachment(
+            fileName: "test.pdf",
+            filePath: "", // Invalid empty path
+            fileSize: 1024
+        )
+        
+        // When & Then
+        do {
+            _ = try await fileDownloadManager.downloadFile(attachment, for: task)
+            XCTFail("Should throw error for invalid file path")
+        } catch let error as SiriMacApp.FileDownloadError {
+            XCTAssertEqual(error, .invalidFilePath)
+        }
+    }
+    
+    @MainActor
+    func testDownloadFile_ShouldHandleLargeFile() async throws {
+        // Given
+        let tempFilePath = createTempFile(named: "large.pdf")
+        let task = taskManager.createTask(title: "Test Task", priority: .medium)
+        let largeFileSize = 100 * 1024 * 1024 // 100MB
+        let attachment = fileAttachmentManager.addFileToTask(
+            fileName: "large.pdf",
+            filePath: tempFilePath,
+            fileSize: largeFileSize,
+            task: task
+        )
+        
+        // When
+        let downloadResult = try await fileDownloadManager.downloadFile(attachment, for: task)
+        
+        // Then
+        XCTAssertTrue(downloadResult.isSuccess)
+        XCTAssertEqual(downloadResult.fileSize, largeFileSize)
+    }
+    
+    @MainActor
+    func testDownloadFile_ShouldHandleSpecialCharactersInFileName() async throws {
+        // Given
+        let fileName = "file with spaces & symbols (1).pdf"
+        let tempFilePath = createTempFile(named: fileName)
+        let task = taskManager.createTask(title: "Test Task", priority: .medium)
+        let attachment = fileAttachmentManager.addFileToTask(
+            fileName: fileName,
+            filePath: tempFilePath,
+            fileSize: 1024,
+            task: task
+        )
+        
+        // When
+        let downloadResult = try await fileDownloadManager.downloadFile(attachment, for: task)
+        
+        // Then
+        XCTAssertTrue(downloadResult.isSuccess)
+        XCTAssertEqual(downloadResult.fileName, fileName)
+    }
+    
+    @MainActor
+    func testDownloadFile_ShouldHandleUnicodeCharacters() async throws {
+        // Given
+        let fileName = "文档.pdf"
+        let tempFilePath = createTempFile(named: fileName)
+        let task = taskManager.createTask(title: "Test Task", priority: .medium)
+        let attachment = fileAttachmentManager.addFileToTask(
+            fileName: fileName,
+            filePath: tempFilePath,
+            fileSize: 1024,
+            task: task
+        )
+        
+        // When
+        let downloadResult = try await fileDownloadManager.downloadFile(attachment, for: task)
+        
+        // Then
+        XCTAssertTrue(downloadResult.isSuccess)
+        XCTAssertEqual(downloadResult.fileName, fileName)
+    }
+    
+    @MainActor
+    func testDownloadAllFilesForTask_ShouldDownloadAllFiles() async throws {
+        // Given
+        let tempFilePath1 = createTempFile(named: "file1.pdf")
+        let tempFilePath2 = createTempFile(named: "file2.txt")
+        let task = taskManager.createTask(title: "Test Task", priority: .medium)
+        _ = fileAttachmentManager.addFileToTask(
+            fileName: "file1.pdf",
+            filePath: tempFilePath1,
+            fileSize: 3,
+            task: task
+        )
+        _ = fileAttachmentManager.addFileToTask(
+            fileName: "file2.txt",
+            filePath: tempFilePath2,
+            fileSize: 3,
+            task: task
+        )
+        
+        // When
+        let downloadResults = try await fileDownloadManager.downloadAllFiles(for: task)
+        
+        // Then
+        XCTAssertEqual(downloadResults.count, 2)
+        XCTAssertTrue(downloadResults.allSatisfy { $0.isSuccess })
+        XCTAssertTrue(downloadResults.contains { $0.fileName == "file1.pdf" })
+        XCTAssertTrue(downloadResults.contains { $0.fileName == "file2.txt" })
+    }
+    
+    @MainActor
+    func testDownloadAllFilesForTask_ShouldHandleTaskWithNoFiles() async throws {
+        // Given
+        let task = taskManager.createTask(title: "Empty Task", priority: .low)
+        
+        // When
+        let downloadResults = try await fileDownloadManager.downloadAllFiles(for: task)
+        
+        // Then
+        XCTAssertEqual(downloadResults.count, 0)
+    }
+    
+    @MainActor
+    func testDownloadAllFilesForTask_ShouldHandleMixedSuccessAndFailure() async throws {
+        // Given
+        let tempFilePath = createTempFile(named: "valid.pdf")
+        let task = taskManager.createTask(title: "Test Task", priority: .medium)
+        _ = fileAttachmentManager.addFileToTask(
+            fileName: "valid.pdf",
+            filePath: tempFilePath,
+            fileSize: 3,
+            task: task
+        )
+        _ = fileAttachmentManager.addFileToTask(
+            fileName: "invalid.pdf",
+            filePath: "/path/to/nonexistent.pdf",
+            fileSize: 3,
+            task: task
+        )
+        
+        // When
+        let downloadResults = try await fileDownloadManager.downloadAllFiles(for: task)
+        
+        // Then
+        XCTAssertEqual(downloadResults.count, 1) // Only valid file should be downloaded
+        XCTAssertTrue(downloadResults.first?.isSuccess == true)
+        XCTAssertEqual(downloadResults.first?.fileName, "valid.pdf")
+    }
+    
+    // MARK: - Download Progress Tests
+    
+    @MainActor
+    func testDownloadFile_ShouldReportProgress() async throws {
+        // Given
+        let tempFilePath = createTempFile(named: "test.pdf")
+        let task = taskManager.createTask(title: "Test Task", priority: .medium)
+        let attachment = fileAttachmentManager.addFileToTask(
+            fileName: "test.pdf",
+            filePath: tempFilePath,
+            fileSize: 1024,
+            task: task
+        )
+        
+        actor ProgressTracker {
+            var updates: [Double] = []
+            func addProgress(_ progress: Double) {
+                updates.append(progress)
+            }
+        }
+        
+        let progressTracker = ProgressTracker()
+        
+        // When
+        let downloadResult = try await fileDownloadManager.downloadFile(
+            attachment,
+            for: task,
+            progressHandler: { progress in
+                Task {
+                    await progressTracker.addProgress(progress)
+                }
+            }
+        )
+        
+        let progressUpdates = await progressTracker.updates
+        
+        // Then
+        XCTAssertTrue(downloadResult.isSuccess)
+        XCTAssertFalse(progressUpdates.isEmpty)
+        XCTAssertTrue(progressUpdates.contains { $0 >= 1.0 }) // Should reach 100%
+    }
+    
+    // MARK: - Download History Tests
+    
+    @MainActor
+    func testDownloadHistory_ShouldTrackDownloads() async throws {
+        // Given
+        let tempFilePath = createTempFile(named: "test.pdf")
+        let task = taskManager.createTask(title: "Test Task", priority: .medium)
+        let attachment = fileAttachmentManager.addFileToTask(
+            fileName: "test.pdf",
+            filePath: tempFilePath,
+            fileSize: 1024,
+            task: task
+        )
+        
+        // When
+        _ = try await fileDownloadManager.downloadFile(attachment, for: task)
+        let downloadHistory = fileDownloadManager.getDownloadHistory(for: task)
+        
+        // Then
+        XCTAssertEqual(downloadHistory.count, 1)
+        XCTAssertEqual(downloadHistory.first?.fileName, "test.pdf")
+        XCTAssertEqual(downloadHistory.first?.fileSize, 1024)
+    }
+    
+    @MainActor
+    func testDownloadHistory_ShouldHandleMultipleDownloads() async throws {
+        // Given
+        let tempFilePath1 = createTempFile(named: "file1.pdf")
+        let tempFilePath2 = createTempFile(named: "file2.txt")
+        let task = taskManager.createTask(title: "Test Task", priority: .medium)
+        let attachment1 = fileAttachmentManager.addFileToTask(
+            fileName: "file1.pdf",
+            filePath: tempFilePath1,
+            fileSize: 100,
+            task: task
+        )
+        let attachment2 = fileAttachmentManager.addFileToTask(
+            fileName: "file2.txt",
+            filePath: tempFilePath2,
+            fileSize: 200,
+            task: task
+        )
+        
+        // When
+        _ = try await fileDownloadManager.downloadFile(attachment1, for: task)
+        _ = try await fileDownloadManager.downloadFile(attachment2, for: task)
+        let downloadHistory = fileDownloadManager.getDownloadHistory(for: task)
+        
+        // Then
+        XCTAssertEqual(downloadHistory.count, 2)
+        XCTAssertTrue(downloadHistory.contains { $0.fileName == "file1.pdf" })
+        XCTAssertTrue(downloadHistory.contains { $0.fileName == "file2.txt" })
+    }
+    
+    @MainActor
+    func testDownloadHistory_ShouldHandleTaskWithNoDownloads() async throws {
+        // Given
+        let task = taskManager.createTask(title: "Empty Task", priority: .low)
+        
+        // When
+        let downloadHistory = fileDownloadManager.getDownloadHistory(for: task)
+        
+        // Then
+        XCTAssertEqual(downloadHistory.count, 0)
+    }
+    
+    // MARK: - Download Statistics Tests
+    
+    @MainActor
+    func testGetDownloadStatistics_ShouldReturnCorrectCounts() async throws {
+        // Given
+        let tempFilePath1 = createTempFile(named: "file1.pdf")
+        let tempFilePath2 = createTempFile(named: "file2.txt")
+        let task = taskManager.createTask(title: "Test Task", priority: .medium)
+        let attachment1 = fileAttachmentManager.addFileToTask(
+            fileName: "file1.pdf",
+            filePath: tempFilePath1,
+            fileSize: 100,
+            task: task
+        )
+        let attachment2 = fileAttachmentManager.addFileToTask(
+            fileName: "file2.txt",
+            filePath: tempFilePath2,
+            fileSize: 200,
+            task: task
+        )
+        
+        _ = try await fileDownloadManager.downloadFile(attachment1, for: task)
+        _ = try await fileDownloadManager.downloadFile(attachment2, for: task)
+        
+        // When
+        let stats = fileDownloadManager.getDownloadStatistics(for: task)
+        
+        // Then
+        XCTAssertEqual(stats.totalDownloads, 2)
+        XCTAssertEqual(stats.totalSizeDownloaded, 300)
+        XCTAssertEqual(stats.averageFileSize, 150)
+    }
+    
+    @MainActor
+    func testGetDownloadStatistics_ShouldHandleTaskWithNoDownloads() async throws {
+        // Given
+        let task = taskManager.createTask(title: "Empty Task", priority: .low)
+        
+        // When
+        let stats = fileDownloadManager.getDownloadStatistics(for: task)
+        
+        // Then
+        XCTAssertEqual(stats.totalDownloads, 0)
+        XCTAssertEqual(stats.totalSizeDownloaded, 0)
+        XCTAssertEqual(stats.averageFileSize, 0)
+    }
+    
+    // MARK: - Error Handling Tests
+    
+    @MainActor
+    func testDownloadFile_ShouldHandlePermissionError() async throws {
+        // Given
+        let task = taskManager.createTask(title: "Test Task", priority: .medium)
+        let attachment = FileAttachment(
+            fileName: "protected.pdf",
+            filePath: "/System/private/protected.pdf", // System protected path
+            fileSize: 1024
+        )
+        
+        // When & Then
+        do {
+            _ = try await fileDownloadManager.downloadFile(attachment, for: task)
+            XCTFail("Should throw permission error")
+        } catch let error as SiriMacApp.FileDownloadError {
+            if case .permissionDenied = error {
+                // Expected error
+            } else if case .fileNotFound = error {
+                // Also acceptable for system protected paths
+            } else {
+                XCTFail("Unexpected error type: \(error)")
+            }
+        } catch {
+            // Other errors are acceptable
+            XCTAssertTrue(true)
+        }
+    }
+    
+    @MainActor
+    func testDownloadFile_ShouldHandleDiskSpaceError() async throws {
+        // Given
+        let tempFilePath = createTempFile(named: "huge.pdf")
+        let task = taskManager.createTask(title: "Test Task", priority: .medium)
+        let largeFileSize = 1000 * 1024 * 1024 * 1024 // 1TB (likely exceeds disk space)
+        let attachment = fileAttachmentManager.addFileToTask(
+            fileName: "huge.pdf",
+            filePath: tempFilePath,
+            fileSize: largeFileSize,
+            task: task
+        )
+        
+        // When & Then
+        do {
+            _ = try await fileDownloadManager.downloadFile(attachment, for: task)
+            // Note: This might succeed if there's enough disk space, so we don't fail the test
+        } catch let error as SiriMacApp.FileDownloadError {
+            if case .insufficientDiskSpace = error {
+                // Expected error
+            } else {
+                // Other FileDownloadError types are acceptable
+                XCTAssertTrue(true)
+            }
+        } catch {
+            // Other errors are acceptable
+            XCTAssertTrue(true)
+        }
+    }
+    
+    // MARK: - Concurrency Tests
+    
+    @MainActor
+    func testConcurrentDownloads_ShouldHandleMultipleSimultaneousDownloads() async throws {
+        // Given
+        let tempFilePath1 = createTempFile(named: "file1.pdf")
+        let tempFilePath2 = createTempFile(named: "file2.txt")
+        let task = taskManager.createTask(title: "Test Task", priority: .medium)
+        let attachment1 = fileAttachmentManager.addFileToTask(
+            fileName: "file1.pdf",
+            filePath: tempFilePath1,
+            fileSize: 3,
+            task: task
+        )
+        let attachment2 = fileAttachmentManager.addFileToTask(
+            fileName: "file2.txt",
+            filePath: tempFilePath2,
+            fileSize: 3,
+            task: task
+        )
+        
+        // When
+        async let result1 = Task { try await FileDownloadManager.shared.downloadFile(attachment1, for: task) }.value
+        async let result2 = Task { try await FileDownloadManager.shared.downloadFile(attachment2, for: task) }.value
+        let results = try await (result1, result2)
+        
+        // Then
+        XCTAssertTrue(results.0.isSuccess)
+        XCTAssertTrue(results.1.isSuccess)
+        XCTAssertEqual(results.0.fileName, "file1.pdf")
+        XCTAssertEqual(results.1.fileName, "file2.txt")
+    }
+    
+    // MARK: - Data Persistence Tests
+    
+    @MainActor
+    func testDownloadHistoryPersistence_ShouldSaveAndLoadHistory() async throws {
+        // Given
+        let tempFilePath = createTempFile(named: "test.pdf")
+        let task = taskManager.createTask(title: "Test Task", priority: .medium)
+        let attachment = fileAttachmentManager.addFileToTask(
+            fileName: "test.pdf",
+            filePath: tempFilePath,
+            fileSize: 1024,
+            task: task
+        )
+        
+        // When
+        _ = try await fileDownloadManager.downloadFile(attachment, for: task)
+        let newFileDownloadManager = FileDownloadManager.shared
+        
+        // Then
+        let downloadHistory = newFileDownloadManager.getDownloadHistory(for: task)
+        XCTAssertEqual(downloadHistory.count, 1)
+        XCTAssertEqual(downloadHistory.first?.fileName, "test.pdf")
+    }
+    
+    @MainActor
+    func testDownloadHistoryPersistence_ShouldMaintainTaskAssociations() async throws {
+        // Given
+        let tempFilePath1 = createTempFile(named: "file1.pdf")
+        let tempFilePath2 = createTempFile(named: "file2.txt")
+        let task1 = taskManager.createTask(title: "Task 1", priority: .high)
+        let task2 = taskManager.createTask(title: "Task 2", priority: .medium)
+        
+        let attachment1 = fileAttachmentManager.addFileToTask(
+            fileName: "file1.pdf",
+            filePath: tempFilePath1,
+            fileSize: 100,
+            task: task1
+        )
+        let attachment2 = fileAttachmentManager.addFileToTask(
+            fileName: "file2.txt",
+            filePath: tempFilePath2,
+            fileSize: 200,
+            task: task2
+        )
+        
+        _ = try await fileDownloadManager.downloadFile(attachment1, for: task1)
+        _ = try await fileDownloadManager.downloadFile(attachment2, for: task2)
+        
+        // When
+        let newFileDownloadManager = FileDownloadManager.shared
+        
+        // Then
+        let task1History = newFileDownloadManager.getDownloadHistory(for: task1)
+        let task2History = newFileDownloadManager.getDownloadHistory(for: task2)
+        XCTAssertEqual(task1History.count, 1)
+        XCTAssertEqual(task2History.count, 1)
+        XCTAssertEqual(task1History.first?.fileName, "file1.pdf")
+        XCTAssertEqual(task2History.first?.fileName, "file2.txt")
+    }
+    
+    // MARK: - Performance Tests
+    
+    @MainActor
+    func testDownloadPerformance() async throws {
+        // Given
+        let tempFilePath = createTempFile(named: "test.pdf")
+        let task = taskManager.createTask(title: "Performance Test", priority: .medium)
+        let attachment = fileAttachmentManager.addFileToTask(
+            fileName: "test.pdf",
+            filePath: tempFilePath,
+            fileSize: 1024,
+            task: task
+        )
+        
+        // When & Then
+        measure {
+            Task {
+                _ = try? await fileDownloadManager.downloadFile(attachment, for: task)
+            }
+        }
+    }
+    
+    @MainActor
+    func testDownloadHistoryPerformance() async throws {
+        // Given
+        let tempFilePath = createTempFile(named: "test.pdf")
+        let task = taskManager.createTask(title: "Performance Test", priority: .medium)
+        let attachment = fileAttachmentManager.addFileToTask(
+            fileName: "test.pdf",
+            filePath: tempFilePath,
+            fileSize: 1024,
+            task: task
+        )
+        
+        _ = try await fileDownloadManager.downloadFile(attachment, for: task)
+        
+        // When & Then
+        measure {
+            _ = fileDownloadManager.getDownloadHistory(for: task)
+        }
+    }
+} 

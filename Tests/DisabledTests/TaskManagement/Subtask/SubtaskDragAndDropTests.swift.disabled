@@ -1,0 +1,239 @@
+import XCTest
+@testable import SiriMacApp
+
+final class SubtaskDragAndDropTests: XCTestCase {
+    
+    var taskManager: TaskManager!
+    var subtaskManager: SubtaskManager!
+    
+    override func setUp() async throws {
+        try await super.setUp()
+        taskManager = await TaskManager.shared
+        subtaskManager = await SubtaskManager.shared
+        await MainActor.run { SubtaskDragAndDropTests.clearAllDataStatic() }
+    }
+    
+    override func tearDown() async throws {
+        await MainActor.run { SubtaskDragAndDropTests.clearAllDataStatic() }
+        try await super.tearDown()
+    }
+    
+    @MainActor
+    static func clearAllDataStatic() {
+        let taskManager = TaskManager.shared
+        let subtaskManager = SubtaskManager.shared
+        taskManager.tasks.removeAll()
+        taskManager.saveTasks()
+        subtaskManager.clearAllSubtasks()
+    }
+    
+    // MARK: - Subtask Reordering Tests
+    
+    @MainActor
+    func testReorderSubtasks_ShouldMoveSubtaskToNewPosition() {
+        // Given
+        let task = taskManager.createTask(title: "Test Task", priority: .medium)
+        let subtask1 = subtaskManager.createSubtask(title: "First Subtask", priority: .low, for: task)
+        let subtask2 = subtaskManager.createSubtask(title: "Second Subtask", priority: .medium, for: task)
+        let subtask3 = subtaskManager.createSubtask(title: "Third Subtask", priority: .high, for: task)
+        
+        let originalSubtasks = subtaskManager.getSubtasks(for: task)
+        XCTAssertEqual(originalSubtasks.count, 3)
+        XCTAssertEqual(originalSubtasks[0].title, "First Subtask")
+        XCTAssertEqual(originalSubtasks[1].title, "Second Subtask")
+        XCTAssertEqual(originalSubtasks[2].title, "Third Subtask")
+        
+        // When - Move first subtask to the end
+        subtaskManager.reorderSubtasks(for: task, from: 0, to: 2)
+        
+        // Then
+        let reorderedSubtasks = subtaskManager.getSubtasks(for: task)
+        XCTAssertEqual(reorderedSubtasks.count, 3)
+        XCTAssertEqual(reorderedSubtasks[0].title, "Second Subtask")
+        XCTAssertEqual(reorderedSubtasks[1].title, "Third Subtask")
+        XCTAssertEqual(reorderedSubtasks[2].title, "First Subtask")
+    }
+    
+    @MainActor
+    func testReorderSubtasks_ShouldMoveSubtaskToBeginning() {
+        // Given
+        let task = taskManager.createTask(title: "Test Task", priority: .medium)
+        let subtask1 = subtaskManager.createSubtask(title: "First Subtask", priority: .low, for: task)
+        let subtask2 = subtaskManager.createSubtask(title: "Second Subtask", priority: .medium, for: task)
+        let subtask3 = subtaskManager.createSubtask(title: "Third Subtask", priority: .high, for: task)
+        
+        // When - Move last subtask to the beginning
+        subtaskManager.reorderSubtasks(for: task, from: 2, to: 0)
+        
+        // Then
+        let reorderedSubtasks = subtaskManager.getSubtasks(for: task)
+        XCTAssertEqual(reorderedSubtasks.count, 3)
+        XCTAssertEqual(reorderedSubtasks[0].title, "Third Subtask")
+        XCTAssertEqual(reorderedSubtasks[1].title, "First Subtask")
+        XCTAssertEqual(reorderedSubtasks[2].title, "Second Subtask")
+    }
+    
+    @MainActor
+    func testReorderSubtasks_ShouldHandleSamePosition() {
+        // Given
+        let task = taskManager.createTask(title: "Test Task", priority: .medium)
+        let subtask1 = subtaskManager.createSubtask(title: "First Subtask", priority: .low, for: task)
+        let subtask2 = subtaskManager.createSubtask(title: "Second Subtask", priority: .medium, for: task)
+        
+        let originalSubtasks = subtaskManager.getSubtasks(for: task)
+        
+        // When - Move to same position
+        subtaskManager.reorderSubtasks(for: task, from: 0, to: 0)
+        
+        // Then - Order should remain unchanged
+        let reorderedSubtasks = subtaskManager.getSubtasks(for: task)
+        XCTAssertEqual(reorderedSubtasks.count, 2)
+        XCTAssertEqual(reorderedSubtasks[0].title, "First Subtask")
+        XCTAssertEqual(reorderedSubtasks[1].title, "Second Subtask")
+    }
+    
+    @MainActor
+    func testReorderSubtasks_ShouldHandleInvalidIndices() {
+        // Given
+        let task = taskManager.createTask(title: "Test Task", priority: .medium)
+        let subtask1 = subtaskManager.createSubtask(title: "First Subtask", priority: .low, for: task)
+        let subtask2 = subtaskManager.createSubtask(title: "Second Subtask", priority: .medium, for: task)
+        
+        let originalSubtasks = subtaskManager.getSubtasks(for: task)
+        
+        // When - Try to move with invalid indices
+        subtaskManager.reorderSubtasks(for: task, from: 5, to: 0) // Invalid from index
+        subtaskManager.reorderSubtasks(for: task, from: 0, to: 10) // Invalid to index
+        subtaskManager.reorderSubtasks(for: task, from: -1, to: 1) // Negative index
+        
+        // Then - Order should remain unchanged
+        let reorderedSubtasks = subtaskManager.getSubtasks(for: task)
+        XCTAssertEqual(reorderedSubtasks.count, 2)
+        XCTAssertEqual(reorderedSubtasks[0].title, "First Subtask")
+        XCTAssertEqual(reorderedSubtasks[1].title, "Second Subtask")
+    }
+    
+    @MainActor
+    func testReorderSubtasks_ShouldPersistOrderAfterAppRestart() {
+        // Given
+        let task = taskManager.createTask(title: "Test Task", priority: .medium)
+        let subtask1 = subtaskManager.createSubtask(title: "First Subtask", priority: .low, for: task)
+        let subtask2 = subtaskManager.createSubtask(title: "Second Subtask", priority: .medium, for: task)
+        let subtask3 = subtaskManager.createSubtask(title: "Third Subtask", priority: .high, for: task)
+        
+        // Reorder subtasks
+        subtaskManager.reorderSubtasks(for: task, from: 0, to: 2)
+        
+        // When - Create new instances to simulate app restart
+        let newTaskManager = TaskManager.shared
+        let newSubtaskManager = SubtaskManager.shared
+        
+        // Then
+        let newTask = newTaskManager.tasks.first { $0.id == task.id }
+        XCTAssertNotNil(newTask)
+        
+        let reorderedSubtasks = newSubtaskManager.getSubtasks(for: newTask!)
+        XCTAssertEqual(reorderedSubtasks.count, 3)
+        XCTAssertEqual(reorderedSubtasks[0].title, "Second Subtask")
+        XCTAssertEqual(reorderedSubtasks[1].title, "Third Subtask")
+        XCTAssertEqual(reorderedSubtasks[2].title, "First Subtask")
+    }
+    
+    @MainActor
+    func testReorderSubtasks_ShouldHandleEmptySubtasksList() {
+        // Given
+        let task = taskManager.createTask(title: "Test Task", priority: .medium)
+        let subtasks = subtaskManager.getSubtasks(for: task)
+        XCTAssertTrue(subtasks.isEmpty)
+        
+        // When - Try to reorder empty list
+        subtaskManager.reorderSubtasks(for: task, from: 0, to: 0)
+        
+        // Then - Should not crash and list should remain empty
+        let reorderedSubtasks = subtaskManager.getSubtasks(for: task)
+        XCTAssertTrue(reorderedSubtasks.isEmpty)
+    }
+    
+    @MainActor
+    func testReorderSubtasks_ShouldHandleSingleSubtask() {
+        // Given
+        let task = taskManager.createTask(title: "Test Task", priority: .medium)
+        let subtask = subtaskManager.createSubtask(title: "Single Subtask", priority: .medium, for: task)
+        
+        // When - Try to reorder single subtask
+        subtaskManager.reorderSubtasks(for: task, from: 0, to: 0)
+        
+        // Then - Should remain in same position
+        let reorderedSubtasks = subtaskManager.getSubtasks(for: task)
+        XCTAssertEqual(reorderedSubtasks.count, 1)
+        XCTAssertEqual(reorderedSubtasks[0].title, "Single Subtask")
+    }
+    
+    @MainActor
+    func testReorderSubtasks_ShouldMaintainSubtaskProperties() {
+        // Given
+        let task = taskManager.createTask(title: "Test Task", priority: .medium)
+        let subtask1 = subtaskManager.createSubtask(title: "First Subtask", priority: .low, for: task)
+        let subtask2 = subtaskManager.createSubtask(title: "Second Subtask", priority: .high, for: task)
+        
+        // Complete the first subtask
+        subtaskManager.toggleSubtaskCompletion(subtask1, for: task)
+        
+        // When - Reorder subtasks
+        subtaskManager.reorderSubtasks(for: task, from: 0, to: 1)
+        
+        // Then - Properties should be preserved
+        let reorderedSubtasks = subtaskManager.getSubtasks(for: task)
+        XCTAssertEqual(reorderedSubtasks.count, 2)
+        
+        // Find the completed subtask (should now be at index 1)
+        let completedSubtask = reorderedSubtasks.first { $0.isCompleted }
+        XCTAssertNotNil(completedSubtask)
+        XCTAssertEqual(completedSubtask?.title, "First Subtask")
+        XCTAssertEqual(completedSubtask?.priority, .low)
+    }
+    
+    // MARK: - Performance Tests
+    
+    @MainActor
+    func testReorderSubtasksPerformance() {
+        // Given
+        let task = taskManager.createTask(title: "Performance Test Task", priority: .medium)
+        let subtaskCount = 100
+        
+        for i in 0..<subtaskCount {
+            _ = subtaskManager.createSubtask(title: "Subtask \(i)", priority: .medium, for: task)
+        }
+        
+        // When & Then
+        measure {
+            // Move first subtask to the end
+            subtaskManager.reorderSubtasks(for: task, from: 0, to: subtaskCount - 1)
+            // Move it back to the beginning
+            subtaskManager.reorderSubtasks(for: task, from: subtaskCount - 1, to: 0)
+        }
+    }
+    
+    // MARK: - Edge Cases
+    
+    @MainActor
+    func testReorderSubtasks_ShouldHandleLargeNumberOfSubtasks() {
+        // Given
+        let task = taskManager.createTask(title: "Large Task", priority: .medium)
+        let subtaskCount = 1000
+        
+        for i in 0..<subtaskCount {
+            _ = subtaskManager.createSubtask(title: "Subtask \(i)", priority: .medium, for: task)
+        }
+        
+        // When - Move first to last, last to first
+        subtaskManager.reorderSubtasks(for: task, from: 0, to: subtaskCount - 1)
+        subtaskManager.reorderSubtasks(for: task, from: subtaskCount - 1, to: 0)
+        
+        // Then
+        let subtasks = subtaskManager.getSubtasks(for: task)
+        XCTAssertEqual(subtasks.count, subtaskCount)
+        XCTAssertEqual(subtasks[0].title, "Subtask 0")
+        XCTAssertEqual(subtasks[subtaskCount - 1].title, "Subtask 999") // After reordering
+    }
+} 

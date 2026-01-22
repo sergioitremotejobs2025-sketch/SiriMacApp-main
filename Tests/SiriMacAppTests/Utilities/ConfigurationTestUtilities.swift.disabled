@@ -1,0 +1,715 @@
+import XCTest
+import Foundation
+@testable import SiriMacApp
+
+/// Configuration Test Utilities - Task 4.0.3 RED PHASE
+/// Helper utilities for configuration testing with validation patterns and assertion extensions
+/// Provides reusable test components for comprehensive configuration validation
+
+// MARK: - Configuration Test Builder
+
+/// Builder pattern for creating test configurations with fluent API
+class ConfigurationTestBuilder {
+    
+    private var configuration: AppConfiguration
+    
+    init() {
+        configuration = AppConfiguration.defaultConfiguration()
+    }
+    
+    // MARK: - Hotkey Configuration
+    
+    func withHotkey(_ hotkey: String) -> ConfigurationTestBuilder {
+        let updatedHotkeyConfig = HotkeyConfiguration(
+            mainHotkey: hotkey,
+            alternativeHotkeys: configuration.hotkey.alternativeHotkeys,
+            isEnabled: configuration.hotkey.isEnabled
+        )
+        
+        configuration = AppConfiguration(
+            hotkey: updatedHotkeyConfig,
+            menu: configuration.menu,
+            version: configuration.version,
+            lastModified: configuration.lastModified
+        )
+        return self
+    }
+    
+    func withAlternativeHotkeys(_ hotkeys: [String]) -> ConfigurationTestBuilder {
+        let updatedHotkeyConfig = HotkeyConfiguration(
+            mainHotkey: configuration.hotkey.mainHotkey,
+            alternativeHotkeys: hotkeys,
+            isEnabled: configuration.hotkey.isEnabled
+        )
+        
+        configuration = AppConfiguration(
+            hotkey: updatedHotkeyConfig,
+            menu: configuration.menu,
+            version: configuration.version,
+            lastModified: configuration.lastModified
+        )
+        return self
+    }
+    
+    func withHotkeyEnabled(_ enabled: Bool) -> ConfigurationTestBuilder {
+        let updatedHotkeyConfig = HotkeyConfiguration(
+            mainHotkey: configuration.hotkey.mainHotkey,
+            alternativeHotkeys: configuration.hotkey.alternativeHotkeys,
+            isEnabled: enabled
+        )
+        
+        configuration = AppConfiguration(
+            hotkey: updatedHotkeyConfig,
+            menu: configuration.menu,
+            version: configuration.version,
+            lastModified: configuration.lastModified
+        )
+        return self
+    }
+    
+    // MARK: - Menu Configuration
+    
+    func withMenuSize(_ size: MenuSize) -> ConfigurationTestBuilder {
+        let updatedMenuConfig = MenuConfiguration(
+            size: size,
+            theme: configuration.menu.theme,
+            itemOrder: configuration.menu.itemOrder,
+            visibleItems: configuration.menu.visibleItems,
+            animationEnabled: configuration.menu.animationEnabled
+        )
+        
+        configuration = AppConfiguration(
+            hotkey: configuration.hotkey,
+            menu: updatedMenuConfig,
+            version: configuration.version,
+            lastModified: configuration.lastModified
+        )
+        return self
+    }
+    
+    func withMenuTheme(_ theme: MenuTheme) -> ConfigurationTestBuilder {
+        let updatedMenuConfig = MenuConfiguration(
+            size: configuration.menu.size,
+            theme: theme,
+            itemOrder: configuration.menu.itemOrder,
+            visibleItems: configuration.menu.visibleItems,
+            animationEnabled: configuration.menu.animationEnabled
+        )
+        
+        configuration = AppConfiguration(
+            hotkey: configuration.hotkey,
+            menu: updatedMenuConfig,
+            version: configuration.version,
+            lastModified: configuration.lastModified
+        )
+        return self
+    }
+    
+    func withMenuItems(_ items: [String]) -> ConfigurationTestBuilder {
+        let updatedMenuConfig = MenuConfiguration(
+            size: configuration.menu.size,
+            theme: configuration.menu.theme,
+            itemOrder: items,
+            visibleItems: Set(items),
+            animationEnabled: configuration.menu.animationEnabled
+        )
+        
+        configuration = AppConfiguration(
+            hotkey: configuration.hotkey,
+            menu: updatedMenuConfig,
+            version: configuration.version,
+            lastModified: configuration.lastModified
+        )
+        return self
+    }
+    
+    func withVisibleItems(_ items: Set<String>) -> ConfigurationTestBuilder {
+        let updatedMenuConfig = MenuConfiguration(
+            size: configuration.menu.size,
+            theme: configuration.menu.theme,
+            itemOrder: configuration.menu.itemOrder,
+            visibleItems: items,
+            animationEnabled: configuration.menu.animationEnabled
+        )
+        
+        configuration = AppConfiguration(
+            hotkey: configuration.hotkey,
+            menu: updatedMenuConfig,
+            version: configuration.version,
+            lastModified: configuration.lastModified
+        )
+        return self
+    }
+    
+    func withAnimationsEnabled(_ enabled: Bool) -> ConfigurationTestBuilder {
+        let updatedMenuConfig = MenuConfiguration(
+            size: configuration.menu.size,
+            theme: configuration.menu.theme,
+            itemOrder: configuration.menu.itemOrder,
+            visibleItems: configuration.menu.visibleItems,
+            animationEnabled: enabled
+        )
+        
+        configuration = AppConfiguration(
+            hotkey: configuration.hotkey,
+            menu: updatedMenuConfig,
+            version: configuration.version,
+            lastModified: configuration.lastModified
+        )
+        return self
+    }
+    
+    // MARK: - General Configuration
+    
+    func withVersion(_ version: String) -> ConfigurationTestBuilder {
+        configuration = AppConfiguration(
+            hotkey: configuration.hotkey,
+            menu: configuration.menu,
+            version: version,
+            lastModified: configuration.lastModified
+        )
+        return self
+    }
+    
+    func withLastModified(_ date: Date) -> ConfigurationTestBuilder {
+        configuration = AppConfiguration(
+            hotkey: configuration.hotkey,
+            menu: configuration.menu,
+            version: configuration.version,
+            lastModified: date
+        )
+        return self
+    }
+    
+    // MARK: - Build
+    
+    func build() -> AppConfiguration {
+        return configuration
+    }
+}
+
+// MARK: - Configuration Validation Helpers
+
+/// Validation helper functions for common configuration testing patterns
+class ConfigurationValidationHelpers {
+    
+    // MARK: - Hotkey Validation
+    
+    static func validateHotkeyFormat(_ hotkey: String) -> ValidationResult {
+        var errors: [String] = []
+        
+        if hotkey.isEmpty {
+            errors.append("Hotkey cannot be empty")
+            return ValidationResult(isValid: false, errors: errors)
+        }
+        
+        let components = hotkey.split(separator: "+").map { String($0).trimmingCharacters(in: .whitespaces) }
+        
+        if components.count < 2 {
+            errors.append("Hotkey must have at least one modifier and one key")
+        }
+        
+        let validModifiers = Set(["Cmd", "Command", "Ctrl", "Control", "Option", "Alt", "Shift", "Fn"])
+        let validKeys = Set(["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z",
+                           "Space", "Tab", "Return", "Enter", "Escape", "Delete", "Backspace",
+                           "F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10", "F11", "F12",
+                           "0", "1", "2", "3", "4", "5", "6", "7", "8", "9"])
+        
+        let modifiers = components.dropLast()
+        let key = components.last ?? ""
+        
+        for modifier in modifiers {
+            if !validModifiers.contains(modifier) {
+                errors.append("Invalid modifier: \(modifier)")
+            }
+        }
+        
+        if !validKeys.contains(key) {
+            errors.append("Invalid key: \(key)")
+        }
+        
+        return ValidationResult(isValid: errors.isEmpty, errors: errors)
+    }
+    
+    static func isSystemReservedHotkey(_ hotkey: String) -> Bool {
+        let systemReservedHotkeys = [
+            "Cmd+Space", "Command+Space",           // Spotlight
+            "Cmd+Tab", "Command+Tab",               // App Switcher
+            "Cmd+Q", "Command+Q",                   // Quit
+            "Cmd+W", "Command+W",                   // Close Window
+            "Cmd+Option+Esc", "Command+Option+Esc", // Force Quit
+            "Cmd+C", "Command+C",                   // Copy
+            "Cmd+V", "Command+V",                   // Paste
+            "Cmd+X", "Command+X",                   // Cut
+            "Cmd+Z", "Command+Z",                   // Undo
+            "Cmd+Shift+Z", "Command+Shift+Z"        // Redo
+        ]
+        
+        return systemReservedHotkeys.contains(hotkey)
+    }
+    
+    static func suggestAlternativeHotkey(for conflictingHotkey: String) -> [String] {
+        let suggestions = [
+            "Cmd+Shift+Space",
+            "Cmd+Option+Space", 
+            "Cmd+Shift+A",
+            "Cmd+Option+A",
+            "Cmd+Shift+G",
+            "Cmd+Option+G",
+            "Cmd+Ctrl+Space",
+            "Cmd+Fn+Space"
+        ]
+        
+        return suggestions.filter { $0 != conflictingHotkey }
+    }
+    
+    // MARK: - Menu Validation
+    
+    static func validateMenuConfiguration(_ menu: MenuConfiguration) -> ValidationResult {
+        var errors: [String] = []
+        
+        if menu.itemOrder.isEmpty {
+            errors.append("Menu must have at least one item")
+        }
+        
+        if menu.visibleItems.isEmpty {
+            errors.append("At least one menu item must be visible")
+        }
+        
+        let validMenuItems = Set([
+            "AI Chat", "Task Management", "Text Summarization", 
+            "Weather", "Notes", "File Management", "Project Management"
+        ])
+        
+        let invalidOrderItems = Set(menu.itemOrder).subtracting(validMenuItems)
+        if !invalidOrderItems.isEmpty {
+            errors.append("Invalid menu items in order: \(invalidOrderItems.joined(separator: ", "))")
+        }
+        
+        let invalidVisibleItems = menu.visibleItems.subtracting(validMenuItems)
+        if !invalidVisibleItems.isEmpty {
+            errors.append("Invalid visible menu items: \(invalidVisibleItems.joined(separator: ", "))")
+        }
+        
+        let visibleButNotInOrder = menu.visibleItems.subtracting(Set(menu.itemOrder))
+        if !visibleButNotInOrder.isEmpty {
+            errors.append("Visible items not in order list: \(visibleButNotInOrder.joined(separator: ", "))")
+        }
+        
+        return ValidationResult(isValid: errors.isEmpty, errors: errors)
+    }
+    
+    static func validateMenuSize(_ size: MenuSize) -> ValidationResult {
+        // Menu size is always valid as it's an enum
+        return ValidationResult(isValid: true, errors: [])
+    }
+    
+    static func validateMenuTheme(_ theme: MenuTheme) -> ValidationResult {
+        // Menu theme is always valid as it's an enum
+        return ValidationResult(isValid: true, errors: [])
+    }
+    
+    // MARK: - Version Validation
+    
+    static func validateVersionFormat(_ version: String) -> ValidationResult {
+        var errors: [String] = []
+        
+        if version.isEmpty {
+            errors.append("Version cannot be empty")
+            return ValidationResult(isValid: false, errors: errors)
+        }
+        
+        let versionRegex = #"^\d+\.\d+\.\d+$"#
+        if version.range(of: versionRegex, options: .regularExpression) == nil {
+            errors.append("Version must be in format x.y.z (e.g., 1.0.0)")
+        }
+        
+        return ValidationResult(isValid: errors.isEmpty, errors: errors)
+    }
+    
+    static func compareVersions(_ version1: String, _ version2: String) -> ComparisonResult {
+        let components1 = version1.split(separator: ".").compactMap { Int($0) }
+        let components2 = version2.split(separator: ".").compactMap { Int($0) }
+        
+        guard components1.count == 3 && components2.count == 3 else {
+            return .orderedSame // Invalid versions are considered equal
+        }
+        
+        for i in 0..<3 {
+            if components1[i] < components2[i] {
+                return .orderedAscending
+            } else if components1[i] > components2[i] {
+                return .orderedDescending
+            }
+        }
+        
+        return .orderedSame
+    }
+    
+    // MARK: - User Preference Validation
+    
+    static func validateUserPreference(_ preference: UserPreference) -> ValidationResult {
+        var errors: [String] = []
+        
+        if preference.key.isEmpty {
+            errors.append("Preference key cannot be empty")
+        }
+        
+        if preference.key.contains(" ") {
+            errors.append("Preference key cannot contain spaces")
+        }
+        
+        // Validate value type matches declared type
+        switch (preference.type, preference.value) {
+        case (.string, .string(let stringValue)):
+            if stringValue.isEmpty && isRequiredPreference(preference.key) {
+                errors.append("Required string preference cannot be empty")
+            }
+        case (.boolean, .boolean):
+            break // Boolean values are always valid
+        case (.integer, .integer(let intValue)):
+            if let range = getPreferenceRange(for: preference.key) {
+                if intValue < range.lowerBound || intValue > range.upperBound {
+                    errors.append("Integer value out of range [\(range.lowerBound), \(range.upperBound)]")
+                }
+            }
+        case (.double, .double(let doubleValue)):
+            if let range = getPreferenceDoubleRange(for: preference.key) {
+                if doubleValue < range.lowerBound || doubleValue > range.upperBound {
+                    errors.append("Double value out of range [\(range.lowerBound), \(range.upperBound)]")
+                }
+            }
+        default:
+            errors.append("Preference value type does not match declared type")
+        }
+        
+        return ValidationResult(isValid: errors.isEmpty, errors: errors)
+    }
+    
+    private static func isRequiredPreference(_ key: String) -> Bool {
+        let requiredPreferences = ["userID", "licenseKey", "primaryLanguage"]
+        return requiredPreferences.contains(key)
+    }
+    
+    private static func getPreferenceRange(for key: String) -> Range<Int>? {
+        switch key {
+        case "maxItems":
+            return 1..<100
+        case "cacheSize":
+            return 10..<1000
+        case "timeoutSeconds":
+            return 1..<300
+        default:
+            return nil
+        }
+    }
+    
+    private static func getPreferenceDoubleRange(for key: String) -> Range<Double>? {
+        switch key {
+        case "opacity":
+            return 0.1..<1.0
+        case "fontSize":
+            return 8.0..<72.0
+        case "animationSpeed":
+            return 0.1..<5.0
+        default:
+            return nil
+        }
+    }
+}
+
+// MARK: - XCTest Extensions
+
+extension XCTestCase {
+    
+    // MARK: - Configuration Assertions
+    
+    /// Assert that a configuration is valid
+    func XCTAssertConfigurationValid(
+        _ configuration: AppConfiguration,
+        file: StaticString = #file,
+        line: UInt = #line
+    ) {
+        let validator = MockConfigurationValidator()
+        let result = validator.validateConfiguration(configuration)
+        
+        XCTAssertTrue(result.isValid, "Configuration should be valid. Errors: \(result.errors.joined(separator: ", "))", file: file, line: line)
+    }
+    
+    /// Assert that a configuration is invalid with specific errors
+    func XCTAssertConfigurationInvalid(
+        _ configuration: AppConfiguration,
+        expectedErrors: [String]? = nil,
+        file: StaticString = #file,
+        line: UInt = #line
+    ) {
+        let validator = MockConfigurationValidator()
+        let result = validator.validateConfiguration(configuration)
+        
+        XCTAssertFalse(result.isValid, "Configuration should be invalid", file: file, line: line)
+        
+        if let expectedErrors = expectedErrors {
+            for expectedError in expectedErrors {
+                XCTAssertTrue(result.errors.contains(expectedError), "Should contain error: \(expectedError)", file: file, line: line)
+            }
+        }
+    }
+    
+    /// Assert that a hotkey is valid
+    func XCTAssertHotkeyValid(
+        _ hotkey: String,
+        file: StaticString = #file,
+        line: UInt = #line
+    ) {
+        let result = ConfigurationValidationHelpers.validateHotkeyFormat(hotkey)
+        XCTAssertTrue(result.isValid, "Hotkey '\(hotkey)' should be valid. Errors: \(result.errors.joined(separator: ", "))", file: file, line: line)
+    }
+    
+    /// Assert that a hotkey is invalid
+    func XCTAssertHotkeyInvalid(
+        _ hotkey: String,
+        expectedErrors: [String]? = nil,
+        file: StaticString = #file,
+        line: UInt = #line
+    ) {
+        let result = ConfigurationValidationHelpers.validateHotkeyFormat(hotkey)
+        XCTAssertFalse(result.isValid, "Hotkey '\(hotkey)' should be invalid", file: file, line: line)
+        
+        if let expectedErrors = expectedErrors {
+            for expectedError in expectedErrors {
+                XCTAssertTrue(result.errors.contains(expectedError), "Should contain error: \(expectedError)", file: file, line: line)
+            }
+        }
+    }
+    
+    /// Assert that a hotkey is system reserved
+    func XCTAssertHotkeySystemReserved(
+        _ hotkey: String,
+        file: StaticString = #file,
+        line: UInt = #line
+    ) {
+        let isReserved = ConfigurationValidationHelpers.isSystemReservedHotkey(hotkey)
+        XCTAssertTrue(isReserved, "Hotkey '\(hotkey)' should be system reserved", file: file, line: line)
+    }
+    
+    /// Assert configuration migration success
+    func XCTAssertConfigurationMigrationSuccessful(
+        from oldConfig: AppConfiguration,
+        to newConfig: AppConfiguration,
+        expectedVersion: String,
+        file: StaticString = #file,
+        line: UInt = #line
+    ) {
+        // Version should be updated
+        XCTAssertEqual(newConfig.version, expectedVersion, "Version should be migrated to \(expectedVersion)", file: file, line: line)
+        
+        // User customizations should be preserved
+        XCTAssertEqual(newConfig.hotkey.mainHotkey, oldConfig.hotkey.mainHotkey, "User hotkey should be preserved", file: file, line: line)
+        
+        // Configuration should be valid after migration
+        XCTAssertConfigurationValid(newConfig, file: file, line: line)
+    }
+    
+    /// Assert user preference is valid
+    func XCTAssertUserPreferenceValid(
+        _ preference: UserPreference,
+        file: StaticString = #file,
+        line: UInt = #line
+    ) {
+        let result = ConfigurationValidationHelpers.validateUserPreference(preference)
+        XCTAssertTrue(result.isValid, "User preference should be valid. Errors: \(result.errors.joined(separator: ", "))", file: file, line: line)
+    }
+    
+    /// Assert version format is valid
+    func XCTAssertVersionValid(
+        _ version: String,
+        file: StaticString = #file,
+        line: UInt = #line
+    ) {
+        let result = ConfigurationValidationHelpers.validateVersionFormat(version)
+        XCTAssertTrue(result.isValid, "Version '\(version)' should be valid. Errors: \(result.errors.joined(separator: ", "))", file: file, line: line)
+    }
+    
+    /// Assert version comparison
+    func XCTAssertVersionComparison(
+        _ version1: String,
+        _ comparison: ComparisonResult,
+        _ version2: String,
+        file: StaticString = #file,
+        line: UInt = #line
+    ) {
+        let result = ConfigurationValidationHelpers.compareVersions(version1, version2)
+        XCTAssertEqual(result, comparison, "Version comparison failed: \(version1) should be \(comparison.description) \(version2)", file: file, line: line)
+    }
+    
+    // MARK: - Performance Assertions
+    
+    /// Assert configuration operation completes within time limit
+    func XCTAssertConfigurationOperationFast<T>(
+        operation: () async throws -> T,
+        timeLimit: TimeInterval = 0.1,
+        description: String = "Configuration operation",
+        file: StaticString = #file,
+        line: UInt = #line
+    ) async throws -> T {
+        let startTime = Date()
+        let result = try await operation()
+        let duration = Date().timeIntervalSince(startTime)
+        
+        XCTAssertLessThan(duration, timeLimit, "\(description) should complete within \(timeLimit) seconds but took \(duration) seconds", file: file, line: line)
+        
+        return result
+    }
+    
+    /// Assert configuration loading performance
+    func XCTAssertConfigurationLoadingFast(
+        _ manager: MockConfigurationManager,
+        timeLimit: TimeInterval = 0.1,
+        file: StaticString = #file,
+        line: UInt = #line
+    ) {
+        let expectation = XCTestExpectation(description: "Fast configuration loading")
+        let startTime = Date()
+        
+        manager.loadConfiguration { result in
+            let duration = Date().timeIntervalSince(startTime)
+            XCTAssertLessThan(duration, timeLimit, "Configuration loading should be fast", file: file, line: line)
+            
+            switch result {
+            case .success:
+                expectation.fulfill()
+            case .failure(let error):
+                XCTFail("Configuration loading failed: \(error)", file: file, line: line)
+            }
+        }
+        
+        wait(for: [expectation], timeout: timeLimit + 1.0)
+    }
+}
+
+// MARK: - Test Data Generators
+
+/// Generates various test data patterns for comprehensive testing
+class ConfigurationTestDataGenerator {
+    
+    // MARK: - Valid Test Data
+    
+    static func generateValidHotkeys() -> [String] {
+        return [
+            "Cmd+Shift+Space",
+            "Cmd+Option+Space",
+            "Cmd+Shift+A",
+            "Cmd+Option+G",
+            "Ctrl+Shift+Space",
+            "Cmd+Ctrl+A",
+            "Shift+Option+Space",
+            "Cmd+Fn+Space"
+        ]
+    }
+    
+    static func generateValidMenuConfigurations() -> [MenuConfiguration] {
+        return [
+            MenuConfiguration(size: .small, theme: .light, itemOrder: ["AI Chat"], visibleItems: Set(["AI Chat"]), animationEnabled: true),
+            MenuConfiguration(size: .medium, theme: .auto, itemOrder: ["AI Chat", "Task Management"], visibleItems: Set(["AI Chat", "Task Management"]), animationEnabled: true),
+            MenuConfiguration(size: .large, theme: .dark, itemOrder: ["AI Chat", "Task Management", "Text Summarization"], visibleItems: Set(["AI Chat", "Task Management", "Text Summarization"]), animationEnabled: false)
+        ]
+    }
+    
+    static func generateValidVersions() -> [String] {
+        return ["1.0.0", "1.1.0", "1.0.1", "2.0.0", "0.9.0", "10.5.3"]
+    }
+    
+    // MARK: - Invalid Test Data
+    
+    static func generateInvalidHotkeys() -> [(hotkey: String, expectedError: String)] {
+        return [
+            ("", "Hotkey cannot be empty"),
+            ("A", "Hotkey must have at least one modifier and one key"),
+            ("Cmd+", "Invalid key: "),
+            ("InvalidModifier+A", "Invalid modifier: InvalidModifier"),
+            ("Cmd+InvalidKey", "Invalid key: InvalidKey"),
+            ("Cmd+Space", "System reserved hotkey")
+        ]
+    }
+    
+    static func generateInvalidMenuConfigurations() -> [(config: MenuConfiguration, expectedError: String)] {
+        return [
+            (MenuConfiguration(size: .medium, theme: .auto, itemOrder: [], visibleItems: Set(), animationEnabled: true), "Menu must have at least one item"),
+            (MenuConfiguration(size: .medium, theme: .auto, itemOrder: ["AI Chat"], visibleItems: Set(), animationEnabled: true), "At least one menu item must be visible"),
+            (MenuConfiguration(size: .medium, theme: .auto, itemOrder: ["InvalidItem"], visibleItems: Set(["InvalidItem"]), animationEnabled: true), "Invalid menu items")
+        ]
+    }
+    
+    static func generateInvalidVersions() -> [(version: String, expectedError: String)] {
+        return [
+            ("", "Version cannot be empty"),
+            ("1.0", "Version must be in format x.y.z"),
+            ("1.0.0.0", "Version must be in format x.y.z"),
+            ("v1.0.0", "Version must be in format x.y.z"),
+            ("1.0.0-beta", "Version must be in format x.y.z")
+        ]
+    }
+    
+    // MARK: - Edge Case Data
+    
+    static func generateEdgeCaseConfigurations() -> [AppConfiguration] {
+        return [
+            // Minimal configuration
+            ConfigurationTestBuilder()
+                .withMenuItems(["AI Chat"])
+                .withVisibleItems(Set(["AI Chat"]))
+                .withMenuSize(.small)
+                .build(),
+            
+            // Maximum configuration
+            ConfigurationTestBuilder()
+                .withMenuItems(["AI Chat", "Task Management", "Text Summarization", "Weather", "Notes", "File Management", "Project Management"])
+                .withVisibleItems(Set(["AI Chat", "Task Management", "Text Summarization", "Weather", "Notes", "File Management", "Project Management"]))
+                .withMenuSize(.large)
+                .withAlternativeHotkeys(["Cmd+Option+Space", "Cmd+Shift+A", "Cmd+Option+G"])
+                .build(),
+            
+            // Mixed settings
+            ConfigurationTestBuilder()
+                .withMenuSize(.medium)
+                .withMenuTheme(.dark)
+                .withAnimationsEnabled(false)
+                .build()
+        ]
+    }
+    
+    // MARK: - User Preference Data
+    
+    static func generateValidUserPreferences() -> [UserPreference] {
+        return [
+            UserPreference(key: "showAnimations", value: .boolean(true), type: .boolean, isUserModified: false),
+            UserPreference(key: "menuSize", value: .string("medium"), type: .string, isUserModified: true),
+            UserPreference(key: "maxItems", value: .integer(10), type: .integer, isUserModified: false),
+            UserPreference(key: "opacity", value: .double(0.9), type: .double, isUserModified: true)
+        ]
+    }
+    
+    static func generateInvalidUserPreferences() -> [(preference: UserPreference, expectedError: String)] {
+        return [
+            (UserPreference(key: "", value: .string("test"), type: .string, isUserModified: false), "Preference key cannot be empty"),
+            (UserPreference(key: "invalid key", value: .string("test"), type: .string, isUserModified: false), "Preference key cannot contain spaces"),
+            (UserPreference(key: "maxItems", value: .integer(200), type: .integer, isUserModified: false), "Integer value out of range"),
+            (UserPreference(key: "opacity", value: .double(2.0), type: .double, isUserModified: false), "Double value out of range")
+        ]
+    }
+}
+
+// MARK: - ComparisonResult Extension
+
+extension ComparisonResult {
+    var description: String {
+        switch self {
+        case .orderedAscending:
+            return "less than"
+        case .orderedSame:
+            return "equal to"
+        case .orderedDescending:
+            return "greater than"
+        }
+    }
+}

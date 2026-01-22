@@ -1,0 +1,326 @@
+import XCTest
+@testable import SiriMacApp
+
+@MainActor
+final class VoiceOverAccessibilityTests: XCTestCase {
+    
+    var accessibilityManager: GlobalAccessibilityManager!
+    var mockEventTap: MockEventTap!
+    
+    override func setUp() async throws {
+        mockEventTap = await MainActor.run { MockEventTap() }
+        await MainActor.run { mockEventTap.allowReservedHotkeys = true }
+        accessibilityManager = await MainActor.run { GlobalAccessibilityManager(eventTap: mockEventTap) }
+    }
+    
+    override func tearDown() async throws {
+        accessibilityManager = nil
+        mockEventTap = nil
+    }
+    
+    // MARK: - VoiceOver Announcement Tests
+    
+    func testVoiceOverAnnouncesMenuAppearance() async throws {
+        // Given
+        let expectation = XCTestExpectation(description: "VoiceOver announces menu appearance")
+        
+        // When
+        accessibilityManager.showFloatingMenuForVoiceOver()
+        
+        // Then
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+            XCTAssertTrue(self.accessibilityManager.lastVoiceOverAnnouncement.contains("menu"))
+            XCTAssertTrue(self.accessibilityManager.lastVoiceOverAnnouncement.contains("appeared"))
+            expectation.fulfill()
+        }
+        
+        await fulfillment(of: [expectation], timeout: 1.0)
+    }
+    
+    func testVoiceOverAnnouncesMenuDisappearance() async throws {
+        // Given
+        accessibilityManager.showFloatingMenuForVoiceOver()
+        let expectation = XCTestExpectation(description: "VoiceOver announces menu disappearance")
+        
+        // When
+        accessibilityManager.hideFloatingMenuForVoiceOver()
+        
+        // Then
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+            XCTAssertTrue(self.accessibilityManager.lastVoiceOverAnnouncement.contains("menu"))
+            XCTAssertTrue(self.accessibilityManager.lastVoiceOverAnnouncement.contains("hidden"))
+            expectation.fulfill()
+        }
+        
+        await fulfillment(of: [expectation], timeout: 1.0)
+    }
+    
+    func testVoiceOverAnnouncesMenuItemFocus() async throws {
+        // Given
+        accessibilityManager.showFloatingMenuForVoiceOver()
+        let expectation = XCTestExpectation(description: "VoiceOver announces menu item focus")
+        
+        // When
+        accessibilityManager.focusMenuItem(at: 0)
+        
+        // Then
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+            XCTAssertTrue(self.accessibilityManager.lastVoiceOverAnnouncement.contains("focused"))
+            XCTAssertTrue(self.accessibilityManager.lastVoiceOverAnnouncement.contains("item"))
+            expectation.fulfill()
+        }
+        
+        await fulfillment(of: [expectation], timeout: 1.0)
+    }
+    
+    func testVoiceOverAnnouncesMenuItemSelection() async throws {
+        // Given
+        accessibilityManager.showFloatingMenuForVoiceOver()
+        accessibilityManager.focusMenuItem(at: 0)
+        let expectation = XCTestExpectation(description: "VoiceOver announces menu item selection")
+        
+        // When
+        accessibilityManager.selectMenuItem(at: 0)
+        
+        // Then
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+            XCTAssertTrue(self.accessibilityManager.lastVoiceOverAnnouncement.contains("selected"))
+            XCTAssertTrue(self.accessibilityManager.lastVoiceOverAnnouncement.contains("item"))
+            expectation.fulfill()
+        }
+        
+        await fulfillment(of: [expectation], timeout: 1.0)
+    }
+    
+    func testVoiceOverAnnouncesErrorState() async throws {
+        // Given
+        let expectation = XCTestExpectation(description: "VoiceOver announces error state")
+        
+        // When
+        accessibilityManager.announceError("Permission denied")
+        
+        // Then
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+            XCTAssertTrue(self.accessibilityManager.lastVoiceOverAnnouncement.contains("error"))
+            XCTAssertTrue(self.accessibilityManager.lastVoiceOverAnnouncement.contains("Permission denied"))
+            expectation.fulfill()
+        }
+        
+        await fulfillment(of: [expectation], timeout: 1.0)
+    }
+    
+    func testVoiceOverAnnouncesSuccessState() async throws {
+        // Given
+        let expectation = XCTestExpectation(description: "VoiceOver announces success state")
+        
+        // When
+        accessibilityManager.announceSuccess("Feature activated successfully")
+        
+        // Then
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+            XCTAssertTrue(self.accessibilityManager.lastVoiceOverAnnouncement.contains("success"))
+            XCTAssertTrue(self.accessibilityManager.lastVoiceOverAnnouncement.contains("activated"))
+            expectation.fulfill()
+        }
+        
+        await fulfillment(of: [expectation], timeout: 1.0)
+    }
+    
+    func testVoiceOverAnnouncesLoadingState() async throws {
+        // Given
+        let expectation = XCTestExpectation(description: "VoiceOver announces loading state")
+        
+        // When
+        accessibilityManager.announceLoading("Loading AI features")
+        
+        // Then
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+            XCTAssertTrue(self.accessibilityManager.lastVoiceOverAnnouncement.contains("loading"))
+            XCTAssertTrue(self.accessibilityManager.lastVoiceOverAnnouncement.contains("AI features"))
+            expectation.fulfill()
+        }
+        
+        await fulfillment(of: [expectation], timeout: 1.0)
+    }
+    
+    func testVoiceOverAnnouncesNavigationChange() async throws {
+        // Given
+        let expectation = XCTestExpectation(description: "VoiceOver announces navigation change")
+        
+        // When
+        accessibilityManager.announceNavigationChange("Switched to AI Chat tab")
+        
+        // Then
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+            XCTAssertTrue(self.accessibilityManager.lastVoiceOverAnnouncement.contains("navigation"))
+            XCTAssertTrue(self.accessibilityManager.lastVoiceOverAnnouncement.contains("AI Chat"))
+            expectation.fulfill()
+        }
+        
+        await fulfillment(of: [expectation], timeout: 1.0)
+    }
+    
+    // MARK: - Accessibility Label Tests
+    
+    func testMenuHasAccessibilityLabel() async throws {
+        // Given
+        accessibilityManager.showFloatingMenuForVoiceOver()
+        
+        // When
+        let menuLabel = accessibilityManager.getMenuAccessibilityLabel()
+        
+        // Then
+        XCTAssertNotNil(menuLabel)
+        XCTAssertTrue(menuLabel.contains("Global Accessibility Menu"))
+    }
+    
+    func testMenuItemsHaveAccessibilityLabels() async throws {
+        // Given
+        accessibilityManager.showFloatingMenuForVoiceOver()
+        
+        // When
+        let itemLabels = accessibilityManager.getMenuItemAccessibilityLabels()
+        
+        // Then
+        XCTAssertGreaterThan(itemLabels.count, 0)
+        for label in itemLabels {
+            XCTAssertNotNil(label)
+            XCTAssertFalse(label.isEmpty)
+        }
+    }
+    
+    func testMenuItemsHaveAccessibilityHints() async throws {
+        // Given
+        accessibilityManager.showFloatingMenuForVoiceOver()
+        
+        // When
+        let itemHints = accessibilityManager.getMenuItemAccessibilityHints()
+        
+        // Then
+        XCTAssertGreaterThan(itemHints.count, 0)
+        for hint in itemHints {
+            XCTAssertNotNil(hint)
+            XCTAssertFalse(hint.isEmpty)
+        }
+    }
+    
+    // MARK: - Screen Reader Compatibility Tests
+    
+    func testMenuSupportsScreenReaderNavigation() async throws {
+        // Given
+        accessibilityManager.showFloatingMenuForVoiceOver()
+        
+        // When
+        let isScreenReaderCompatible = accessibilityManager.isScreenReaderCompatible()
+        
+        // Then
+        XCTAssertTrue(isScreenReaderCompatible)
+    }
+    
+    // MARK: - Menu Announcement Tests
+    
+    func testMenuItemsAreAnnouncedInCorrectOrder() async throws {
+        // Given
+        accessibilityManager.showFloatingMenuForVoiceOver()
+        let expectation = XCTestExpectation(description: "Menu items announced in correct order")
+        
+        // When
+        accessibilityManager.announceMenuItems()
+        
+        // Then
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+            XCTAssertTrue(self.accessibilityManager.lastVoiceOverAnnouncement.contains("available"))
+            expectation.fulfill()
+        }
+        
+        await fulfillment(of: [expectation], timeout: 1.0)
+    }
+    
+    func testMenuStateIsAnnouncedOnFocus() async throws {
+        // Given
+        accessibilityManager.showFloatingMenuForVoiceOver()
+        let expectation = XCTestExpectation(description: "Menu state announced on focus")
+        
+        // When
+        accessibilityManager.announceMenuState()
+        
+        // Then
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+            XCTAssertTrue(self.accessibilityManager.lastVoiceOverAnnouncement.contains("visible"))
+            expectation.fulfill()
+        }
+        
+        await fulfillment(of: [expectation], timeout: 1.0)
+    }
+    
+    // MARK: - Error Handling Tests
+    
+    func testVoiceOverAnnouncesPermissionError() async throws {
+        // Given
+        let expectation = XCTestExpectation(description: "VoiceOver announces permission error")
+        
+        // When
+        accessibilityManager.announcePermissionError()
+        
+        // Then
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+            XCTAssertTrue(self.accessibilityManager.lastVoiceOverAnnouncement.contains("permission"))
+            expectation.fulfill()
+        }
+        
+        await fulfillment(of: [expectation], timeout: 1.0)
+    }
+    
+    func testVoiceOverAnnouncesSystemError() async throws {
+        // Given
+        let expectation = XCTestExpectation(description: "VoiceOver announces system error")
+        
+        // When
+        accessibilityManager.announceSystemError("System unavailable")
+        
+        // Then
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+            XCTAssertTrue(self.accessibilityManager.lastVoiceOverAnnouncement.contains("system"))
+            XCTAssertTrue(self.accessibilityManager.lastVoiceOverAnnouncement.contains("unavailable"))
+            expectation.fulfill()
+        }
+        
+        await fulfillment(of: [expectation], timeout: 1.0)
+    }
+    
+    // MARK: - Performance Tests
+    
+    func testVoiceOverAnnouncementsAreTimely() async throws {
+        // Given
+        let expectation = XCTestExpectation(description: "VoiceOver announcements are timely")
+        
+        // When
+        accessibilityManager.announceSuccess("Test announcement")
+        
+        // Then
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+            XCTAssertTrue(self.accessibilityManager.lastVoiceOverAnnouncement.contains("Test announcement"))
+            expectation.fulfill()
+        }
+        
+        await fulfillment(of: [expectation], timeout: 1.0)
+    }
+    
+    func testMultipleAnnouncementsAreQueuedProperly() async throws {
+        // Given
+        let expectation = XCTestExpectation(description: "Multiple announcements are queued properly")
+        
+        // When
+        accessibilityManager.announceSuccess("First announcement")
+        accessibilityManager.announceError("Second announcement")
+        accessibilityManager.announceLoading("Third announcement")
+        
+        // Then
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+            XCTAssertTrue(self.accessibilityManager.lastVoiceOverAnnouncement.contains("Third announcement"))
+            expectation.fulfill()
+        }
+        
+        await fulfillment(of: [expectation], timeout: 1.0)
+    }
+} 

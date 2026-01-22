@@ -1,0 +1,573 @@
+import XCTest
+import SwiftUI
+@testable import SiriMacApp
+
+// MARK: - Type Definitions
+
+struct TestColorScheme {
+    var name: String
+    var primaryColor: Color
+    var secondaryColor: Color
+    var backgroundColor: Color
+    var textColor: Color
+    var isHighContrast: Bool = false
+}
+
+struct TestTextElement {
+    var id: String
+    var text: String
+    var fontSize: Double
+    var foregroundColor: Color
+    var backgroundColor: Color
+    var fontWeight: Font.Weight
+}
+
+struct TestVisualElement {
+    var id: String
+    var type: String
+    var borderWidth: Double
+    var borderColor: Color
+    var backgroundColor: Color
+}
+
+struct TestIconElement {
+    var id: String
+    var name: String
+    var color: Color
+    var size: Double
+}
+
+struct TestImageElement {
+    var id: String
+    var name: String
+    var hasBorder: Bool
+    var borderColor: Color
+}
+
+struct TestFocusIndicatorElement {
+    var id: String
+    var color: Color
+    var width: Double
+    var style: String
+}
+
+class TestMockContrastDelegate: ContrastDelegate {
+    var contrastModeChangedCalled = false
+    var getSystemContrastModeCalled = false
+    var shouldReturnSystemMode: Bool?
+    var colorSchemeAdaptedCalled = false
+    var visualIndicatorsEnhancedCalled = false
+    var lastAdaptedColorScheme: ColorScheme?
+    var lastEnhancedElement: Any?
+    
+    func contrastModeChanged(_ isEnabled: Bool) {
+        contrastModeChangedCalled = true
+    }
+    
+    func colorSchemeAdapted(_ colorScheme: ColorScheme) {
+        colorSchemeAdaptedCalled = true
+        lastAdaptedColorScheme = colorScheme
+    }
+    
+    func visualIndicatorsEnhanced(for element: Any) {
+        visualIndicatorsEnhancedCalled = true
+        lastEnhancedElement = element
+    }
+    
+    func getSystemContrastMode() -> Bool? {
+        getSystemContrastModeCalled = true
+        return shouldReturnSystemMode
+    }
+}
+
+// MARK: - High Contrast Mode Tests
+
+@MainActor
+final class HighContrastModeTests: XCTestCase {
+    
+    // MARK: - Test Properties
+    private var highContrastManager: HighContrastManager!
+    private var mockDelegate: TestMockContrastDelegate!
+    
+    // MARK: - Setup and Teardown
+    override func setUp() async throws {
+        try await super.setUp()
+        mockDelegate = TestMockContrastDelegate()
+        highContrastManager = HighContrastManager()
+        highContrastManager.delegate = mockDelegate
+    }
+    
+    override func tearDown() async throws {
+        highContrastManager = nil
+        mockDelegate = nil
+        try await super.tearDown()
+    }
+    
+    // MARK: - Contrast Detection Tests
+    
+    func testContrastDetection_WhenHighContrastEnabled_ShouldDetectCorrectly() async {
+        // Given: System high contrast is enabled
+        mockDelegate.shouldReturnSystemMode = true
+        
+        // When: Detecting high contrast mode
+        highContrastManager.detectHighContrastMode()
+        
+        // Then: Should detect high contrast as enabled
+        XCTAssertTrue(highContrastManager.isHighContrastEnabled, "Should detect high contrast when enabled")
+        XCTAssertTrue(mockDelegate.getSystemContrastModeCalled, "Should call system API")
+    }
+    
+    func testContrastDetection_WhenHighContrastDisabled_ShouldDetectCorrectly() async {
+        // Given: System high contrast is disabled
+        mockDelegate.shouldReturnSystemMode = false
+        
+        // When: Detecting high contrast mode
+        highContrastManager.detectHighContrastMode()
+        
+        // Then: Should detect high contrast as disabled
+        XCTAssertFalse(highContrastManager.isHighContrastEnabled, "Should detect high contrast as disabled")
+        XCTAssertTrue(mockDelegate.getSystemContrastModeCalled, "Should call system API")
+    }
+    
+    func testContrastDetection_WhenSystemAPIUnavailable_ShouldUseFallback() async {
+        // Given: System API is unavailable
+        mockDelegate.shouldReturnSystemMode = nil
+        
+        // When: Detecting high contrast mode
+        highContrastManager.detectHighContrastMode()
+        
+        // Then: Should use fallback detection
+        let isEnabled = await highContrastManager.isHighContrastEnabled
+        XCTAssertFalse(isEnabled, "Should use fallback when system API is unavailable")
+    }
+    
+    // MARK: - Color Adaptation Tests
+    
+    func testColorAdaptation_WhenHighContrastEnabled_ShouldAdaptColorScheme() async {
+        // Given: High contrast is enabled
+        highContrastManager.isHighContrastEnabled = true
+        let colorScheme = TestColorScheme(
+            name: "Test",
+            primaryColor: .blue,
+            secondaryColor: .gray,
+            backgroundColor: .white,
+            textColor: .black
+        )
+        
+        // When: Adapting color scheme
+        highContrastManager.adaptColorScheme(colorScheme)
+        
+        // Then: Should adapt color scheme
+        let adaptedSchemes = highContrastManager.getAdaptedColorSchemes()
+        XCTAssertEqual(adaptedSchemes.count, 1, "Should adapt one color scheme")
+        XCTAssertTrue(adaptedSchemes.first?.isHighContrast == true, "Should mark as high contrast")
+    }
+    
+    func testColorAdaptation_WhenHighContrastDisabled_ShouldNotAdapt() async {
+        // Given: High contrast is disabled
+        highContrastManager.isHighContrastEnabled = false
+        let colorScheme = TestColorScheme(
+            name: "Test",
+            primaryColor: .blue,
+            secondaryColor: .gray,
+            backgroundColor: .white,
+            textColor: .black
+        )
+        
+        // When: Adapting color scheme
+        highContrastManager.adaptColorScheme(colorScheme)
+        
+        // Then: Should not adapt color scheme
+        let adaptedSchemes = highContrastManager.getAdaptedColorSchemes()
+        XCTAssertEqual(adaptedSchemes.count, 0, "Should not adapt when high contrast is disabled")
+    }
+    
+    // MARK: - Text Contrast Validation Tests
+    
+    func testTextContrast_WhenSufficientContrast_ShouldValidateSuccessfully() async {
+        // Given: Text element with sufficient contrast
+        let textElement = TestTextElement(
+            id: "test",
+            text: "Test",
+            fontSize: 16.0,
+            foregroundColor: .gray,
+            backgroundColor: .white,
+            fontWeight: .regular
+        )
+        
+        // When: Validating text contrast
+        let isValid = highContrastManager.validateTextContrast(textElement)
+        
+        // Then: Should validate successfully
+        XCTAssertTrue(isValid, "Should validate text with sufficient contrast")
+    }
+    
+    func testTextContrast_WhenInsufficientContrast_ShouldFailValidation() async {
+        // Given: Text element with insufficient contrast
+        let textElement = TestTextElement(
+            id: "test",
+            text: "Test",
+            fontSize: 16.0,
+            foregroundColor: .lightGray,
+            backgroundColor: .white,
+            fontWeight: .regular
+        )
+        
+        // When: Validating text contrast
+        let isValid = highContrastManager.validateTextContrast(textElement)
+        
+        // Then: Should fail validation
+        XCTAssertFalse(isValid, "Should fail validation for insufficient contrast")
+    }
+    
+    func testTextContrast_WhenLargeText_ShouldUseLowerThreshold() async {
+        // Given: Large text element with 3:1 contrast ratio
+        let textElement = TestTextElement(
+            id: "test",
+            text: "Test",
+            fontSize: 20.0,
+            foregroundColor: .gray,
+            backgroundColor: .white,
+            fontWeight: .regular
+        )
+        
+        // When: Validating text contrast
+        let isValid = highContrastManager.validateTextContrast(textElement)
+        
+        // Then: Should validate successfully for large text
+        XCTAssertTrue(isValid, "Should validate large text with 3:1 contrast ratio")
+    }
+    
+    // MARK: - Visual Elements Tests
+    
+    func testVisualElements_WhenHighContrastEnabled_ShouldAdjustElements() async {
+        // Given: High contrast is enabled
+        highContrastManager.isHighContrastEnabled = true
+        let elements = [
+            TestVisualElement(
+                id: "test1",
+                type: "button",
+                borderWidth: 1.0,
+                borderColor: .lightGray,
+                backgroundColor: .white
+            )
+        ]
+        
+        // When: Adjusting visual elements
+        highContrastManager.adjustVisualElements(elements)
+        
+        // Then: Should adjust elements
+        let adaptedElements = highContrastManager.getAdaptedVisualElements()
+        XCTAssertEqual(adaptedElements.count, 1, "Should adjust one visual element")
+        XCTAssertEqual(adaptedElements.first?.borderWidth, 2.0, "Should increase border width")
+        XCTAssertEqual(adaptedElements.first?.borderColor, .black, "Should change border color to black")
+    }
+    
+    func testVisualElements_WhenHighContrastDisabled_ShouldNotAdjust() async {
+        // Given: High contrast is disabled
+        highContrastManager.isHighContrastEnabled = false
+        let elements = [
+            TestVisualElement(
+                id: "test1",
+                type: "button",
+                borderWidth: 1.0,
+                borderColor: .lightGray,
+                backgroundColor: .white
+            )
+        ]
+        
+        // When: Adjusting visual elements
+        highContrastManager.adjustVisualElements(elements)
+        
+        // Then: Should not adjust elements
+        let adaptedElements = highContrastManager.getAdaptedVisualElements()
+        XCTAssertEqual(adaptedElements.count, 0, "Should not adjust when high contrast is disabled")
+    }
+    
+    // MARK: - Focus Indicators Tests
+    
+    func testFocusIndicators_WhenHighContrastEnabled_ShouldEnhanceIndicators() async {
+        // Given: High contrast is enabled
+        highContrastManager.isHighContrastEnabled = true
+        let indicators = [
+            TestFocusIndicatorElement(
+                id: "test1",
+                color: .blue,
+                width: 1.0,
+                style: "border"
+            )
+        ]
+        
+        // When: Adjusting focus indicators
+        highContrastManager.adjustFocusIndicators(indicators)
+        
+        // Then: Should enhance indicators
+        let adaptedIndicators = highContrastManager.getAdaptedFocusIndicators()
+        XCTAssertEqual(adaptedIndicators.count, 1, "Should enhance one focus indicator")
+        XCTAssertEqual(adaptedIndicators.first?.width, 3.0, "Should increase width to minimum")
+        XCTAssertEqual(adaptedIndicators.first?.color, .black, "Should change color to black")
+    }
+    
+    func testFocusIndicators_WhenHighContrastDisabled_ShouldNotEnhance() async {
+        // Given: High contrast is disabled
+        highContrastManager.isHighContrastEnabled = false
+        let indicators = [
+            TestFocusIndicatorElement(
+                id: "test1",
+                color: .blue,
+                width: 1.0,
+                style: "border"
+            )
+        ]
+        
+        // When: Adjusting focus indicators
+        highContrastManager.adjustFocusIndicators(indicators)
+        
+        // Then: Should not enhance indicators
+        let adaptedIndicators = highContrastManager.getAdaptedFocusIndicators()
+        XCTAssertEqual(adaptedIndicators.count, 0, "Should not enhance when high contrast is disabled")
+    }
+    
+    // MARK: - Performance Tests
+    
+    func testPerformance_WhenManyElements_ShouldHandleEfficiently() async {
+        // Given: Many visual elements
+        highContrastManager.isHighContrastEnabled = true
+        let elements = (0..<100).map { i in
+            TestVisualElement(
+                id: "test\(i)",
+                type: "button",
+                borderWidth: 1.0,
+                borderColor: .lightGray,
+                backgroundColor: .white
+            )
+        }
+        
+        // When: Adjusting many elements
+        measure {
+            highContrastManager.adjustVisualElements(elements)
+        }
+        
+        // Then: Should handle efficiently
+        let adaptedElements = highContrastManager.getAdaptedVisualElements()
+        XCTAssertEqual(adaptedElements.count, 100, "Should handle all elements")
+    }
+    
+    // MARK: - Error Handling Tests
+    
+    func testErrorHandling_WhenInvalidInput_ShouldHandleGracefully() async {
+        // Given: Invalid text element with extreme values
+        let textElement = TestTextElement(
+            id: "test",
+            text: "",
+            fontSize: -1.0,
+            foregroundColor: .clear,
+            backgroundColor: .clear,
+            fontWeight: .regular
+        )
+        
+        // When: Validating invalid text element
+        let isValid = highContrastManager.validateTextContrast(textElement)
+        
+        // Then: Should handle gracefully
+        XCTAssertFalse(isValid, "Should handle invalid input gracefully")
+    }
+    
+    func testErrorHandling_WhenSystemAPIFails_ShouldUseFallback() async {
+        // Given: System API fails
+        mockDelegate.shouldReturnSystemMode = nil
+        
+        // When: Detecting high contrast mode
+        highContrastManager.detectHighContrastMode()
+        
+        // Then: Should use fallback
+        let isEnabled = await highContrastManager.isHighContrastEnabled
+        XCTAssertFalse(isEnabled, "Should use fallback when system API fails")
+    }
+}
+
+// Note: MockContrastDelegate moved to SharedTestTypes.swift
+
+// Note: All data models moved to SharedTestTypes.swift
+
+// MARK: - High Contrast Manager Protocol
+
+@MainActor
+protocol HighContrastManagerProtocol: ObservableObject {
+    var isHighContrastEnabled: Bool { get }
+    
+    func detectHighContrastMode()
+    func adaptColorScheme(_ colorScheme: TestColorScheme)
+    func validateTextContrast(_ textElement: TestTextElement) -> Bool
+    func adjustVisualElements(_ elements: [TestVisualElement])
+    func adjustIcons(_ icons: [TestIconElement])
+    func adjustImages(_ images: [TestImageElement])
+    func adjustFocusIndicators(_ indicators: [TestFocusIndicatorElement])
+    
+    func calculateContrastRatio(foreground: Color, background: Color) -> Double
+    func getAdaptedColorSchemes() -> [TestColorScheme]
+    func getAdaptedTextElements() -> [TestTextElement]
+    func getAdaptedVisualElements() -> [TestVisualElement]
+    func getAdaptedIcons() -> [TestIconElement]
+    func getAdaptedImages() -> [TestImageElement]
+    func getAdaptedFocusIndicators() -> [TestFocusIndicatorElement]
+}
+
+// MARK: - High Contrast Manager Implementation (Placeholder for TDD)
+
+@MainActor
+final class HighContrastManager: HighContrastManagerProtocol {
+    @Published var isHighContrastEnabled: Bool = false
+    
+    weak var delegate: ContrastDelegate?
+    
+    private var adaptedColorSchemes: [TestColorScheme] = []
+    private var adaptedTextElements: [TestTextElement] = []
+    private var adaptedVisualElements: [TestVisualElement] = []
+    private var adaptedIcons: [TestIconElement] = []
+    private var adaptedImages: [TestImageElement] = []
+    private var adaptedFocusIndicators: [TestFocusIndicatorElement] = []
+    
+    func detectHighContrastMode() {
+        if let systemMode = delegate?.getSystemContrastMode() {
+            isHighContrastEnabled = systemMode
+        } else {
+            // Fallback: assume disabled
+            isHighContrastEnabled = false
+        }
+    }
+    
+    func adaptColorScheme(_ colorScheme: TestColorScheme) {
+        guard isHighContrastEnabled else { return }
+        
+        var adaptedScheme = colorScheme
+        adaptedScheme.isHighContrast = true
+        adaptedColorSchemes.append(adaptedScheme)
+    }
+    
+    func validateTextContrast(_ textElement: TestTextElement) -> Bool {
+        let contrastRatio = calculateContrastRatio(
+            foreground: textElement.foregroundColor,
+            background: textElement.backgroundColor
+        )
+        
+        // Large text (18pt+) needs 3:1 ratio, normal text needs 4.5:1
+        let requiredRatio = textElement.fontSize >= 18.0 ? 3.0 : 4.5
+        return contrastRatio >= requiredRatio
+    }
+    
+    func adjustVisualElements(_ elements: [TestVisualElement]) {
+        guard isHighContrastEnabled else { return }
+        
+        for element in elements {
+            var adaptedElement = element
+            adaptedElement.borderWidth = max(adaptedElement.borderWidth, 2.0)
+            if adaptedElement.borderColor == .lightGray {
+                adaptedElement.borderColor = .black
+            }
+            adaptedVisualElements.append(adaptedElement)
+        }
+    }
+    
+    func adjustIcons(_ icons: [TestIconElement]) {
+        guard isHighContrastEnabled else { return }
+        
+        for icon in icons {
+            var adaptedIcon = icon
+            if adaptedIcon.color == .lightGray {
+                adaptedIcon.color = .black
+            }
+            adaptedIcon.size = max(adaptedIcon.size, 16.0)
+            adaptedIcons.append(adaptedIcon)
+        }
+    }
+    
+    func adjustImages(_ images: [TestImageElement]) {
+        guard isHighContrastEnabled else { return }
+        
+        for image in images {
+            var adaptedImage = image
+            adaptedImage.hasBorder = true
+            adaptedImage.borderColor = .black
+            adaptedImages.append(adaptedImage)
+        }
+    }
+    
+    func adjustFocusIndicators(_ indicators: [TestFocusIndicatorElement]) {
+        guard isHighContrastEnabled else { return }
+        
+        for indicator in indicators {
+            var adaptedIndicator = indicator
+            adaptedIndicator.width = max(adaptedIndicator.width, 3.0)
+            if adaptedIndicator.color == .blue {
+                adaptedIndicator.color = .black
+            }
+            adaptedFocusIndicators.append(adaptedIndicator)
+        }
+    }
+    
+    func adaptTextColors(_ textElements: [TestTextElement]) {
+        guard isHighContrastEnabled else { return }
+        
+        for textElement in textElements {
+            var adaptedText = textElement
+            // Ensure sufficient contrast for high contrast mode
+            if adaptedText.foregroundColor == .lightGray {
+                adaptedText.foregroundColor = .black
+            }
+            if adaptedText.backgroundColor == .lightGray {
+                adaptedText.backgroundColor = .white
+            }
+            adaptedTextElements.append(adaptedText)
+        }
+    }
+    
+    func calculateContrastRatio(foreground: Color, background: Color) -> Double {
+        // Simplified contrast ratio calculation
+        // In a real implementation, this would convert colors to luminance values
+        let foregroundLuminance = getLuminance(for: foreground)
+        let backgroundLuminance = getLuminance(for: background)
+        
+        let lighter = max(foregroundLuminance, backgroundLuminance)
+        let darker = min(foregroundLuminance, backgroundLuminance)
+        
+        return (lighter + 0.05) / (darker + 0.05)
+    }
+    
+    private func getLuminance(for color: Color) -> Double {
+        // Simplified luminance calculation
+        // In a real implementation, this would use proper color space conversion
+        switch color {
+        case .black: return 0.0
+        case .white: return 1.0
+        case .gray: return 0.5
+        case .lightGray: return 0.8
+        case .darkGray: return 0.2
+        default: return 0.5
+        }
+    }
+    
+    func getAdaptedColorSchemes() -> [TestColorScheme] {
+        return adaptedColorSchemes
+    }
+    
+    func getAdaptedTextElements() -> [TestTextElement] {
+        return adaptedTextElements
+    }
+    
+    func getAdaptedVisualElements() -> [TestVisualElement] {
+        return adaptedVisualElements
+    }
+    
+    func getAdaptedIcons() -> [TestIconElement] {
+        return adaptedIcons
+    }
+    
+    func getAdaptedImages() -> [TestImageElement] {
+        return adaptedImages
+    }
+    
+    func getAdaptedFocusIndicators() -> [TestFocusIndicatorElement] {
+        return adaptedFocusIndicators
+    }
+}

@@ -1,0 +1,922 @@
+// Project 3 Task 3.1.6: Animation System Accessibility Compliance UI Tests
+// UI test cases for animation system accessibility compliance integration
+
+import XCTest
+
+@MainActor
+final class AnimationAccessibilityComplianceUITests: XCTestCase {
+    var app: XCUIApplication!
+    
+    override func setUpWithError() throws {
+        continueAfterFailure = false
+        app = XCUIApplication()
+        app.launch()
+    }
+    
+    override func tearDownWithError() throws {
+        app = nil
+    }
+    
+    // MARK: - VoiceOver Accessibility UI Tests
+    
+    func testVoiceOverAccessibilityUI_VoiceOverAnnouncement() throws {
+        // Given: App is launched and VoiceOver is enabled
+        XCTAssertTrue(app.isRunning)
+        
+        // Navigate to accessibility settings
+        let settingsButton = app.buttons["Settings"]
+        XCTAssertTrue(settingsButton.exists)
+        settingsButton.tap()
+        
+        let accessibilityTab = app.tabBars.buttons["Accessibility"]
+        XCTAssertTrue(accessibilityTab.exists)
+        accessibilityTab.tap()
+        
+        // Enable VoiceOver
+        let voiceOverSwitch = app.switches["Enable VoiceOver"]
+        XCTAssertTrue(voiceOverSwitch.exists)
+        
+        if voiceOverSwitch.value as? String == "0" {
+            voiceOverSwitch.tap() // Enable
+        }
+        
+        // When: Triggering animation with VoiceOver
+        let triggerAnimationButton = app.buttons["Trigger Animation"]
+        XCTAssertTrue(triggerAnimationButton.exists)
+        triggerAnimationButton.tap()
+        
+        // Then: Should announce animation to VoiceOver
+        let voiceOverAnnouncement = app.staticTexts["Animation started"]
+        XCTAssertTrue(voiceOverAnnouncement.exists)
+        
+        // Verify VoiceOver announcement
+        let announcementText = voiceOverAnnouncement.label
+        XCTAssertTrue(announcementText.contains("animation") || announcementText.contains("started"))
+    }
+    
+    func testVoiceOverAccessibilityUI_VoiceOverNavigation() throws {
+        // Given: App is launched and VoiceOver is enabled
+        XCTAssertTrue(app.isRunning)
+        
+        let settingsButton = app.buttons["Settings"]
+        XCTAssertTrue(settingsButton.exists)
+        settingsButton.tap()
+        
+        let accessibilityTab = app.tabBars.buttons["Accessibility"]
+        XCTAssertTrue(accessibilityTab.exists)
+        accessibilityTab.tap()
+        
+        let voiceOverSwitch = app.switches["Enable VoiceOver"]
+        XCTAssertTrue(voiceOverSwitch.exists)
+        
+        if voiceOverSwitch.value as? String == "0" {
+            voiceOverSwitch.tap() // Enable
+        }
+        
+        // When: Navigating with VoiceOver
+        app.typeKey(.tab, modifierFlags: [])
+        
+        // Then: Should provide VoiceOver navigation support
+        let focusedElement = app.otherElements["Focused Element"]
+        XCTAssertTrue(focusedElement.exists)
+        
+        // Verify VoiceOver navigation
+        let navigationAnnouncement = app.staticTexts["Navigation element focused"]
+        XCTAssertTrue(navigationAnnouncement.exists)
+    }
+    
+    func testVoiceOverAccessibilityUI_VoiceOverProgressAnnouncement() throws {
+        // Given: App is launched and VoiceOver is enabled
+        XCTAssertTrue(app.isRunning)
+        
+        let settingsButton = app.buttons["Settings"]
+        XCTAssertTrue(settingsButton.exists)
+        settingsButton.tap()
+        
+        let accessibilityTab = app.tabBars.buttons["Accessibility"]
+        XCTAssertTrue(accessibilityTab.exists)
+        accessibilityTab.tap()
+        
+        let voiceOverSwitch = app.switches["Enable VoiceOver"]
+        XCTAssertTrue(voiceOverSwitch.exists)
+        
+        if voiceOverSwitch.value as? String == "0" {
+            voiceOverSwitch.tap() // Enable
+        }
+        
+        // When: Triggering long animation with VoiceOver progress
+        let triggerLongAnimationButton = app.buttons["Trigger Long Animation"]
+        XCTAssertTrue(triggerLongAnimationButton.exists)
+        triggerLongAnimationButton.tap()
+        
+        // Then: Should announce animation progress to VoiceOver
+        let progressAnnouncement = app.staticTexts["Animation progress: 50%"]
+        XCTAssertTrue(progressAnnouncement.waitForExistence(timeout: 3.0))
+        
+        // Verify progress announcement
+        let progressText = progressAnnouncement.label
+        XCTAssertTrue(progressText.contains("%") || progressText.contains("percent"))
+    }
+    
+    // MARK: - Keyboard Accessibility UI Tests
+    
+    func testKeyboardAccessibilityUI_KeyboardShortcuts() throws {
+        // Given: App is launched and keyboard accessibility is enabled
+        XCTAssertTrue(app.isRunning)
+        
+        let settingsButton = app.buttons["Settings"]
+        XCTAssertTrue(settingsButton.exists)
+        settingsButton.tap()
+        
+        let accessibilityTab = app.tabBars.buttons["Accessibility"]
+        XCTAssertTrue(accessibilityTab.exists)
+        accessibilityTab.tap()
+        
+        let keyboardSwitch = app.switches["Enable Keyboard Accessibility"]
+        XCTAssertTrue(keyboardSwitch.exists)
+        
+        if keyboardSwitch.value as? String == "0" {
+            keyboardSwitch.tap() // Enable
+        }
+        
+        // When: Using keyboard shortcuts
+        app.typeKey("m", modifierFlags: [.command])
+        
+        // Then: Should trigger animation via keyboard shortcut
+        let keyboardTriggeredAnimation = app.staticTexts["Animation triggered via keyboard"]
+        XCTAssertTrue(keyboardTriggeredAnimation.exists)
+    }
+    
+    func testKeyboardAccessibilityUI_KeyboardNavigation() throws {
+        // Given: App is launched and keyboard accessibility is enabled
+        XCTAssertTrue(app.isRunning)
+        
+        let settingsButton = app.buttons["Settings"]
+        XCTAssertTrue(settingsButton.exists)
+        settingsButton.tap()
+        
+        let accessibilityTab = app.tabBars.buttons["Accessibility"]
+        XCTAssertTrue(accessibilityTab.exists)
+        accessibilityTab.tap()
+        
+        let keyboardSwitch = app.switches["Enable Keyboard Accessibility"]
+        XCTAssertTrue(keyboardSwitch.exists)
+        
+        if keyboardSwitch.value as? String == "0" {
+            keyboardSwitch.tap() // Enable
+        }
+        
+        // When: Navigating with keyboard
+        app.typeKey(.tab, modifierFlags: [])
+        app.typeKey(.tab, modifierFlags: [])
+        
+        // Then: Should support keyboard navigation
+        let keyboardNavigationElement = app.otherElements["Keyboard Navigation Element"]
+        XCTAssertTrue(keyboardNavigationElement.exists)
+        
+        // Verify keyboard navigation
+        let navigationStatus = app.staticTexts["Keyboard navigation active"]
+        XCTAssertTrue(navigationStatus.exists)
+    }
+    
+    func testKeyboardAccessibilityUI_KeyboardControl() throws {
+        // Given: App is launched and keyboard accessibility is enabled
+        XCTAssertTrue(app.isRunning)
+        
+        let settingsButton = app.buttons["Settings"]
+        XCTAssertTrue(settingsButton.exists)
+        settingsButton.tap()
+        
+        let accessibilityTab = app.tabBars.buttons["Accessibility"]
+        XCTAssertTrue(accessibilityTab.exists)
+        accessibilityTab.tap()
+        
+        let keyboardSwitch = app.switches["Enable Keyboard Accessibility"]
+        XCTAssertTrue(keyboardSwitch.exists)
+        
+        if keyboardSwitch.value as? String == "0" {
+            keyboardSwitch.tap() // Enable
+        }
+        
+        // Start animation
+        let triggerAnimationButton = app.buttons["Trigger Animation"]
+        XCTAssertTrue(triggerAnimationButton.exists)
+        triggerAnimationButton.tap()
+        
+        // When: Controlling animation with keyboard
+        app.typeKey(.escape, modifierFlags: [])
+        
+        // Then: Should control animation via keyboard
+        let animationCancelled = app.staticTexts["Animation cancelled via keyboard"]
+        XCTAssertTrue(animationCancelled.exists)
+    }
+    
+    // MARK: - High Contrast Mode UI Tests
+    
+    func testHighContrastModeUI_HighContrastAnimation() throws {
+        // Given: App is launched and high contrast mode is enabled
+        XCTAssertTrue(app.isRunning)
+        
+        let settingsButton = app.buttons["Settings"]
+        XCTAssertTrue(settingsButton.exists)
+        settingsButton.tap()
+        
+        let accessibilityTab = app.tabBars.buttons["Accessibility"]
+        XCTAssertTrue(accessibilityTab.exists)
+        accessibilityTab.tap()
+        
+        let highContrastSwitch = app.switches["Enable High Contrast Mode"]
+        XCTAssertTrue(highContrastSwitch.exists)
+        
+        if highContrastSwitch.value as? String == "0" {
+            highContrastSwitch.tap() // Enable
+        }
+        
+        // When: Triggering animation in high contrast mode
+        let triggerAnimationButton = app.buttons["Trigger Animation"]
+        XCTAssertTrue(triggerAnimationButton.exists)
+        triggerAnimationButton.tap()
+        
+        // Then: Should display animation in high contrast
+        let highContrastAnimation = app.otherElements["High Contrast Animation"]
+        XCTAssertTrue(highContrastAnimation.exists)
+        
+        // Verify high contrast mode
+        let contrastModeStatus = app.staticTexts["High contrast mode active"]
+        XCTAssertTrue(contrastModeStatus.exists)
+    }
+    
+    func testHighContrastModeUI_ColorAdjustment() throws {
+        // Given: App is launched and high contrast mode is enabled
+        XCTAssertTrue(app.isRunning)
+        
+        let settingsButton = app.buttons["Settings"]
+        XCTAssertTrue(settingsButton.exists)
+        settingsButton.tap()
+        
+        let accessibilityTab = app.tabBars.buttons["Accessibility"]
+        XCTAssertTrue(accessibilityTab.exists)
+        accessibilityTab.tap()
+        
+        let highContrastSwitch = app.switches["Enable High Contrast Mode"]
+        XCTAssertTrue(highContrastSwitch.exists)
+        
+        if highContrastSwitch.value as? String == "0" {
+            highContrastSwitch.tap() // Enable
+        }
+        
+        // When: Checking color adjustment
+        let colorAdjustmentButton = app.buttons["Check Color Adjustment"]
+        XCTAssertTrue(colorAdjustmentButton.exists)
+        colorAdjustmentButton.tap()
+        
+        // Then: Should show color adjustment for high contrast
+        let colorAdjustmentStatus = app.staticTexts["Colors adjusted for high contrast"]
+        XCTAssertTrue(colorAdjustmentStatus.exists)
+        
+        // Verify color adjustment
+        let contrastRatioLabel = app.staticTexts["Contrast ratio: 5.0"]
+        XCTAssertTrue(contrastRatioLabel.exists)
+    }
+    
+    func testHighContrastModeUI_BorderEnhancement() throws {
+        // Given: App is launched and high contrast mode is enabled
+        XCTAssertTrue(app.isRunning)
+        
+        let settingsButton = app.buttons["Settings"]
+        XCTAssertTrue(settingsButton.exists)
+        settingsButton.tap()
+        
+        let accessibilityTab = app.tabBars.buttons["Accessibility"]
+        XCTAssertTrue(accessibilityTab.exists)
+        accessibilityTab.tap()
+        
+        let highContrastSwitch = app.switches["Enable High Contrast Mode"]
+        XCTAssertTrue(highContrastSwitch.exists)
+        
+        if highContrastSwitch.value as? String == "0" {
+            highContrastSwitch.tap() // Enable
+        }
+        
+        // When: Checking border enhancement
+        let borderEnhancementButton = app.buttons["Check Border Enhancement"]
+        XCTAssertTrue(borderEnhancementButton.exists)
+        borderEnhancementButton.tap()
+        
+        // Then: Should show border enhancement for high contrast
+        let borderEnhancementStatus = app.staticTexts["Borders enhanced for high contrast"]
+        XCTAssertTrue(borderEnhancementStatus.exists)
+        
+        // Verify border enhancement
+        let borderWidthLabel = app.staticTexts["Border width: 2.0"]
+        XCTAssertTrue(borderWidthLabel.exists)
+    }
+    
+    // MARK: - Reduced Motion Preferences UI Tests
+    
+    func testReducedMotionPreferencesUI_ReducedMotionAnimation() throws {
+        // Given: App is launched and reduced motion is enabled
+        XCTAssertTrue(app.isRunning)
+        
+        let settingsButton = app.buttons["Settings"]
+        XCTAssertTrue(settingsButton.exists)
+        settingsButton.tap()
+        
+        let accessibilityTab = app.tabBars.buttons["Accessibility"]
+        XCTAssertTrue(accessibilityTab.exists)
+        accessibilityTab.tap()
+        
+        let reducedMotionSwitch = app.switches["Enable Reduced Motion"]
+        XCTAssertTrue(reducedMotionSwitch.exists)
+        
+        if reducedMotionSwitch.value as? String == "0" {
+            reducedMotionSwitch.tap() // Enable
+        }
+        
+        // When: Triggering animation with reduced motion
+        let triggerAnimationButton = app.buttons["Trigger Animation"]
+        XCTAssertTrue(triggerAnimationButton.exists)
+        triggerAnimationButton.tap()
+        
+        // Then: Should skip or simplify animation for reduced motion
+        let reducedMotionStatus = app.staticTexts["Animation skipped for reduced motion"]
+        XCTAssertTrue(reducedMotionStatus.exists)
+    }
+    
+    func testReducedMotionPreferencesUI_SimplifiedAnimation() throws {
+        // Given: App is launched and reduced motion is enabled
+        XCTAssertTrue(app.isRunning)
+        
+        let settingsButton = app.buttons["Settings"]
+        XCTAssertTrue(settingsButton.exists)
+        settingsButton.tap()
+        
+        let accessibilityTab = app.tabBars.buttons["Accessibility"]
+        XCTAssertTrue(accessibilityTab.exists)
+        accessibilityTab.tap()
+        
+        let reducedMotionSwitch = app.switches["Enable Reduced Motion"]
+        XCTAssertTrue(reducedMotionSwitch.exists)
+        
+        if reducedMotionSwitch.value as? String == "0" {
+            reducedMotionSwitch.tap() // Enable
+        }
+        
+        // When: Triggering simplified animation
+        let triggerSimplifiedAnimationButton = app.buttons["Trigger Simplified Animation"]
+        XCTAssertTrue(triggerSimplifiedAnimationButton.exists)
+        triggerSimplifiedAnimationButton.tap()
+        
+        // Then: Should show simplified animation
+        let simplifiedAnimationStatus = app.staticTexts["Animation simplified for reduced motion"]
+        XCTAssertTrue(simplifiedAnimationStatus.exists)
+        
+        // Verify simplified animation
+        let durationLabel = app.staticTexts["Simplified duration: 0.1s"]
+        XCTAssertTrue(durationLabel.exists)
+    }
+    
+    func testReducedMotionPreferencesUI_DurationReduction() throws {
+        // Given: App is launched and reduced motion is enabled
+        XCTAssertTrue(app.isRunning)
+        
+        let settingsButton = app.buttons["Settings"]
+        XCTAssertTrue(settingsButton.exists)
+        settingsButton.tap()
+        
+        let accessibilityTab = app.tabBars.buttons["Accessibility"]
+        XCTAssertTrue(accessibilityTab.exists)
+        accessibilityTab.tap()
+        
+        let reducedMotionSwitch = app.switches["Enable Reduced Motion"]
+        XCTAssertTrue(reducedMotionSwitch.exists)
+        
+        if reducedMotionSwitch.value as? String == "0" {
+            reducedMotionSwitch.tap() // Enable
+        }
+        
+        // When: Checking duration reduction
+        let checkDurationButton = app.buttons["Check Duration Reduction"]
+        XCTAssertTrue(checkDurationButton.exists)
+        checkDurationButton.tap()
+        
+        // Then: Should show duration reduction
+        let durationReductionStatus = app.staticTexts["Animation duration reduced"]
+        XCTAssertTrue(durationReductionStatus.exists)
+        
+        // Verify duration reduction
+        let originalDurationLabel = app.staticTexts["Original duration: 0.5s"]
+        let reducedDurationLabel = app.staticTexts["Reduced duration: 0.1s"]
+        XCTAssertTrue(originalDurationLabel.exists)
+        XCTAssertTrue(reducedDurationLabel.exists)
+    }
+    
+    // MARK: - Screen Reader Compatibility UI Tests
+    
+    func testScreenReaderCompatibilityUI_ScreenReaderDescription() throws {
+        // Given: App is launched and screen reader compatibility is enabled
+        XCTAssertTrue(app.isRunning)
+        
+        let settingsButton = app.buttons["Settings"]
+        XCTAssertTrue(settingsButton.exists)
+        settingsButton.tap()
+        
+        let accessibilityTab = app.tabBars.buttons["Accessibility"]
+        XCTAssertTrue(accessibilityTab.exists)
+        accessibilityTab.tap()
+        
+        let screenReaderSwitch = app.switches["Enable Screen Reader Compatibility"]
+        XCTAssertTrue(screenReaderSwitch.exists)
+        
+        if screenReaderSwitch.value as? String == "0" {
+            screenReaderSwitch.tap() // Enable
+        }
+        
+        // When: Triggering animation with screen reader description
+        let triggerAnimationButton = app.buttons["Trigger Animation"]
+        XCTAssertTrue(triggerAnimationButton.exists)
+        triggerAnimationButton.tap()
+        
+        // Then: Should provide screen reader description
+        let screenReaderDescription = app.staticTexts["Menu animation is appearing"]
+        XCTAssertTrue(screenReaderDescription.exists)
+        
+        // Verify screen reader description
+        let descriptionText = screenReaderDescription.label
+        XCTAssertTrue(descriptionText.contains("animation") || descriptionText.contains("appearing"))
+    }
+    
+    func testScreenReaderCompatibilityUI_ScreenReaderStateAnnouncement() throws {
+        // Given: App is launched and screen reader compatibility is enabled
+        XCTAssertTrue(app.isRunning)
+        
+        let settingsButton = app.buttons["Settings"]
+        XCTAssertTrue(settingsButton.exists)
+        settingsButton.tap()
+        
+        let accessibilityTab = app.tabBars.buttons["Accessibility"]
+        XCTAssertTrue(accessibilityTab.exists)
+        accessibilityTab.tap()
+        
+        let screenReaderSwitch = app.switches["Enable Screen Reader Compatibility"]
+        XCTAssertTrue(screenReaderSwitch.exists)
+        
+        if screenReaderSwitch.value as? String == "0" {
+            screenReaderSwitch.tap() // Enable
+        }
+        
+        // When: Checking screen reader state announcement
+        let checkStateButton = app.buttons["Check State Announcement"]
+        XCTAssertTrue(checkStateButton.exists)
+        checkStateButton.tap()
+        
+        // Then: Should show state announcement for screen reader
+        let stateAnnouncement = app.staticTexts["Menu animation started"]
+        XCTAssertTrue(stateAnnouncement.exists)
+        
+        // Verify state announcement
+        let stateText = stateAnnouncement.label
+        XCTAssertTrue(stateText.contains("started") || stateText.contains("beginning"))
+    }
+    
+    func testScreenReaderCompatibilityUI_ScreenReaderProgressAnnouncement() throws {
+        // Given: App is launched and screen reader compatibility is enabled
+        XCTAssertTrue(app.isRunning)
+        
+        let settingsButton = app.buttons["Settings"]
+        XCTAssertTrue(settingsButton.exists)
+        settingsButton.tap()
+        
+        let accessibilityTab = app.tabBars.buttons["Accessibility"]
+        XCTAssertTrue(accessibilityTab.exists)
+        accessibilityTab.tap()
+        
+        let screenReaderSwitch = app.switches["Enable Screen Reader Compatibility"]
+        XCTAssertTrue(screenReaderSwitch.exists)
+        
+        if screenReaderSwitch.value as? String == "0" {
+            screenReaderSwitch.tap() // Enable
+        }
+        
+        // When: Triggering animation with progress announcement
+        let triggerProgressAnimationButton = app.buttons["Trigger Progress Animation"]
+        XCTAssertTrue(triggerProgressAnimationButton.exists)
+        triggerProgressAnimationButton.tap()
+        
+        // Then: Should show progress announcement for screen reader
+        let progressAnnouncement = app.staticTexts["Animation progress: 50%"]
+        XCTAssertTrue(progressAnnouncement.waitForExistence(timeout: 3.0))
+        
+        // Verify progress announcement
+        let progressText = progressAnnouncement.label
+        XCTAssertTrue(progressText.contains("%") || progressText.contains("percent"))
+    }
+    
+    // MARK: - Accessibility API Integration UI Tests
+    
+    func testAccessibilityAPIIntegrationUI_AccessibilityElement() throws {
+        // Given: App is launched and accessibility API integration is enabled
+        XCTAssertTrue(app.isRunning)
+        
+        let settingsButton = app.buttons["Settings"]
+        XCTAssertTrue(settingsButton.exists)
+        settingsButton.tap()
+        
+        let accessibilityTab = app.tabBars.buttons["Accessibility"]
+        XCTAssertTrue(accessibilityTab.exists)
+        accessibilityTab.tap()
+        
+        let apiIntegrationSwitch = app.switches["Enable Accessibility API Integration"]
+        XCTAssertTrue(apiIntegrationSwitch.exists)
+        
+        if apiIntegrationSwitch.value as? String == "0" {
+            apiIntegrationSwitch.tap() // Enable
+        }
+        
+        // When: Checking accessibility element
+        let checkElementButton = app.buttons["Check Accessibility Element"]
+        XCTAssertTrue(checkElementButton.exists)
+        checkElementButton.tap()
+        
+        // Then: Should show accessibility element information
+        let elementInfo = app.staticTexts["Accessibility element: MenuElement"]
+        XCTAssertTrue(elementInfo.exists)
+        
+        // Verify accessibility element
+        let labelInfo = app.staticTexts["Accessibility label: Menu Animation"]
+        let valueInfo = app.staticTexts["Accessibility value: In Progress"]
+        XCTAssertTrue(labelInfo.exists)
+        XCTAssertTrue(valueInfo.exists)
+    }
+    
+    func testAccessibilityAPIIntegrationUI_AccessibilityRole() throws {
+        // Given: App is launched and accessibility API integration is enabled
+        XCTAssertTrue(app.isRunning)
+        
+        let settingsButton = app.buttons["Settings"]
+        XCTAssertTrue(settingsButton.exists)
+        settingsButton.tap()
+        
+        let accessibilityTab = app.tabBars.buttons["Accessibility"]
+        XCTAssertTrue(accessibilityTab.exists)
+        accessibilityTab.tap()
+        
+        let apiIntegrationSwitch = app.switches["Enable Accessibility API Integration"]
+        XCTAssertTrue(apiIntegrationSwitch.exists)
+        
+        if apiIntegrationSwitch.value as? String == "0" {
+            apiIntegrationSwitch.tap() // Enable
+        }
+        
+        // When: Checking accessibility role
+        let checkRoleButton = app.buttons["Check Accessibility Role"]
+        XCTAssertTrue(checkRoleButton.exists)
+        checkRoleButton.tap()
+        
+        // Then: Should show accessibility role information
+        let roleInfo = app.staticTexts["Accessibility role: Animation"]
+        let subroleInfo = app.staticTexts["Accessibility subrole: MenuAnimation"]
+        XCTAssertTrue(roleInfo.exists)
+        XCTAssertTrue(subroleInfo.exists)
+    }
+    
+    func testAccessibilityAPIIntegrationUI_AccessibilityActions() throws {
+        // Given: App is launched and accessibility API integration is enabled
+        XCTAssertTrue(app.isRunning)
+        
+        let settingsButton = app.buttons["Settings"]
+        XCTAssertTrue(settingsButton.exists)
+        settingsButton.tap()
+        
+        let accessibilityTab = app.tabBars.buttons["Accessibility"]
+        XCTAssertTrue(accessibilityTab.exists)
+        accessibilityTab.tap()
+        
+        let apiIntegrationSwitch = app.switches["Enable Accessibility API Integration"]
+        XCTAssertTrue(apiIntegrationSwitch.exists)
+        
+        if apiIntegrationSwitch.value as? String == "0" {
+            apiIntegrationSwitch.tap() // Enable
+        }
+        
+        // When: Checking accessibility actions
+        let checkActionsButton = app.buttons["Check Accessibility Actions"]
+        XCTAssertTrue(checkActionsButton.exists)
+        checkActionsButton.tap()
+        
+        // Then: Should show accessibility actions
+        let playAction = app.staticTexts["Action: Play - Play animation"]
+        let pauseAction = app.staticTexts["Action: Pause - Pause animation"]
+        let stopAction = app.staticTexts["Action: Stop - Stop animation"]
+        XCTAssertTrue(playAction.exists)
+        XCTAssertTrue(pauseAction.exists)
+        XCTAssertTrue(stopAction.exists)
+    }
+    
+    // MARK: - Accessibility Compliance Validation UI Tests
+    
+    func testAccessibilityComplianceValidationUI_WCAGCompliance() throws {
+        // Given: App is launched and accessibility compliance validation is enabled
+        XCTAssertTrue(app.isRunning)
+        
+        let settingsButton = app.buttons["Settings"]
+        XCTAssertTrue(settingsButton.exists)
+        settingsButton.tap()
+        
+        let accessibilityTab = app.tabBars.buttons["Accessibility"]
+        XCTAssertTrue(accessibilityTab.exists)
+        accessibilityTab.tap()
+        
+        let complianceSwitch = app.switches["Enable Accessibility Compliance Validation"]
+        XCTAssertTrue(complianceSwitch.exists)
+        
+        if complianceSwitch.value as? String == "0" {
+            complianceSwitch.tap() // Enable
+        }
+        
+        // When: Validating WCAG compliance
+        let validateWCAGButton = app.buttons["Validate WCAG Compliance"]
+        XCTAssertTrue(validateWCAGButton.exists)
+        validateWCAGButton.tap()
+        
+        // Then: Should show WCAG compliance status
+        let wcagStatus = app.staticTexts["WCAG Compliance: Passed"]
+        XCTAssertTrue(wcagStatus.exists)
+        
+        // Verify WCAG compliance details
+        let contrastRatioLabel = app.staticTexts["Contrast ratio: 5.0"]
+        let keyboardSupportLabel = app.staticTexts["Keyboard support: Yes"]
+        let screenReaderSupportLabel = app.staticTexts["Screen reader support: Yes"]
+        XCTAssertTrue(contrastRatioLabel.exists)
+        XCTAssertTrue(keyboardSupportLabel.exists)
+        XCTAssertTrue(screenReaderSupportLabel.exists)
+    }
+    
+    func testAccessibilityComplianceValidationUI_Section508Compliance() throws {
+        // Given: App is launched and accessibility compliance validation is enabled
+        XCTAssertTrue(app.isRunning)
+        
+        let settingsButton = app.buttons["Settings"]
+        XCTAssertTrue(settingsButton.exists)
+        settingsButton.tap()
+        
+        let accessibilityTab = app.tabBars.buttons["Accessibility"]
+        XCTAssertTrue(accessibilityTab.exists)
+        accessibilityTab.tap()
+        
+        let complianceSwitch = app.switches["Enable Accessibility Compliance Validation"]
+        XCTAssertTrue(complianceSwitch.exists)
+        
+        if complianceSwitch.value as? String == "0" {
+            complianceSwitch.tap() // Enable
+        }
+        
+        // When: Validating Section 508 compliance
+        let validateSection508Button = app.buttons["Validate Section 508 Compliance"]
+        XCTAssertTrue(validateSection508Button.exists)
+        validateSection508Button.tap()
+        
+        // Then: Should show Section 508 compliance status
+        let section508Status = app.staticTexts["Section 508 Compliance: Passed"]
+        XCTAssertTrue(section508Status.exists)
+        
+        // Verify Section 508 compliance details
+        let keyboardNavigationLabel = app.staticTexts["Keyboard navigation: Yes"]
+        let screenReaderSupportLabel2 = app.staticTexts["Screen reader support: Yes"]
+        let highContrastSupportLabel = app.staticTexts["High contrast support: Yes"]
+        XCTAssertTrue(keyboardNavigationLabel.exists)
+        XCTAssertTrue(screenReaderSupportLabel2.exists)
+        XCTAssertTrue(highContrastSupportLabel.exists)
+    }
+    
+    func testAccessibilityComplianceValidationUI_AccessibilityViolations() throws {
+        // Given: App is launched and accessibility compliance validation is enabled
+        XCTAssertTrue(app.isRunning)
+        
+        let settingsButton = app.buttons["Settings"]
+        XCTAssertTrue(settingsButton.exists)
+        settingsButton.tap()
+        
+        let accessibilityTab = app.tabBars.buttons["Accessibility"]
+        XCTAssertTrue(accessibilityTab.exists)
+        accessibilityTab.tap()
+        
+        let complianceSwitch = app.switches["Enable Accessibility Compliance Validation"]
+        XCTAssertTrue(complianceSwitch.exists)
+        
+        if complianceSwitch.value as? String == "0" {
+            complianceSwitch.tap() // Enable
+        }
+        
+        // When: Detecting accessibility violations
+        let detectViolationsButton = app.buttons["Detect Accessibility Violations"]
+        XCTAssertTrue(detectViolationsButton.exists)
+        detectViolationsButton.tap()
+        
+        // Then: Should show accessibility violations status
+        let violationsStatus = app.staticTexts["Accessibility violations: 0 found"]
+        XCTAssertTrue(violationsStatus.exists)
+        
+        // Verify no violations found
+        let noViolationsLabel = app.staticTexts["No accessibility violations detected"]
+        XCTAssertTrue(noViolationsLabel.exists)
+    }
+    
+    // MARK: - Accessibility Integration UI Tests
+    
+    func testAccessibilityIntegrationUI_WithAnimationSystem() throws {
+        // Given: App is launched and accessibility integration is enabled
+        XCTAssertTrue(app.isRunning)
+        
+        let settingsButton = app.buttons["Settings"]
+        XCTAssertTrue(settingsButton.exists)
+        settingsButton.tap()
+        
+        let accessibilityTab = app.tabBars.buttons["Accessibility"]
+        XCTAssertTrue(accessibilityTab.exists)
+        accessibilityTab.tap()
+        
+        let integrationSwitch = app.switches["Enable Accessibility Integration"]
+        XCTAssertTrue(integrationSwitch.exists)
+        
+        if integrationSwitch.value as? String == "0" {
+            integrationSwitch.tap() // Enable
+        }
+        
+        // When: Using animation system with accessibility
+        let triggerAnimationButton = app.buttons["Trigger Animation"]
+        XCTAssertTrue(triggerAnimationButton.exists)
+        triggerAnimationButton.tap()
+        
+        // Then: Should integrate accessibility with animation system
+        let integrationStatus = app.staticTexts["Accessibility integration active"]
+        XCTAssertTrue(integrationStatus.exists)
+        
+        // Verify integration features
+        let voiceOverSupportLabel = app.staticTexts["VoiceOver support: Enabled"]
+        let keyboardSupportLabel = app.staticTexts["Keyboard support: Enabled"]
+        let screenReaderSupportLabel = app.staticTexts["Screen reader support: Enabled"]
+        XCTAssertTrue(voiceOverSupportLabel.exists)
+        XCTAssertTrue(keyboardSupportLabel.exists)
+        XCTAssertTrue(screenReaderSupportLabel.exists)
+    }
+    
+    func testAccessibilityIntegrationUI_WithSystemAccessibility() throws {
+        // Given: App is launched and system accessibility integration is enabled
+        XCTAssertTrue(app.isRunning)
+        
+        let settingsButton = app.buttons["Settings"]
+        XCTAssertTrue(settingsButton.exists)
+        settingsButton.tap()
+        
+        let accessibilityTab = app.tabBars.buttons["Accessibility"]
+        XCTAssertTrue(accessibilityTab.exists)
+        accessibilityTab.tap()
+        
+        let systemIntegrationSwitch = app.switches["Enable System Accessibility Integration"]
+        XCTAssertTrue(systemIntegrationSwitch.exists)
+        
+        if systemIntegrationSwitch.value as? String == "0" {
+            systemIntegrationSwitch.tap() // Enable
+        }
+        
+        // When: Integrating with system accessibility
+        let checkSystemIntegrationButton = app.buttons["Check System Integration"]
+        XCTAssertTrue(checkSystemIntegrationButton.exists)
+        checkSystemIntegrationButton.tap()
+        
+        // Then: Should integrate with system accessibility
+        let systemIntegrationStatus = app.staticTexts["System accessibility integration active"]
+        XCTAssertTrue(systemIntegrationStatus.exists)
+        
+        // Verify system integration features
+        let voiceOverIntegrationLabel = app.staticTexts["VoiceOver integration: Active"]
+        let keyboardIntegrationLabel = app.staticTexts["Keyboard integration: Active"]
+        let screenReaderIntegrationLabel = app.staticTexts["Screen reader integration: Active"]
+        XCTAssertTrue(voiceOverIntegrationLabel.exists)
+        XCTAssertTrue(keyboardIntegrationLabel.exists)
+        XCTAssertTrue(screenReaderIntegrationLabel.exists)
+    }
+    
+    // MARK: - Accessibility Error Handling UI Tests
+    
+    func testAccessibilityErrorHandlingUI_AccessibilityServiceError() throws {
+        // Given: App is launched and accessibility service is unavailable
+        XCTAssertTrue(app.isRunning)
+        
+        let settingsButton = app.buttons["Settings"]
+        XCTAssertTrue(settingsButton.exists)
+        settingsButton.tap()
+        
+        let accessibilityTab = app.tabBars.buttons["Accessibility"]
+        XCTAssertTrue(accessibilityTab.exists)
+        accessibilityTab.tap()
+        
+        // When: Attempting to use accessibility features when service is unavailable
+        let triggerErrorButton = app.buttons["Trigger Accessibility Service Error"]
+        XCTAssertTrue(triggerErrorButton.exists)
+        triggerErrorButton.tap()
+        
+        // Then: Should display accessibility service error
+        let serviceErrorAlert = app.alerts["Accessibility Service Error"]
+        XCTAssertTrue(serviceErrorAlert.exists)
+        
+        // Dismiss alert
+        serviceErrorAlert.buttons["OK"].tap()
+        
+        // Verify error handling
+        let errorHandledLabel = app.staticTexts["Accessibility error handled gracefully"]
+        XCTAssertTrue(errorHandledLabel.exists)
+    }
+    
+    func testAccessibilityErrorHandlingUI_InvalidConfigurationError() throws {
+        // Given: App is launched
+        XCTAssertTrue(app.isRunning)
+        
+        let settingsButton = app.buttons["Settings"]
+        XCTAssertTrue(settingsButton.exists)
+        settingsButton.tap()
+        
+        let accessibilityTab = app.tabBars.buttons["Accessibility"]
+        XCTAssertTrue(accessibilityTab.exists)
+        accessibilityTab.tap()
+        
+        // When: Attempting to use invalid accessibility configuration
+        let triggerConfigErrorButton = app.buttons["Trigger Configuration Error"]
+        XCTAssertTrue(triggerConfigErrorButton.exists)
+        triggerConfigErrorButton.tap()
+        
+        // Then: Should display configuration error
+        let configErrorAlert = app.alerts["Invalid Configuration Error"]
+        XCTAssertTrue(configErrorAlert.exists)
+        
+        // Dismiss alert
+        configErrorAlert.buttons["OK"].tap()
+        
+        // Verify error handling
+        let configErrorHandledLabel = app.staticTexts["Configuration error handled gracefully"]
+        XCTAssertTrue(configErrorHandledLabel.exists)
+    }
+    
+    // MARK: - Accessibility Performance UI Tests
+    
+    func testAccessibilityPerformanceUI_AccessibilityFeaturePerformance() throws {
+        // Given: App is launched
+        XCTAssertTrue(app.isRunning)
+        
+        let settingsButton = app.buttons["Settings"]
+        XCTAssertTrue(settingsButton.exists)
+        settingsButton.tap()
+        
+        let accessibilityTab = app.tabBars.buttons["Accessibility"]
+        XCTAssertTrue(accessibilityTab.exists)
+        accessibilityTab.tap()
+        
+        // When: Testing accessibility feature performance
+        let startTime = CFAbsoluteTimeGetCurrent()
+        
+        let testPerformanceButton = app.buttons["Test Accessibility Performance"]
+        XCTAssertTrue(testPerformanceButton.exists)
+        testPerformanceButton.tap()
+        
+        let endTime = CFAbsoluteTimeGetCurrent()
+        let performanceTime = endTime - startTime
+        
+        // Then: Should maintain good performance with accessibility features
+        XCTAssertLessThan(performanceTime, 2.0, "Accessibility performance test took too long: \(performanceTime)s")
+        
+        // Verify performance test completed
+        let performanceCompletedLabel = app.staticTexts["Accessibility performance test completed"]
+        XCTAssertTrue(performanceCompletedLabel.exists)
+    }
+    
+    func testAccessibilityPerformanceUI_AccessibilityAnnouncementPerformance() throws {
+        // Given: App is launched
+        XCTAssertTrue(app.isRunning)
+        
+        let settingsButton = app.buttons["Settings"]
+        XCTAssertTrue(settingsButton.exists)
+        settingsButton.tap()
+        
+        let accessibilityTab = app.tabBars.buttons["Accessibility"]
+        XCTAssertTrue(accessibilityTab.exists)
+        accessibilityTab.tap()
+        
+        // When: Testing accessibility announcement performance
+        let startTime = CFAbsoluteTimeGetCurrent()
+        
+        let testAnnouncementButton = app.buttons["Test Announcement Performance"]
+        XCTAssertTrue(testAnnouncementButton.exists)
+        testAnnouncementButton.tap()
+        
+        let endTime = CFAbsoluteTimeGetCurrent()
+        let announcementTime = endTime - startTime
+        
+        // Then: Should maintain good performance with accessibility announcements
+        XCTAssertLessThan(announcementTime, 1.0, "Accessibility announcement test took too long: \(announcementTime)s")
+        
+        // Verify announcement test completed
+        let announcementCompletedLabel = app.staticTexts["Accessibility announcement test completed"]
+        XCTAssertTrue(announcementCompletedLabel.exists)
+    }
+} 

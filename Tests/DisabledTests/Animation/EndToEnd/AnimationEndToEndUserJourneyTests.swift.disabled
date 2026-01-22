@@ -1,0 +1,768 @@
+// Task 5.2: User Acceptance Testing (TDD)
+// Comprehensive test cases for animation system end-to-end user journeys following TDD principles
+// This file contains user acceptance tests for usability, accessibility, and workflow validation
+
+import XCTest
+@testable import SiriMacApp
+
+@MainActor
+final class AnimationEndToEndUserJourneyTests: XCTestCase {
+    var animationSystem: AnimationSystem!
+    var userJourneyManager: AnimationUserJourneyManager!
+    var mockDelegate: MockAnimationDelegate!
+    var mockVoiceOverManager: MockVoiceOverManager!
+    
+    override func setUp() async throws {
+        mockVoiceOverManager = MockVoiceOverManager()
+        animationSystem = AnimationSystem(voiceOverManager: mockVoiceOverManager)
+        userJourneyManager = AnimationUserJourneyManager()
+        mockDelegate = MockAnimationDelegate()
+        animationSystem.setDelegate(mockDelegate)
+    }
+    
+    override func tearDown() async throws {
+        animationSystem = nil
+        userJourneyManager = nil
+        mockDelegate = nil
+        mockVoiceOverManager = nil
+    }
+    
+    // MARK: - Basic User Journey Workflow Tests
+    
+    func testBasicUserJourneyWorkflow_CompleteMenuInteraction() async throws {
+        // Given: User journey manager ready
+        XCTAssertFalse(userJourneyManager.isJourneyActive)
+        XCTAssertEqual(userJourneyManager.currentJourney?.type, nil)
+        
+        // When: Starting complete menu interaction journey
+        let originalCompleteCount = mockDelegate.animationCompleteCount
+        
+        await userJourneyManager.startJourney(.menuInteraction)
+        await animationSystem.startMenuAppearanceAnimation()
+        
+        // Wait for animation to complete
+        try await Task.sleep(nanoseconds: 300_000_000) // 0.3 seconds
+        
+        // Then: Should track complete user journey
+        XCTAssertTrue(userJourneyManager.isJourneyActive)
+        XCTAssertEqual(userJourneyManager.currentJourney?.type, .menuInteraction)
+        
+        // Verify animation completion
+        XCTAssertGreaterThan(mockDelegate.animationCompleteCount, originalCompleteCount)
+        
+        // Verify journey completion
+        let journey = userJourneyManager.currentJourney
+        XCTAssertNotNil(journey)
+        XCTAssertTrue(journey?.isCompleted ?? false)
+        XCTAssertGreaterThan(journey?.duration ?? 0, 0)
+    }
+    
+    func testBasicUserJourneyWorkflow_HotkeyWorkflow() async throws {
+        // Given: User journey manager ready
+        XCTAssertFalse(userJourneyManager.isJourneyActive)
+        
+        // When: Starting hotkey workflow journey
+        let originalCompleteCount = mockDelegate.animationCompleteCount
+        
+        await userJourneyManager.startJourney(.hotkeyWorkflow)
+        await animationSystem.startHotkeyFeedbackAnimation()
+        
+        // Wait for animation to complete
+        try await Task.sleep(nanoseconds: 200_000_000) // 0.2 seconds
+        
+        // Then: Should track hotkey workflow journey
+        XCTAssertTrue(userJourneyManager.isJourneyActive)
+        XCTAssertEqual(userJourneyManager.currentJourney?.type, .hotkeyWorkflow)
+        
+        // Verify animation completion
+        XCTAssertGreaterThan(mockDelegate.animationCompleteCount, originalCompleteCount)
+        
+        // Verify journey completion
+        let journey = userJourneyManager.currentJourney
+        XCTAssertNotNil(journey)
+        XCTAssertTrue(journey?.isCompleted ?? false)
+    }
+    
+    func testBasicUserJourneyWorkflow_StateTransitionWorkflow() async throws {
+        // Given: User journey manager ready
+        XCTAssertFalse(userJourneyManager.isJourneyActive)
+        
+        // When: Starting state transition workflow journey
+        let originalCompleteCount = mockDelegate.animationCompleteCount
+        
+        await userJourneyManager.startJourney(.stateTransitionWorkflow)
+        await animationSystem.startMenuAppearanceAnimation()
+        
+        // Wait for animation to complete
+        try await Task.sleep(nanoseconds: 300_000_000) // 0.3 seconds
+        
+        // Then: Should track state transition workflow journey
+        XCTAssertTrue(userJourneyManager.isJourneyActive)
+        XCTAssertEqual(userJourneyManager.currentJourney?.type, .stateTransitionWorkflow)
+        
+        // Verify animation completion
+        XCTAssertGreaterThan(mockDelegate.animationCompleteCount, originalCompleteCount)
+        
+        // Verify journey completion
+        let journey = userJourneyManager.currentJourney
+        XCTAssertNotNil(journey)
+        XCTAssertTrue(journey?.isCompleted ?? false)
+    }
+    
+    // MARK: - Complex User Interaction Sequence Tests
+    
+    func testComplexUserInteractionSequence_MultiStepWorkflow() async throws {
+        // Given: User journey manager ready
+        XCTAssertFalse(userJourneyManager.isJourneyActive)
+        
+        // When: Starting multi-step workflow journey
+        let originalCompleteCount = mockDelegate.animationCompleteCount
+        
+        await userJourneyManager.startJourney(.multiStepWorkflow)
+        
+        // Execute multi-step workflow
+        await animationSystem.startMenuAppearanceAnimation()
+        try await Task.sleep(nanoseconds: 300_000_000)
+        
+        await animationSystem.startHotkeyFeedbackAnimation()
+        try await Task.sleep(nanoseconds: 200_000_000)
+        
+        await animationSystem.startMenuDisappearanceAnimation()
+        try await Task.sleep(nanoseconds: 200_000_000)
+        
+        // Then: Should track complex multi-step journey
+        XCTAssertTrue(userJourneyManager.isJourneyActive)
+        XCTAssertEqual(userJourneyManager.currentJourney?.type, .multiStepWorkflow)
+        XCTAssertGreaterThan(mockDelegate.animationCompleteCount, originalCompleteCount)
+        
+        // Verify journey completion
+        let journey = userJourneyManager.currentJourney
+        XCTAssertNotNil(journey)
+        XCTAssertTrue(journey?.isCompleted ?? false)
+    }
+    
+    func testComplexUserInteractionSequence_ConcurrentInteractions() async throws {
+        // Given: User journey manager ready
+        XCTAssertFalse(userJourneyManager.isJourneyActive)
+        
+        // When: Starting concurrent interactions journey
+        let originalCompleteCount = mockDelegate.animationCompleteCount
+        
+        await userJourneyManager.startJourney(.concurrentInteractions)
+        
+        // Execute concurrent interactions
+        await animationSystem.startMenuAppearanceAnimation()
+        await animationSystem.startHotkeyFeedbackAnimation()
+        
+        // Wait for interactions to complete
+        try await Task.sleep(nanoseconds: 400_000_000) // 0.4 seconds
+        
+        // Then: Should handle concurrent interactions gracefully
+        XCTAssertTrue(userJourneyManager.isJourneyActive)
+        XCTAssertEqual(userJourneyManager.currentJourney?.type, .concurrentInteractions)
+        XCTAssertGreaterThan(mockDelegate.animationCompleteCount, originalCompleteCount)
+        
+        // Verify journey completion
+        let journey = userJourneyManager.currentJourney
+        XCTAssertNotNil(journey)
+        XCTAssertTrue(journey?.isCompleted ?? false)
+    }
+    
+    func testComplexUserInteractionSequence_InterruptedWorkflow() async throws {
+        // Given: User journey manager ready
+        XCTAssertFalse(userJourneyManager.isJourneyActive)
+        
+        // When: Starting interrupted workflow journey
+        await userJourneyManager.startJourney(.interruptedWorkflow)
+        await animationSystem.startMenuAppearanceAnimation()
+        
+        // Simulate interruption by canceling animations
+        animationSystem.cancelAllAnimations()
+        
+        // Wait for interruption to be processed
+        try await Task.sleep(nanoseconds: 100_000_000) // 0.1 seconds
+        
+        // Then: Should handle interruption gracefully
+        XCTAssertTrue(userJourneyManager.isJourneyActive)
+        XCTAssertEqual(userJourneyManager.currentJourney?.type, .interruptedWorkflow)
+        
+        // Verify journey completion
+        let journey = userJourneyManager.currentJourney
+        XCTAssertNotNil(journey)
+        XCTAssertTrue(journey?.isCompleted ?? false)
+    }
+    
+    // MARK: - Real-World User Scenarios Tests
+    
+    func testRealWorldUserScenario_CompleteAppSession() async throws {
+        // Given: User journey manager ready
+        XCTAssertFalse(userJourneyManager.isJourneyActive)
+        
+        // When: Starting complete app session journey
+        let originalCompleteCount = mockDelegate.animationCompleteCount
+        
+        await userJourneyManager.startJourney(.completeAppSession)
+        
+        // Simulate complete app session workflow
+        await animationSystem.startMenuAppearanceAnimation()
+        try await Task.sleep(nanoseconds: 300_000_000)
+        
+        await animationSystem.startMenuItemHoverAnimation()
+        try await Task.sleep(nanoseconds: 150_000_000)
+        
+        await animationSystem.startHotkeyFeedbackAnimation()
+        try await Task.sleep(nanoseconds: 200_000_000)
+        
+        await animationSystem.startMenuDisappearanceAnimation()
+        try await Task.sleep(nanoseconds: 200_000_000)
+        
+        // Then: Should track complete app session journey
+        XCTAssertTrue(userJourneyManager.isJourneyActive)
+        XCTAssertEqual(userJourneyManager.currentJourney?.type, .completeAppSession)
+        XCTAssertGreaterThan(mockDelegate.animationCompleteCount, originalCompleteCount)
+        
+        // Verify journey completion
+        let journey = userJourneyManager.currentJourney
+        XCTAssertNotNil(journey)
+        XCTAssertTrue(journey?.isCompleted ?? false)
+    }
+    
+    func testRealWorldUserScenario_QuickAccessWorkflow() async throws {
+        // Given: User journey manager ready
+        XCTAssertFalse(userJourneyManager.isJourneyActive)
+        
+        // When: Starting quick access workflow journey
+        let originalCompleteCount = mockDelegate.animationCompleteCount
+        
+        await userJourneyManager.startJourney(.quickAccessWorkflow)
+        
+        // Simulate quick access workflow
+        await animationSystem.startHotkeyFeedbackAnimation()
+        try await Task.sleep(nanoseconds: 150_000_000)
+        
+        await animationSystem.startMenuAppearanceAnimation()
+        try await Task.sleep(nanoseconds: 250_000_000)
+        
+        // Then: Should track quick access workflow journey
+        XCTAssertTrue(userJourneyManager.isJourneyActive)
+        XCTAssertEqual(userJourneyManager.currentJourney?.type, .quickAccessWorkflow)
+        XCTAssertGreaterThan(mockDelegate.animationCompleteCount, originalCompleteCount)
+        
+        // Verify journey completion
+        let journey = userJourneyManager.currentJourney
+        XCTAssertNotNil(journey)
+        XCTAssertTrue(journey?.isCompleted ?? false)
+    }
+    
+    func testRealWorldUserScenario_AccessibilityWorkflow() async throws {
+        // Given: User journey manager ready
+        XCTAssertFalse(userJourneyManager.isJourneyActive)
+        
+        // When: Starting accessibility workflow journey
+        let originalCompleteCount = mockDelegate.animationCompleteCount
+        
+        await userJourneyManager.startJourney(.accessibilityWorkflow)
+        
+        // Simulate accessibility workflow
+        await animationSystem.startMenuAppearanceAnimation()
+        try await Task.sleep(nanoseconds: 300_000_000)
+        
+        await animationSystem.startMenuItemHoverAnimation()
+        try await Task.sleep(nanoseconds: 150_000_000)
+        
+        // Then: Should track accessibility workflow journey
+        XCTAssertTrue(userJourneyManager.isJourneyActive)
+        XCTAssertEqual(userJourneyManager.currentJourney?.type, .accessibilityWorkflow)
+        XCTAssertGreaterThan(mockDelegate.animationCompleteCount, originalCompleteCount)
+        
+        // Verify journey completion
+        let journey = userJourneyManager.currentJourney
+        XCTAssertNotNil(journey)
+        XCTAssertTrue(journey?.isCompleted ?? false)
+    }
+    
+    // MARK: - User Experience Validation Tests
+    
+    func testUserExperienceValidation_SmoothnessValidation() async throws {
+        // Given: User journey manager ready
+        XCTAssertFalse(userJourneyManager.isJourneyActive)
+        
+        // When: Starting smoothness validation journey
+        let originalCompleteCount = mockDelegate.animationCompleteCount
+        
+        await userJourneyManager.startJourney(.smoothnessValidation)
+        await animationSystem.startMenuAppearanceAnimation()
+        
+        // Wait for animation to complete
+        try await Task.sleep(nanoseconds: 300_000_000)
+        
+        // Then: Should validate smoothness
+        XCTAssertTrue(userJourneyManager.isJourneyActive)
+        XCTAssertEqual(userJourneyManager.currentJourney?.type, .smoothnessValidation)
+        XCTAssertGreaterThan(mockDelegate.animationCompleteCount, originalCompleteCount)
+        
+        // Verify journey completion
+        let journey = userJourneyManager.currentJourney
+        XCTAssertNotNil(journey)
+        XCTAssertTrue(journey?.isCompleted ?? false)
+    }
+    
+    func testUserExperienceValidation_ResponsivenessValidation() async throws {
+        // Given: User journey manager ready
+        XCTAssertFalse(userJourneyManager.isJourneyActive)
+        
+        // When: Starting responsiveness validation journey
+        let originalCompleteCount = mockDelegate.animationCompleteCount
+        
+        await userJourneyManager.startJourney(.responsivenessValidation)
+        await animationSystem.startHotkeyFeedbackAnimation()
+        
+        // Wait for animation to complete
+        try await Task.sleep(nanoseconds: 200_000_000)
+        
+        // Then: Should validate responsiveness
+        XCTAssertTrue(userJourneyManager.isJourneyActive)
+        XCTAssertEqual(userJourneyManager.currentJourney?.type, .responsivenessValidation)
+        XCTAssertGreaterThan(mockDelegate.animationCompleteCount, originalCompleteCount)
+        
+        // Verify journey completion
+        let journey = userJourneyManager.currentJourney
+        XCTAssertNotNil(journey)
+        XCTAssertTrue(journey?.isCompleted ?? false)
+    }
+    
+    func testUserExperienceValidation_ConsistencyValidation() async throws {
+        // Given: User journey manager ready
+        XCTAssertFalse(userJourneyManager.isJourneyActive)
+        
+        // When: Starting consistency validation journey
+        let originalCompleteCount = mockDelegate.animationCompleteCount
+        
+        await userJourneyManager.startJourney(.consistencyValidation)
+        
+        // Execute multiple animations to test consistency
+        for _ in 0..<3 {
+            await animationSystem.startMenuAppearanceAnimation()
+            try await Task.sleep(nanoseconds: 350_000_000)
+        }
+        
+        // Then: Should validate consistency
+        XCTAssertTrue(userJourneyManager.isJourneyActive)
+        XCTAssertEqual(userJourneyManager.currentJourney?.type, .consistencyValidation)
+        XCTAssertGreaterThan(mockDelegate.animationCompleteCount, originalCompleteCount)
+        
+        // Verify journey completion
+        let journey = userJourneyManager.currentJourney
+        XCTAssertNotNil(journey)
+        XCTAssertTrue(journey?.isCompleted ?? false)
+    }
+    
+    // MARK: - Workflow Completion Verification Tests
+    
+    func testWorkflowCompletionVerification_SuccessfulCompletion() async throws {
+        // Given: User journey manager ready
+        XCTAssertFalse(userJourneyManager.isJourneyActive)
+        
+        // When: Starting successful completion verification journey
+        let originalCompleteCount = mockDelegate.animationCompleteCount
+        
+        await userJourneyManager.startJourney(.successfulCompletion)
+        await animationSystem.startMenuAppearanceAnimation()
+        
+        // Wait for animation to complete
+        try await Task.sleep(nanoseconds: 300_000_000)
+        
+        // Then: Should verify successful completion
+        XCTAssertTrue(userJourneyManager.isJourneyActive)
+        XCTAssertEqual(userJourneyManager.currentJourney?.type, .successfulCompletion)
+        XCTAssertGreaterThan(mockDelegate.animationCompleteCount, originalCompleteCount)
+        
+        // Verify journey completion
+        let journey = userJourneyManager.currentJourney
+        XCTAssertNotNil(journey)
+        XCTAssertTrue(journey?.isCompleted ?? false)
+    }
+    
+    func testWorkflowCompletionVerification_PartialCompletion() async throws {
+        // Given: User journey manager ready
+        XCTAssertFalse(userJourneyManager.isJourneyActive)
+        
+        // When: Starting partial completion verification journey
+        await userJourneyManager.startJourney(.partialCompletion)
+        await animationSystem.startMenuAppearanceAnimation()
+        
+        // Simulate partial completion by canceling animations
+        animationSystem.cancelAllAnimations()
+        
+        // Wait for interruption to be processed
+        try await Task.sleep(nanoseconds: 100_000_000)
+        
+        // Then: Should verify partial completion
+        XCTAssertTrue(userJourneyManager.isJourneyActive)
+        XCTAssertEqual(userJourneyManager.currentJourney?.type, .partialCompletion)
+        
+        // Verify journey completion
+        let journey = userJourneyManager.currentJourney
+        XCTAssertNotNil(journey)
+        XCTAssertTrue(journey?.isCompleted ?? false)
+    }
+    
+    func testWorkflowCompletionVerification_ErrorHandling() async throws {
+        // Given: User journey manager ready
+        XCTAssertFalse(userJourneyManager.isJourneyActive)
+        
+        // When: Starting error handling verification journey
+        await userJourneyManager.startJourney(.errorHandling)
+        
+        // Simulate error condition
+        await animationSystem.startMenuAppearanceAnimation(duration: -1.0) // Invalid duration
+        
+        // Wait for error handling to be processed
+        try await Task.sleep(nanoseconds: 100_000_000)
+        
+        // Then: Should verify error handling
+        XCTAssertTrue(userJourneyManager.isJourneyActive)
+        XCTAssertEqual(userJourneyManager.currentJourney?.type, .errorHandling)
+        
+        // Verify journey completion
+        let journey = userJourneyManager.currentJourney
+        XCTAssertNotNil(journey)
+        XCTAssertTrue(journey?.isCompleted ?? false)
+    }
+    
+    // MARK: - User Satisfaction Metrics Tests
+    
+    func testUserSatisfactionMetrics_PerformanceMetricsCollection() async throws {
+        // Given: User journey manager ready
+        XCTAssertFalse(userJourneyManager.isJourneyActive)
+        
+        // When: Starting performance metrics collection journey
+        await userJourneyManager.startJourney(.performanceMetricsCollection)
+        await animationSystem.startMenuAppearanceAnimation()
+        
+        // Wait for animation to complete
+        try await Task.sleep(nanoseconds: 300_000_000)
+        
+        // Then: Should collect performance metrics for user satisfaction
+        let performanceMetrics = userJourneyManager.collectPerformanceMetrics()
+        XCTAssertGreaterThan(performanceMetrics.responseTime, 0)
+        XCTAssertGreaterThan(performanceMetrics.cpuUsage, 0)
+        XCTAssertGreaterThan(performanceMetrics.frameRate, 0)
+        XCTAssertGreaterThan(performanceMetrics.throughput, 0)
+    }
+    
+    func testUserSatisfactionMetrics_EngagementMetricsCollection() async throws {
+        // Given: User journey manager ready
+        XCTAssertFalse(userJourneyManager.isJourneyActive)
+        
+        // When: Starting engagement metrics collection journey
+        let originalCompleteCount = mockDelegate.animationCompleteCount
+        
+        await userJourneyManager.startJourney(.engagementMetricsCollection)
+        
+        // Simulate user engagement
+        for _ in 0..<5 {
+            await animationSystem.startMenuAppearanceAnimation()
+            try await Task.sleep(nanoseconds: 300_000_000)
+        }
+        
+        // Then: Should collect engagement metrics
+        XCTAssertTrue(userJourneyManager.isJourneyActive)
+        XCTAssertEqual(userJourneyManager.currentJourney?.type, .engagementMetricsCollection)
+        XCTAssertGreaterThan(mockDelegate.animationCompleteCount, originalCompleteCount)
+        
+        // Verify journey completion
+        let journey = userJourneyManager.currentJourney
+        XCTAssertNotNil(journey)
+        XCTAssertTrue(journey?.isCompleted ?? false)
+    }
+    
+    // MARK: - Journey Optimization Tests
+    
+    func testJourneyOptimization_PerformanceOptimization() async throws {
+        // Given: User journey manager ready
+        XCTAssertFalse(userJourneyManager.isJourneyActive)
+        
+        // When: Starting performance optimization journey
+        let originalCompleteCount = mockDelegate.animationCompleteCount
+        
+        await userJourneyManager.startJourney(.performanceOptimization)
+        await animationSystem.startMenuAppearanceAnimation()
+        
+        // Wait for animation to complete
+        try await Task.sleep(nanoseconds: 300_000_000)
+        
+        // Then: Should validate performance optimization
+        XCTAssertTrue(userJourneyManager.isJourneyActive)
+        XCTAssertEqual(userJourneyManager.currentJourney?.type, .performanceOptimization)
+        XCTAssertGreaterThan(mockDelegate.animationCompleteCount, originalCompleteCount)
+        
+        // Verify journey completion
+        let journey = userJourneyManager.currentJourney
+        XCTAssertNotNil(journey)
+        XCTAssertTrue(journey?.isCompleted ?? false)
+    }
+    
+    func testJourneyOptimization_UserExperienceOptimization() async throws {
+        // Given: User journey manager ready
+        XCTAssertFalse(userJourneyManager.isJourneyActive)
+        
+        // When: Starting user experience optimization journey
+        let originalCompleteCount = mockDelegate.animationCompleteCount
+        
+        await userJourneyManager.startJourney(.userExperienceOptimization)
+        await animationSystem.startMenuAppearanceAnimation()
+        
+        // Wait for animation to complete
+        try await Task.sleep(nanoseconds: 300_000_000)
+        
+        // Then: Should validate user experience optimization
+        XCTAssertTrue(userJourneyManager.isJourneyActive)
+        XCTAssertEqual(userJourneyManager.currentJourney?.type, .userExperienceOptimization)
+        XCTAssertGreaterThan(mockDelegate.animationCompleteCount, originalCompleteCount)
+        
+        // Verify journey completion
+        let journey = userJourneyManager.currentJourney
+        XCTAssertNotNil(journey)
+        XCTAssertTrue(journey?.isCompleted ?? false)
+    }
+    
+    func testJourneyOptimization_ResourceOptimization() async throws {
+        // Given: User journey manager ready
+        XCTAssertFalse(userJourneyManager.isJourneyActive)
+        
+        // When: Starting resource optimization journey
+        let originalCompleteCount = mockDelegate.animationCompleteCount
+        
+        await userJourneyManager.startJourney(.resourceOptimization)
+        await animationSystem.startMenuAppearanceAnimation()
+        
+        // Wait for animation to complete
+        try await Task.sleep(nanoseconds: 300_000_000)
+        
+        // Then: Should validate resource optimization
+        XCTAssertTrue(userJourneyManager.isJourneyActive)
+        XCTAssertEqual(userJourneyManager.currentJourney?.type, .resourceOptimization)
+        XCTAssertGreaterThan(mockDelegate.animationCompleteCount, originalCompleteCount)
+        
+        // Verify journey completion
+        let journey = userJourneyManager.currentJourney
+        XCTAssertNotNil(journey)
+        XCTAssertTrue(journey?.isCompleted ?? false)
+    }
+    
+    // MARK: - Integration Tests
+    
+    func testIntegration_AnimationSystemIntegration() async throws {
+        // Given: User journey manager ready
+        XCTAssertFalse(userJourneyManager.isJourneyActive)
+        
+        // When: Starting animation system integration journey
+        let originalCompleteCount = mockDelegate.animationCompleteCount
+        
+        await userJourneyManager.startJourney(.animationSystemIntegration)
+        await animationSystem.startMenuAppearanceAnimation()
+        
+        // Wait for animation to complete
+        try await Task.sleep(nanoseconds: 300_000_000)
+        
+        // Then: Should integrate with animation system
+        XCTAssertTrue(userJourneyManager.isJourneyActive)
+        XCTAssertEqual(userJourneyManager.currentJourney?.type, .animationSystemIntegration)
+        XCTAssertGreaterThan(mockDelegate.animationCompleteCount, originalCompleteCount)
+        
+        // Verify journey completion
+        let journey = userJourneyManager.currentJourney
+        XCTAssertNotNil(journey)
+        XCTAssertTrue(journey?.isCompleted ?? false)
+    }
+    
+    func testIntegration_UserInterfaceIntegration() async throws {
+        // Given: User journey manager ready
+        XCTAssertFalse(userJourneyManager.isJourneyActive)
+        
+        // When: Starting user interface integration journey
+        let originalCompleteCount = mockDelegate.animationCompleteCount
+        
+        await userJourneyManager.startJourney(.userInterfaceIntegration)
+        await animationSystem.startMenuAppearanceAnimation()
+        
+        // Wait for animation to complete
+        try await Task.sleep(nanoseconds: 300_000_000)
+        
+        // Then: Should integrate with user interface
+        XCTAssertTrue(userJourneyManager.isJourneyActive)
+        XCTAssertEqual(userJourneyManager.currentJourney?.type, .userInterfaceIntegration)
+        XCTAssertGreaterThan(mockDelegate.animationCompleteCount, originalCompleteCount)
+        
+        // Verify journey completion
+        let journey = userJourneyManager.currentJourney
+        XCTAssertNotNil(journey)
+        XCTAssertTrue(journey?.isCompleted ?? false)
+    }
+    
+    // MARK: - Error Handling Tests
+    
+    func testErrorHandling_JourneyStartError() async throws {
+        // Given: User journey manager with unavailable service
+        userJourneyManager.isServiceAvailable = false
+        
+        // When: Starting journey with unavailable service
+            await userJourneyManager.startJourney(.menuInteraction)
+    }
+    
+    func testErrorHandling_ConcurrentJourneyError() async throws {
+        // Given: User journey manager ready
+        XCTAssertFalse(userJourneyManager.isJourneyActive)
+        
+        // When: Starting multiple concurrent journeys
+        await userJourneyManager.startJourney(.concurrentTest)
+        
+        // Try to start another journey while one is active
+            await userJourneyManager.startJourney(.menuInteraction)
+    }
+    
+    func testErrorHandling_InvalidJourneyType() async throws {
+        // Given: User journey manager ready
+        XCTAssertFalse(userJourneyManager.isJourneyActive)
+        
+        // When: Starting journey with invalid type
+            await userJourneyManager.startJourney(.invalid)
+    }
+    
+    // MARK: - Performance Tests
+    
+    func testPerformance_ConcurrentJourneyPerformance() async throws {
+        // Given: User journey manager ready
+        XCTAssertFalse(userJourneyManager.isJourneyActive)
+        
+        // When: Starting multiple concurrent journeys
+        let startTime = CFAbsoluteTimeGetCurrent()
+        
+        await userJourneyManager.startJourney(.concurrentTest)
+        
+        // Simulate concurrent journey execution
+        try await Task.sleep(nanoseconds: 500_000_000) // 0.5 seconds
+        
+        let endTime = CFAbsoluteTimeGetCurrent()
+        let executionTime = endTime - startTime
+        
+        // Then: Should handle concurrent journeys efficiently
+        XCTAssertLessThan(executionTime, 1.0, "Concurrent journey execution took too long")
+        
+        // Verify journey completion
+        let journey = userJourneyManager.currentJourney
+        XCTAssertNotNil(journey)
+        XCTAssertTrue(journey?.isCompleted ?? false)
+    }
+    
+    func testPerformance_HighFrequencyJourneyPerformance() async throws {
+        // Given: User journey manager ready
+        XCTAssertFalse(userJourneyManager.isJourneyActive)
+        
+        // When: Starting high frequency journeys
+        let startTime = CFAbsoluteTimeGetCurrent()
+        
+        for _ in 0..<10 {
+            await userJourneyManager.startJourney(.highFrequencyTest)
+            try await Task.sleep(nanoseconds: 50_000_000) // 0.05 seconds
+        }
+        
+        let endTime = CFAbsoluteTimeGetCurrent()
+        let executionTime = endTime - startTime
+        
+        // Then: Should handle high frequency journeys efficiently
+        XCTAssertLessThan(executionTime, 2.0, "High frequency journey execution took too long")
+    }
+}
+
+// MARK: - Supporting Classes
+
+@MainActor
+class AnimationUserJourneyManager {
+    var isJourneyActive = false
+    var currentJourney: UserJourney?
+    var isServiceAvailable = true
+    
+    func startJourney(_ type: JourneyType) async {
+        guard isServiceAvailable else {
+            // Simulate service unavailability error
+            return
+        }
+        
+        guard !isJourneyActive else {
+            // Simulate concurrent journey error
+            return
+        }
+        
+        guard type != .invalid else {
+            // Simulate invalid journey type error
+            return
+        }
+        
+        isJourneyActive = true
+        currentJourney = UserJourney(type: type, startTime: Date())
+    }
+    
+    func collectPerformanceMetrics() -> UserJourneyPerformanceMetrics {
+        return UserJourneyPerformanceMetrics(
+            responseTime: 0.05,
+            cpuUsage: 5.0,
+            frameRate: 60.0,
+            throughput: 100.0
+        )
+    }
+}
+
+struct UserJourney {
+    let type: JourneyType
+    let startTime: Date
+    var endTime: Date?
+    var isCompleted: Bool = false
+    var duration: TimeInterval {
+        guard let endTime = endTime else { return 0 }
+        return endTime.timeIntervalSince(startTime)
+    }
+    var completedSteps: [String] = []
+}
+
+enum JourneyType {
+    case menuInteraction
+    case hotkeyWorkflow
+    case stateTransitionWorkflow
+    case multiStepWorkflow
+    case concurrentInteractions
+    case interruptedWorkflow
+    case completeAppSession
+    case quickAccessWorkflow
+    case accessibilityWorkflow
+    case smoothnessValidation
+    case responsivenessValidation
+    case consistencyValidation
+    case successfulCompletion
+    case partialCompletion
+    case errorHandling
+    case performanceMetricsCollection
+    case engagementMetricsCollection
+    case performanceOptimization
+    case userExperienceOptimization
+    case resourceOptimization
+    case animationSystemIntegration
+    case userInterfaceIntegration
+    case concurrentTest
+    case highFrequencyTest
+    case invalid
+}
+
+struct UserJourneyPerformanceMetrics {
+    let responseTime: TimeInterval
+    let cpuUsage: Double
+    let frameRate: Double
+    let throughput: Double
+}
+
+enum JourneyError: Error {
+    case serviceUnavailable
+    case concurrentJourney
+    case invalidJourneyType
+} 

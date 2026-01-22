@@ -1,0 +1,319 @@
+import XCTest
+@testable import SiriMacApp
+
+final class TaskProjectEditingTests: XCTestCase {
+    
+    var taskManager: TaskManager!
+    var projectManager: ProjectManager!
+    
+    override func setUp() async throws {
+        try await super.setUp()
+        taskManager = await TaskManager.shared
+        projectManager = await ProjectManager.shared
+        await MainActor.run { TaskProjectEditingTests.clearAllDataStatic() }
+    }
+    
+    override func tearDown() async throws {
+        await MainActor.run { TaskProjectEditingTests.clearAllDataStatic() }
+        try await super.tearDown()
+    }
+    
+    @MainActor
+    static func clearAllDataStatic() {
+        let taskManager = TaskManager.shared
+        let projectManager = ProjectManager.shared
+        taskManager.tasks.removeAll()
+        taskManager.saveTasks()
+        projectManager.projects.removeAll()
+        projectManager.saveProjects()
+    }
+    
+    // MARK: - Test Task Project Association
+    
+    @MainActor
+    func testEditTaskProject_ShouldMoveTaskToNewProject() async {
+        // Given: A task and two projects
+        let project1 = projectManager.createProject(name: "Project 1", description: "First project")
+        let project2 = projectManager.createProject(name: "Project 2", description: "Second project")
+        let task = taskManager.createTask(title: "Test Task", priority: .medium)
+        
+        // When: Task is initially assigned to project1
+        projectManager.addTaskToProject(task, project: project1)
+        
+        // Then: Task should be in project1
+        XCTAssertEqual(projectManager.getProjectForTask(task)?.id, project1.id)
+        XCTAssertTrue(projectManager.getTasksForProject(project1).contains { $0.id == task.id })
+        XCTAssertFalse(projectManager.getTasksForProject(project2).contains { $0.id == task.id })
+        
+        // When: Task project is edited to project2
+        projectManager.editTaskProject(task, newProject: project2)
+        
+        // Then: Task should be moved to project2
+        XCTAssertEqual(projectManager.getProjectForTask(task)?.id, project2.id)
+        XCTAssertFalse(projectManager.getTasksForProject(project1).contains { $0.id == task.id })
+        XCTAssertTrue(projectManager.getTasksForProject(project2).contains { $0.id == task.id })
+    }
+    
+    @MainActor
+    func testEditTaskProject_ShouldRemoveFromOldProject() async {
+        // Given: A task assigned to a project
+        let project = projectManager.createProject(name: "Test Project", description: "A test project")
+        let task = taskManager.createTask(title: "Test Task", priority: .medium)
+        projectManager.addTaskToProject(task, project: project)
+        
+        // When: Task project is edited to nil (no project)
+        projectManager.editTaskProject(task, newProject: nil as Project?)
+        
+        // Then: Task should be removed from the project
+        XCTAssertNil(projectManager.getProjectForTask(task))
+        XCTAssertFalse(projectManager.getTasksForProject(project).contains { $0.id == task.id })
+    }
+    
+    @MainActor
+    func testEditTaskProject_ShouldAssignToProjectWhenNoProject() async {
+        // Given: A task with no project assigned
+        let project = projectManager.createProject(name: "Test Project", description: "A test project")
+        let task = taskManager.createTask(title: "Test Task", priority: .medium)
+        
+        // Precondition: Task has no project
+        XCTAssertNil(projectManager.getProjectForTask(task))
+        
+        // When: Task project is edited to assign to project
+        projectManager.editTaskProject(task, newProject: project)
+        
+        // Then: Task should be assigned to the project
+        XCTAssertEqual(projectManager.getProjectForTask(task)?.id, project.id)
+        XCTAssertTrue(projectManager.getTasksForProject(project).contains { $0.id == task.id })
+    }
+    
+    @MainActor
+    func testEditTaskProject_ShouldHandleSameProjectAssignment() async {
+        // Given: A task already assigned to a project
+        let project = projectManager.createProject(name: "Test Project", description: "A test project")
+        let task = taskManager.createTask(title: "Test Task", priority: .medium)
+        projectManager.addTaskToProject(task, project: project)
+        
+        // When: Task project is edited to the same project
+        projectManager.editTaskProject(task, newProject: project)
+        
+        // Then: Task should remain in the same project
+        XCTAssertEqual(projectManager.getProjectForTask(task)?.id, project.id)
+        XCTAssertTrue(projectManager.getTasksForProject(project).contains { $0.id == task.id })
+    }
+    
+    @MainActor
+    func testEditTaskProject_ShouldPreserveTaskProperties() async {
+        // Given: A task with specific properties
+        let project1 = projectManager.createProject(name: "Project 1", description: "First project")
+        let project2 = projectManager.createProject(name: "Project 2", description: "Second project")
+        let task = taskManager.createTask(title: "Original Task", priority: .high)
+        projectManager.addTaskToProject(task, project: project1)
+        
+        // When: Task project is edited
+        projectManager.editTaskProject(task, newProject: project2)
+        
+        // Then: Task properties should be preserved
+        let updatedTask = taskManager.tasks.first { $0.id == task.id }
+        XCTAssertNotNil(updatedTask)
+        XCTAssertEqual(updatedTask?.title, "Original Task")
+        XCTAssertEqual(updatedTask?.priority, .high)
+        XCTAssertEqual(updatedTask?.isCompleted, false)
+        XCTAssertEqual(updatedTask?.createdAt, task.createdAt)
+    }
+    
+    @MainActor
+    func testEditTaskProject_ShouldHandleMultipleTasksInSameProject() async {
+        // Given: Multiple tasks in the same project
+        let project1 = projectManager.createProject(name: "Project 1", description: "First project")
+        let project2 = projectManager.createProject(name: "Project 2", description: "Second project")
+        let task1 = taskManager.createTask(title: "Task 1", priority: .medium)
+        let task2 = taskManager.createTask(title: "Task 2", priority: .high)
+        let task3 = taskManager.createTask(title: "Task 3", priority: .low)
+        
+        projectManager.addTaskToProject(task1, project: project1)
+        projectManager.addTaskToProject(task2, project: project1)
+        projectManager.addTaskToProject(task3, project: project1)
+        
+        // When: Only task2 is moved to project2
+        projectManager.editTaskProject(task2, newProject: project2)
+        
+        // Then: Only task2 should be moved
+        XCTAssertEqual(projectManager.getProjectForTask(task1)?.id, project1.id)
+        XCTAssertEqual(projectManager.getProjectForTask(task2)?.id, project2.id)
+        XCTAssertEqual(projectManager.getProjectForTask(task3)?.id, project1.id)
+        
+        XCTAssertEqual(projectManager.getTasksForProject(project1).count, 2)
+        XCTAssertEqual(projectManager.getTasksForProject(project2).count, 1)
+    }
+    
+    @MainActor
+    func testEditTaskProject_ShouldUpdateProjectStatistics() async {
+        // Given: A task in a project
+        let project1 = projectManager.createProject(name: "Project 1", description: "First project")
+        let project2 = projectManager.createProject(name: "Project 2", description: "Second project")
+        let task = taskManager.createTask(title: "Test Task", priority: .medium)
+        projectManager.addTaskToProject(task, project: project1)
+        
+        // Precondition: Check initial statistics
+        let initialStats1 = projectManager.getProjectStatistics(project1)
+        let initialStats2 = projectManager.getProjectStatistics(project2)
+        XCTAssertEqual(initialStats1.totalTasks, 1)
+        XCTAssertEqual(initialStats2.totalTasks, 0)
+        
+        // When: Task is moved to project2
+        projectManager.editTaskProject(task, newProject: project2)
+        
+        // Then: Project statistics should be updated
+        let updatedStats1 = projectManager.getProjectStatistics(project1)
+        let updatedStats2 = projectManager.getProjectStatistics(project2)
+        XCTAssertEqual(updatedStats1.totalTasks, 0)
+        XCTAssertEqual(updatedStats2.totalTasks, 1)
+    }
+    
+    @MainActor
+    func testEditTaskProject_ShouldHandleNonExistentProject() async {
+        // Given: A task assigned to a project
+        let project = projectManager.createProject(name: "Test Project", description: "A test project")
+        let task = taskManager.createTask(title: "Test Task", priority: .medium)
+        projectManager.addTaskToProject(task, project: project)
+        
+        // When: Task project is edited to a non-existent project (should handle gracefully)
+        let nonExistentProject = Project(name: "Non-existent", description: "This project doesn't exist in the manager")
+        projectManager.editTaskProject(task, newProject: nonExistentProject)
+        
+        // Then: Task should remain in the original project (no change)
+        XCTAssertEqual(projectManager.getProjectForTask(task)?.id, project.id)
+        XCTAssertTrue(projectManager.getTasksForProject(project).contains { $0.id == task.id })
+    }
+    
+    @MainActor
+    func testEditTaskProject_ShouldHandleArchivedProject() async {
+        // Given: A task and an archived project
+        let project = projectManager.createProject(name: "Test Project", description: "A test project")
+        projectManager.archiveProject(project)
+        let task = taskManager.createTask(title: "Test Task", priority: .medium)
+        
+        // When: Task project is edited to an archived project
+        projectManager.editTaskProject(task, newProject: project)
+        
+        // Then: Task should be assigned to the archived project
+        XCTAssertEqual(projectManager.getProjectForTask(task)?.id, project.id)
+        XCTAssertTrue(projectManager.getTasksForProject(project).contains { $0.id == task.id })
+    }
+    
+    @MainActor
+    func testEditTaskProject_ShouldHandleTaskCompletionStatus() async {
+        // Given: A completed task in a project
+        let project1 = projectManager.createProject(name: "Project 1", description: "First project")
+        let project2 = projectManager.createProject(name: "Project 2", description: "Second project")
+        let task = taskManager.createTask(title: "Completed Task", priority: .medium)
+        projectManager.addTaskToProject(task, project: project1)
+        taskManager.toggleTaskCompletion(task) // Mark as completed
+        
+        // When: Task project is edited
+        projectManager.editTaskProject(task, newProject: project2)
+        
+        // Then: Task completion status should be preserved
+        let updatedTask = taskManager.tasks.first { $0.id == task.id }
+        XCTAssertTrue(updatedTask?.isCompleted == true)
+        
+        // And: Project statistics should reflect the completed task
+        let stats = projectManager.getProjectStatistics(project2)
+        XCTAssertEqual(stats.totalTasks, 1)
+        XCTAssertEqual(stats.completedTasks, 1)
+        XCTAssertEqual(stats.pendingTasks, 0)
+    }
+    
+    @MainActor
+    func testEditTaskProject_ShouldHandleConcurrentEdits() async {
+        // Given: A task and multiple projects
+        let project1 = projectManager.createProject(name: "Project 1", description: "First project")
+        let project2 = projectManager.createProject(name: "Project 2", description: "Second project")
+        let project3 = projectManager.createProject(name: "Project 3", description: "Third project")
+        let task = taskManager.createTask(title: "Test Task", priority: .medium)
+        projectManager.addTaskToProject(task, project: project1)
+        
+        // When: Task project is edited multiple times in sequence
+        projectManager.editTaskProject(task, newProject: project2)
+        projectManager.editTaskProject(task, newProject: project3)
+        projectManager.editTaskProject(task, newProject: project1)
+        
+        // Then: Task should end up in the final project
+        XCTAssertEqual(projectManager.getProjectForTask(task)?.id, project1.id)
+        XCTAssertTrue(projectManager.getTasksForProject(project1).contains { $0.id == task.id })
+        XCTAssertFalse(projectManager.getTasksForProject(project2).contains { $0.id == task.id })
+        XCTAssertFalse(projectManager.getTasksForProject(project3).contains { $0.id == task.id })
+    }
+    
+    // MARK: - Tests for Removing Delete Project from Tasks View
+    
+    @MainActor
+    func testTasksView_ShouldNotShowDeleteProjectButton() async {
+        // Given: A project is selected in the tasks view
+        let project = projectManager.createProject(name: "Test Project", description: "A test project")
+        
+        // When: The tasks view is displayed with a selected project
+        
+        // Then: The delete project button should not be visible in the tasks view
+        // This test documents the expected behavior after removing the delete functionality
+        XCTAssertTrue(projectManager.projects.contains { $0.id == project.id })
+        
+        // Note: In a real UI test, we would verify that the delete button is not present
+        // For now, we verify that the project still exists and can be managed through other means
+    }
+    
+    @MainActor
+    func testTasksView_ShouldStillAllowProjectSelection() async {
+        // Given: Multiple projects exist
+        let project1 = projectManager.createProject(name: "Project 1", description: "First project")
+        let project2 = projectManager.createProject(name: "Project 2", description: "Second project")
+        
+        // When: Projects are available for selection
+        
+        // Then: Projects should still be selectable in the tasks view
+        let activeProjects = projectManager.getActiveProjects()
+        XCTAssertEqual(activeProjects.count, 2)
+        XCTAssertTrue(activeProjects.contains { $0.id == project1.id })
+        XCTAssertTrue(activeProjects.contains { $0.id == project2.id })
+        
+        // Note: In a real UI test, we would verify that the project picker still works
+    }
+    
+    @MainActor
+    func testTasksView_ShouldStillAllowTaskCreation() async {
+        // Given: A project is selected
+        let project = projectManager.createProject(name: "Test Project", description: "A test project")
+        
+        // When: A new task is created
+        
+        // Then: The task should be created and associated with the project
+        let task = taskManager.createTask(title: "New Task", priority: .medium)
+        projectManager.addTaskToProject(task, project: project)
+        
+        XCTAssertTrue(projectManager.getTasksForProject(project).contains { $0.id == task.id })
+        XCTAssertEqual(projectManager.getProjectForTask(task)?.id, project.id)
+        
+        // Note: In a real UI test, we would verify that the task creation UI still works
+    }
+    
+    @MainActor
+    func testTasksView_ShouldStillAllowProjectManagement() async {
+        // Given: Projects exist in the system
+        
+        // When: Project management operations are performed
+        
+        // Then: Project management should still work through other views
+        let project = projectManager.createProject(name: "Test Project", description: "A test project")
+        XCTAssertTrue(projectManager.projects.contains { $0.id == project.id })
+        
+        // Archive the project (this should still work)
+        projectManager.archiveProject(project)
+        XCTAssertTrue(projectManager.getArchivedProjects().contains { $0.id == project.id })
+        
+        // Unarchive the project (this should still work)
+        projectManager.unarchiveProject(project)
+        XCTAssertTrue(projectManager.getActiveProjects().contains { $0.id == project.id })
+        
+        // Note: In a real UI test, we would verify that project management through other views still works
+    }
+} 

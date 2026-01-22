@@ -1,0 +1,856 @@
+import XCTest
+import SwiftUI
+@testable import SiriMacApp
+
+@MainActor
+final class MenuCustomizationTests: XCTestCase {
+    
+    var menuCustomizationManager: MenuCustomizationManager!
+    var appSettings: AppSettings!
+    var testUserDefaults: UserDefaults!
+    
+    override func setUp() async throws {
+        testUserDefaults = UserDefaults(suiteName: "test_menu_customization")
+        testUserDefaults.removePersistentDomain(forName: "test_menu_customization")
+        
+        appSettings = AppSettings(userDefaults: testUserDefaults)
+        menuCustomizationManager = MenuCustomizationManager(appSettings: appSettings, userDefaults: testUserDefaults)
+        
+        // Load default settings
+        appSettings.loadSettings()
+    }
+    
+    override func tearDown() async throws {
+        testUserDefaults.removePersistentDomain(forName: "test_menu_customization")
+        menuCustomizationManager = nil
+        appSettings = nil
+        testUserDefaults = nil
+    }
+    
+    // MARK: - Task 4.2.1: Menu Customization UI Tests
+    
+    func testMenuCustomizationUI_ShouldDisplayMenuSizeOptions() {
+        // Given
+        let availableSizes = MenuSize.allCases
+        
+        // When & Then
+        XCTAssertEqual(availableSizes.count, 3) // Small, Medium, Large
+        XCTAssertTrue(availableSizes.contains(.small))
+        XCTAssertTrue(availableSizes.contains(.medium))
+        XCTAssertTrue(availableSizes.contains(.large))
+    }
+    
+    func testMenuCustomizationUI_ShouldDisplayThemeOptions() {
+        // Given
+        let availableThemes = MenuTheme.allCases
+        
+        // When & Then
+        XCTAssertEqual(availableThemes.count, 3) // Light, Dark, Auto
+        XCTAssertTrue(availableThemes.contains(.light))
+        XCTAssertTrue(availableThemes.contains(.dark))
+        XCTAssertTrue(availableThemes.contains(.auto))
+    }
+    
+    func testMenuCustomizationUI_ShouldDisplayMenuItemVisibilityToggles() {
+        // Given
+        let menuItems = CustomMenuItem.allCases
+        
+        // When & Then
+        XCTAssertGreaterThan(menuItems.count, 0)
+        for item in menuItems {
+            XCTAssertTrue(menuCustomizationManager.isMenuItemVisible(item))
+        }
+    }
+    
+    func testMenuCustomizationUI_ShouldDisplayMenuItemReordering() {
+        // Given
+        let originalOrder = menuCustomizationManager.getMenuItemOrder()
+        
+        // When
+        let reorderedItems = menuCustomizationManager.reorderMenuItems(originalOrder, moveItem: CustomMenuItem.aiChat, toIndex: 0)
+        
+        // Then
+        XCTAssertEqual(reorderedItems.first, CustomMenuItem.aiChat)
+        XCTAssertEqual(reorderedItems.count, originalOrder.count)
+    }
+    
+    func testMenuCustomizationUI_ShouldDisplayCustomizationSettings() {
+        // Given
+        let currentSettings = menuCustomizationManager.getCurrentSettings()
+        
+        // When & Then
+        XCTAssertNotNil(currentSettings)
+        XCTAssertNotNil(currentSettings.menuSize)
+        XCTAssertNotNil(currentSettings.theme)
+        XCTAssertNotNil(currentSettings.menuItemOrder)
+        XCTAssertNotNil(currentSettings.visibleItems)
+    }
+    
+    // MARK: - Task 4.2.2: Menu Item Reordering System Tests
+    
+    func testMenuItemReordering_ShouldReorderItemsCorrectly() {
+        // Given
+        let originalOrder: [CustomMenuItem] = [CustomMenuItem.aiChat, CustomMenuItem.textSummarization, CustomMenuItem.projectManagement]
+        let targetIndex = 2
+        
+        // When
+        let reordered = menuCustomizationManager.reorderMenuItems(originalOrder, moveItem: CustomMenuItem.aiChat, toIndex: targetIndex)
+        
+        // Then
+        XCTAssertEqual(reordered[targetIndex], CustomMenuItem.aiChat)
+        XCTAssertEqual(reordered.count, originalOrder.count)
+    }
+    
+    func testMenuItemReordering_ShouldHandleInvalidIndex() {
+        // Given
+        let originalOrder: [CustomMenuItem] = [CustomMenuItem.aiChat, CustomMenuItem.textSummarization, CustomMenuItem.projectManagement]
+        let invalidIndex = 10
+        
+        // When
+        let reordered = menuCustomizationManager.reorderMenuItems(originalOrder, moveItem: CustomMenuItem.aiChat, toIndex: invalidIndex)
+        
+        // Then
+        XCTAssertEqual(reordered, originalOrder) // Should return original order unchanged
+    }
+    
+    func testMenuItemReordering_ShouldHandleEmptyOrder() {
+        // Given
+        let emptyOrder: [CustomMenuItem] = []
+        
+        // When
+        let reordered = menuCustomizationManager.reorderMenuItems(emptyOrder, moveItem: CustomMenuItem.aiChat, toIndex: 0)
+        
+        // Then
+        XCTAssertEqual(reordered, emptyOrder)
+    }
+    
+    func testMenuItemReordering_ShouldPreserveOtherItems() {
+        // Given
+        let originalOrder: [CustomMenuItem] = [CustomMenuItem.aiChat, CustomMenuItem.textSummarization, CustomMenuItem.projectManagement, CustomMenuItem.settings]
+        let targetIndex = 1
+        
+        // When
+        let reordered = menuCustomizationManager.reorderMenuItems(originalOrder, moveItem: CustomMenuItem.aiChat, toIndex: targetIndex)
+        
+        // Then
+        XCTAssertEqual(reordered[targetIndex], CustomMenuItem.aiChat)
+        XCTAssertTrue(reordered.contains(CustomMenuItem.textSummarization))
+        XCTAssertTrue(reordered.contains(CustomMenuItem.projectManagement))
+        XCTAssertTrue(reordered.contains(CustomMenuItem.settings))
+    }
+    
+    // MARK: - Task 4.2.3: Menu Item Visibility Toggles Tests
+    
+    func testMenuItemVisibility_ShouldToggleVisibility() {
+        // Given
+        let item = CustomMenuItem.aiChat
+        let initialVisibility = menuCustomizationManager.isMenuItemVisible(item)
+        
+        // When
+        menuCustomizationManager.toggleMenuItemVisibility(item)
+        let newVisibility = menuCustomizationManager.isMenuItemVisible(item)
+        
+        // Then
+        XCTAssertNotEqual(initialVisibility, newVisibility)
+    }
+    
+    func testMenuItemVisibility_ShouldPersistVisibilityChanges() {
+        // Given
+        let item = CustomMenuItem.textSummarization
+        
+        // When
+        menuCustomizationManager.toggleMenuItemVisibility(item)
+        let isVisible = menuCustomizationManager.isMenuItemVisible(item)
+        
+        // Then
+        XCTAssertFalse(isVisible) // Should be toggled to hidden
+    }
+    
+    func testMenuItemVisibility_ShouldHandleMultipleToggles() {
+        // Given
+        let item = CustomMenuItem.projectManagement
+        
+        // When
+        menuCustomizationManager.toggleMenuItemVisibility(item) // Hide
+        menuCustomizationManager.toggleMenuItemVisibility(item) // Show again
+        
+        // Then
+        XCTAssertTrue(menuCustomizationManager.isMenuItemVisible(item))
+    }
+    
+    func testMenuItemVisibility_ShouldGetVisibleItems() {
+        // Given
+        let item = CustomMenuItem.aiChat
+        
+        // When
+        menuCustomizationManager.toggleMenuItemVisibility(item)
+        let visibleItems = menuCustomizationManager.getVisibleMenuItems()
+        
+        // Then
+        XCTAssertFalse(visibleItems.contains(item))
+    }
+    
+    // MARK: - Task 4.2.4: Menu Theme Options Tests
+    
+    func testMenuTheme_ShouldSetThemeCorrectly() {
+        // Given
+        let newTheme = MenuTheme.dark
+        
+        // When
+        menuCustomizationManager.setMenuTheme(newTheme)
+        let currentTheme = menuCustomizationManager.getCurrentTheme()
+        
+        // Then
+        XCTAssertEqual(currentTheme, newTheme)
+    }
+    
+    func testMenuTheme_ShouldPersistThemeChanges() {
+        // Given
+        let theme = MenuTheme.light
+        
+        // When
+        menuCustomizationManager.setMenuTheme(theme)
+        
+        // Then
+        XCTAssertEqual(menuCustomizationManager.getCurrentTheme(), theme)
+    }
+    
+    func testMenuTheme_ShouldHandleAutoTheme() {
+        // Given
+        let autoTheme = MenuTheme.auto
+        
+        // When
+        menuCustomizationManager.setMenuTheme(autoTheme)
+        let currentTheme = menuCustomizationManager.getCurrentTheme()
+        
+        // Then
+        XCTAssertEqual(currentTheme, autoTheme)
+    }
+    
+    func testMenuTheme_ShouldGetAvailableThemes() {
+        // Given
+        let availableThemes = menuCustomizationManager.getAvailableThemes()
+        
+        // When & Then
+        XCTAssertEqual(availableThemes.count, 3)
+        XCTAssertTrue(availableThemes.contains(.light))
+        XCTAssertTrue(availableThemes.contains(.dark))
+        XCTAssertTrue(availableThemes.contains(.auto))
+    }
+    
+    // MARK: - Task 4.2.5: Menu Size Customization Tests
+    
+    func testMenuSize_ShouldSetSizeCorrectly() {
+        // Given
+        let newSize = MenuSize.large
+        
+        // When
+        menuCustomizationManager.setMenuSize(newSize)
+        let currentSize = menuCustomizationManager.getCurrentMenuSize()
+        
+        // Then
+        XCTAssertEqual(currentSize, newSize)
+    }
+    
+    func testMenuSize_ShouldPersistSizeChanges() {
+        // Given
+        let size = MenuSize.small
+        
+        // When
+        menuCustomizationManager.setMenuSize(size)
+        
+        // Then
+        XCTAssertEqual(menuCustomizationManager.getCurrentMenuSize(), size)
+    }
+    
+    func testMenuSize_ShouldGetAvailableSizes() {
+        // Given
+        let availableSizes = menuCustomizationManager.getAvailableMenuSizes()
+        
+        // When & Then
+        XCTAssertEqual(availableSizes.count, 3)
+        XCTAssertTrue(availableSizes.contains(.small))
+        XCTAssertTrue(availableSizes.contains(.medium))
+        XCTAssertTrue(availableSizes.contains(.large))
+    }
+    
+    func testMenuSize_ShouldHandleSizeConstraints() {
+        // Given
+        let sizes = MenuSize.allCases
+        
+        // When & Then
+        for size in sizes {
+            menuCustomizationManager.setMenuSize(size)
+            XCTAssertEqual(menuCustomizationManager.getCurrentMenuSize(), size)
+        }
+    }
+    
+    // MARK: - Task 4.2.6: Mock Menu Customization System Tests
+    
+    func testMockMenuCustomization_ShouldHandleSettingsChanges() {
+        // Given
+        let newSettings = MenuCustomizationSettings(
+            menuSize: MenuSize.large,
+            theme: MenuTheme.dark,
+            menuItemOrder: [CustomMenuItem.aiChat, CustomMenuItem.textSummarization, CustomMenuItem.projectManagement],
+            visibleItems: [CustomMenuItem.aiChat, CustomMenuItem.textSummarization]
+        )
+        
+        // When
+        menuCustomizationManager.updateSettings(newSettings)
+        let currentSettings = menuCustomizationManager.getCurrentSettings()
+        
+        // Then
+        XCTAssertEqual(currentSettings.menuSize, newSettings.menuSize)
+        XCTAssertEqual(currentSettings.theme, newSettings.theme)
+        XCTAssertEqual(currentSettings.menuItemOrder, newSettings.menuItemOrder)
+        XCTAssertEqual(currentSettings.visibleItems, newSettings.visibleItems)
+    }
+    
+    func testMockMenuCustomization_ShouldHandleResetToDefaults() {
+        // Given
+        let customSettings = MenuCustomizationSettings(
+            menuSize: MenuSize.large,
+            theme: MenuTheme.dark,
+            menuItemOrder: [CustomMenuItem.aiChat, CustomMenuItem.textSummarization],
+            visibleItems: [CustomMenuItem.aiChat]
+        )
+        menuCustomizationManager.updateSettings(customSettings)
+        
+        // When
+        menuCustomizationManager.resetToDefaults()
+        let defaultSettings = menuCustomizationManager.getCurrentSettings()
+        
+        // Then
+        XCTAssertEqual(defaultSettings.menuSize, MenuSize.medium) // Default size
+        XCTAssertEqual(defaultSettings.theme, MenuTheme.auto) // Default theme
+        XCTAssertEqual(defaultSettings.menuItemOrder, CustomMenuItem.allCases) // All items in default order
+        XCTAssertEqual(defaultSettings.visibleItems, CustomMenuItem.allCases) // All items visible by default
+    }
+    
+    func testMockMenuCustomization_ShouldHandleSettingsValidation() {
+        // Given
+        let invalidSettings = MenuCustomizationSettings(
+            menuSize: MenuSize.large,
+            theme: MenuTheme.dark,
+            menuItemOrder: [], // Invalid: empty order
+            visibleItems: [CustomMenuItem.aiChat, CustomMenuItem.textSummarization]
+        )
+        
+        // When
+        let isValid = menuCustomizationManager.validateSettings(invalidSettings)
+        
+        // Then
+        XCTAssertFalse(isValid)
+    }
+    
+    // MARK: - Task 4.2.7: Menu Customization UI Creation Tests
+    
+    func testMenuCustomizationUI_ShouldCreateSettingsSection() {
+        // Given
+        let settings = menuCustomizationManager.getCurrentSettings()
+        
+        // When & Then
+        XCTAssertNotNil(settings)
+        XCTAssertNotNil(settings.menuSize)
+        XCTAssertNotNil(settings.theme)
+        XCTAssertNotNil(settings.menuItemOrder)
+        XCTAssertNotNil(settings.visibleItems)
+    }
+    
+    func testMenuCustomizationUI_ShouldCreateThemeSelector() {
+        // Given
+        let availableThemes = menuCustomizationManager.getAvailableThemes()
+        
+        // When & Then
+        XCTAssertEqual(availableThemes.count, 3)
+        XCTAssertTrue(availableThemes.contains(.light))
+        XCTAssertTrue(availableThemes.contains(.dark))
+        XCTAssertTrue(availableThemes.contains(.auto))
+    }
+    
+    func testMenuCustomizationUI_ShouldCreateSizeSelector() {
+        // Given
+        let availableSizes = menuCustomizationManager.getAvailableMenuSizes()
+        
+        // When & Then
+        XCTAssertEqual(availableSizes.count, 3)
+        XCTAssertTrue(availableSizes.contains(.small))
+        XCTAssertTrue(availableSizes.contains(.medium))
+        XCTAssertTrue(availableSizes.contains(.large))
+    }
+    
+    // MARK: - Task 4.2.8: Menu Item Reordering Implementation Tests
+    
+    func testMenuItemReorderingImplementation_ShouldReorderItemsCorrectly() {
+        // Given
+        let originalOrder: [CustomMenuItem] = [CustomMenuItem.aiChat, CustomMenuItem.textSummarization, CustomMenuItem.projectManagement]
+        let targetIndex = 1
+        
+        // When
+        let reordered = menuCustomizationManager.reorderMenuItems(originalOrder, moveItem: CustomMenuItem.aiChat, toIndex: targetIndex)
+        
+        // Then
+        XCTAssertEqual(reordered[targetIndex], CustomMenuItem.aiChat)
+        XCTAssertEqual(reordered[0], CustomMenuItem.textSummarization)
+        XCTAssertEqual(reordered[2], CustomMenuItem.projectManagement)
+    }
+    
+    func testMenuItemReorderingImplementation_ShouldHandleEdgeCases() {
+        // Given
+        let originalOrder: [CustomMenuItem] = [CustomMenuItem.aiChat, CustomMenuItem.textSummarization]
+        
+        // When - Move to first position
+        let reorderedFirst = menuCustomizationManager.reorderMenuItems(originalOrder, moveItem: CustomMenuItem.textSummarization, toIndex: 0)
+        
+        // Then
+        XCTAssertEqual(reorderedFirst[0], CustomMenuItem.textSummarization)
+        XCTAssertEqual(reorderedFirst[1], CustomMenuItem.aiChat)
+    }
+    
+    // MARK: - Task 4.2.9: Menu Item Visibility Implementation Tests
+    
+    func testMenuItemVisibilityImplementation_ShouldToggleVisibility() {
+        // Given
+        let item = CustomMenuItem.aiChat
+        
+        // When
+        let initialVisibility = menuCustomizationManager.isMenuItemVisible(item)
+        menuCustomizationManager.toggleMenuItemVisibility(item)
+        let newVisibility = menuCustomizationManager.isMenuItemVisible(item)
+        
+        // Then
+        XCTAssertNotEqual(initialVisibility, newVisibility)
+    }
+    
+    func testMenuItemVisibilityImplementation_ShouldGetVisibleItems() {
+        // Given
+        let item = CustomMenuItem.textSummarization
+        
+        // When
+        menuCustomizationManager.toggleMenuItemVisibility(item)
+        let visibleItems = menuCustomizationManager.getVisibleMenuItems()
+        
+        // Then
+        XCTAssertFalse(visibleItems.contains(item))
+    }
+    
+    // MARK: - Task 4.2.10: Menu Theme Implementation Tests
+    
+    func testMenuThemeImplementation_ShouldSetTheme() {
+        // Given
+        let theme = MenuTheme.dark
+        
+        // When
+        menuCustomizationManager.setMenuTheme(theme)
+        
+        // Then
+        XCTAssertEqual(menuCustomizationManager.getCurrentTheme(), theme)
+    }
+    
+    func testMenuThemeImplementation_ShouldPersistTheme() {
+        // Given
+        let theme = MenuTheme.light
+        
+        // When
+        menuCustomizationManager.setMenuTheme(theme)
+        
+        // Then
+        XCTAssertEqual(menuCustomizationManager.getCurrentTheme(), theme)
+    }
+    
+    // MARK: - Task 4.2.11: Menu Size Implementation Tests
+    
+    func testMenuSizeImplementation_ShouldSetSize() {
+        // Given
+        let size = MenuSize.large
+        
+        // When
+        menuCustomizationManager.setMenuSize(size)
+        
+        // Then
+        XCTAssertEqual(menuCustomizationManager.getCurrentMenuSize(), size)
+    }
+    
+    func testMenuSizeImplementation_ShouldPersistSize() {
+        // Given
+        let size = MenuSize.small
+        
+        // When
+        menuCustomizationManager.setMenuSize(size)
+        
+        // Then
+        XCTAssertEqual(menuCustomizationManager.getCurrentMenuSize(), size)
+    }
+    
+    // MARK: - Task 4.2.12: Menu Customization Persistence Tests
+    
+    func testMenuCustomizationPersistence_ShouldSaveSettings() {
+        // Given
+        let settings = MenuCustomizationSettings(
+            menuSize: MenuSize.large,
+            theme: MenuTheme.dark,
+            menuItemOrder: [CustomMenuItem.aiChat, CustomMenuItem.textSummarization],
+            visibleItems: [CustomMenuItem.aiChat, CustomMenuItem.textSummarization]
+        )
+        
+        // When
+        menuCustomizationManager.updateSettings(settings)
+        let savedSettings = menuCustomizationManager.getCurrentSettings()
+        
+        // Then
+        XCTAssertEqual(savedSettings.menuSize, settings.menuSize)
+        XCTAssertEqual(savedSettings.theme, settings.theme)
+        XCTAssertEqual(savedSettings.menuItemOrder, settings.menuItemOrder)
+        XCTAssertEqual(savedSettings.visibleItems, settings.visibleItems)
+    }
+    
+    func testMenuCustomizationPersistence_ShouldLoadSettings() {
+        // Given
+        let settings = MenuCustomizationSettings(
+            menuSize: MenuSize.small,
+            theme: MenuTheme.light,
+            menuItemOrder: [CustomMenuItem.projectManagement, CustomMenuItem.aiChat],
+            visibleItems: [CustomMenuItem.projectManagement]
+        )
+        menuCustomizationManager.updateSettings(settings)
+        
+        // When
+        let loadedSettings = menuCustomizationManager.getCurrentSettings()
+        
+        // Then
+        XCTAssertEqual(loadedSettings.menuSize, settings.menuSize)
+        XCTAssertEqual(loadedSettings.theme, settings.theme)
+        XCTAssertEqual(loadedSettings.menuItemOrder, settings.menuItemOrder)
+        XCTAssertEqual(loadedSettings.visibleItems, settings.visibleItems)
+    }
+    
+    func testMenuCustomizationPersistence_ShouldHandleCorruptedData() {
+        // Given
+        testUserDefaults.set("invalid_data", forKey: "menu_customization_settings")
+        
+        // When
+        menuCustomizationManager.loadSettings()
+        let settings = menuCustomizationManager.getCurrentSettings()
+        
+        // Then
+        // Should fall back to default settings
+        XCTAssertEqual(settings.menuSize, MenuSize.medium)
+        XCTAssertEqual(settings.theme, MenuTheme.auto)
+        XCTAssertEqual(settings.menuItemOrder, CustomMenuItem.allCases)
+        XCTAssertEqual(settings.visibleItems, CustomMenuItem.allCases)
+    }
+    
+    // MARK: - Task 4.2.13: Menu Customization Code Refactoring Tests
+    
+    func testMenuCustomizationRefactoring_ShouldMaintainFunctionality() {
+        // Given
+        let originalSettings = menuCustomizationManager.getCurrentSettings()
+        
+        // When
+        menuCustomizationManager.refactorSettings()
+        let refactoredSettings = menuCustomizationManager.getCurrentSettings()
+        
+        // Then
+        XCTAssertEqual(refactoredSettings.menuSize, originalSettings.menuSize)
+        XCTAssertEqual(refactoredSettings.theme, originalSettings.theme)
+        XCTAssertEqual(refactoredSettings.menuItemOrder, originalSettings.menuItemOrder)
+        XCTAssertEqual(refactoredSettings.visibleItems, originalSettings.visibleItems)
+    }
+    
+    func testMenuCustomizationRefactoring_ShouldImprovePerformance() {
+        // Given
+        let startTime = Date()
+        
+        // When
+        menuCustomizationManager.refactorSettings()
+        let endTime = Date()
+        let duration = endTime.timeIntervalSince(startTime)
+        
+        // Then
+        XCTAssertLessThan(duration, 0.1) // Should complete within 100ms
+    }
+    
+    // MARK: - Task 4.2.14: Menu Customization UI Tests
+    
+    func testMenuCustomizationUI_ShouldDisplayCurrentSettings() {
+        // Given
+        let settings = menuCustomizationManager.getCurrentSettings()
+        
+        // When & Then
+        XCTAssertNotNil(settings)
+        XCTAssertNotNil(settings.menuSize)
+        XCTAssertNotNil(settings.theme)
+        XCTAssertNotNil(settings.menuItemOrder)
+        XCTAssertNotNil(settings.visibleItems)
+    }
+    
+    func testMenuCustomizationUI_ShouldAllowSettingsChanges() {
+        // Given
+        let newSize = MenuSize.large
+        let newTheme = MenuTheme.dark
+        
+        // When
+        menuCustomizationManager.setMenuSize(newSize)
+        menuCustomizationManager.setMenuTheme(newTheme)
+        
+        // Then
+        XCTAssertEqual(menuCustomizationManager.getCurrentMenuSize(), newSize)
+        XCTAssertEqual(menuCustomizationManager.getCurrentTheme(), newTheme)
+    }
+    
+    func testMenuCustomizationUI_ShouldShowValidationErrors() {
+        // Given
+        let invalidSettings = MenuCustomizationSettings(
+            menuSize: MenuSize.large,
+            theme: MenuTheme.dark,
+            menuItemOrder: [], // Invalid: empty order
+            visibleItems: [CustomMenuItem.aiChat]
+        )
+        
+        // When
+        let isValid = menuCustomizationManager.validateSettings(invalidSettings)
+        
+        // Then
+        XCTAssertFalse(isValid)
+    }
+    
+    // MARK: - Task 4.2.15: Menu Customization Integration Tests
+    
+    func testMenuCustomizationIntegration_ShouldHandleMultipleChanges() {
+        // Given
+        let settings1 = MenuCustomizationSettings(
+            menuSize: MenuSize.small,
+            theme: MenuTheme.light,
+            menuItemOrder: [CustomMenuItem.aiChat, CustomMenuItem.textSummarization],
+            visibleItems: [CustomMenuItem.aiChat]
+        )
+        let settings2 = MenuCustomizationSettings(
+            menuSize: MenuSize.large,
+            theme: MenuTheme.dark,
+            menuItemOrder: [CustomMenuItem.projectManagement, CustomMenuItem.aiChat],
+            visibleItems: [CustomMenuItem.projectManagement, CustomMenuItem.aiChat]
+        )
+        
+        // When
+        menuCustomizationManager.updateSettings(settings1)
+        let result1 = menuCustomizationManager.getCurrentSettings()
+        menuCustomizationManager.updateSettings(settings2)
+        let result2 = menuCustomizationManager.getCurrentSettings()
+        
+        // Then
+        XCTAssertEqual(result1.menuSize, settings1.menuSize)
+        XCTAssertEqual(result1.theme, settings1.theme)
+        XCTAssertEqual(result2.menuSize, settings2.menuSize)
+        XCTAssertEqual(result2.theme, settings2.theme)
+    }
+    
+    func testMenuCustomizationIntegration_ShouldPersistChangesAcrossAppRestart() {
+        // Given
+        let settings = MenuCustomizationSettings(
+            menuSize: MenuSize.large,
+            theme: MenuTheme.dark,
+            menuItemOrder: [CustomMenuItem.aiChat, CustomMenuItem.textSummarization],
+            visibleItems: [CustomMenuItem.aiChat]
+        )
+        menuCustomizationManager.updateSettings(settings)
+        
+        // When
+        menuCustomizationManager.saveSettings()
+        let loadedSettings = menuCustomizationManager.getCurrentSettings()
+        
+        // Then
+        XCTAssertEqual(loadedSettings.menuSize, settings.menuSize)
+        XCTAssertEqual(loadedSettings.theme, settings.theme)
+        XCTAssertEqual(loadedSettings.menuItemOrder, settings.menuItemOrder)
+        XCTAssertEqual(loadedSettings.visibleItems, settings.visibleItems)
+    }
+    
+    func testMenuCustomizationIntegration_ShouldUpdateManagerOnSettingsChange() {
+        // Given
+        let originalSize = menuCustomizationManager.getCurrentMenuSize()
+        let newSize = originalSize == MenuSize.small ? MenuSize.large : MenuSize.small
+        
+        // When
+        menuCustomizationManager.setMenuSize(newSize)
+        
+        // Then
+        XCTAssertEqual(menuCustomizationManager.getCurrentMenuSize(), newSize)
+        XCTAssertNotEqual(menuCustomizationManager.getCurrentMenuSize(), originalSize)
+    }
+}
+
+// MARK: - Supporting Types
+
+enum MenuSize: String, CaseIterable, Codable {
+    case small = "small"
+    case medium = "medium"
+    case large = "large"
+}
+
+enum MenuTheme: String, CaseIterable, Codable {
+    case light = "light"
+    case dark = "dark"
+    case auto = "auto"
+}
+
+enum CustomMenuItem: String, CaseIterable, Codable {
+    case aiChat = "ai_chat"
+    case textSummarization = "text_summarization"
+    case projectManagement = "project_management"
+    case settings = "settings"
+}
+
+struct MenuCustomizationSettings: Codable, Equatable {
+    let menuSize: MenuSize
+    let theme: MenuTheme
+    let menuItemOrder: [CustomMenuItem]
+    let visibleItems: [CustomMenuItem]
+}
+
+class MenuCustomizationManager {
+    private let appSettings: AppSettings
+    private let userDefaults: UserDefaults
+    private var settings: MenuCustomizationSettings
+    
+    init(appSettings: AppSettings, userDefaults: UserDefaults) {
+        self.appSettings = appSettings
+        self.userDefaults = userDefaults
+        self.settings = MenuCustomizationSettings(
+            menuSize: MenuSize.medium,
+            theme: MenuTheme.auto,
+            menuItemOrder: CustomMenuItem.allCases,
+            visibleItems: CustomMenuItem.allCases
+        )
+        loadSettings()
+    }
+    
+    // MARK: - Public Methods
+    
+    func getCurrentSettings() -> MenuCustomizationSettings {
+        return settings
+    }
+    
+    func updateSettings(_ newSettings: MenuCustomizationSettings) {
+        settings = newSettings
+        saveSettings()
+    }
+    
+    func getCurrentTheme() -> MenuTheme {
+        return settings.theme
+    }
+    
+    func setMenuTheme(_ theme: MenuTheme) {
+        settings = MenuCustomizationSettings(
+            menuSize: settings.menuSize,
+            theme: theme,
+            menuItemOrder: settings.menuItemOrder,
+            visibleItems: settings.visibleItems
+        )
+        saveSettings()
+    }
+    
+    func getCurrentMenuSize() -> MenuSize {
+        return settings.menuSize
+    }
+    
+    func setMenuSize(_ size: MenuSize) {
+        settings = MenuCustomizationSettings(
+            menuSize: size,
+            theme: settings.theme,
+            menuItemOrder: settings.menuItemOrder,
+            visibleItems: settings.visibleItems
+        )
+        saveSettings()
+    }
+    
+    func isMenuItemVisible(_ item: CustomMenuItem) -> Bool {
+        return settings.visibleItems.contains(item)
+    }
+    
+    func toggleMenuItemVisibility(_ item: CustomMenuItem) {
+        var newVisibleItems = settings.visibleItems
+        if newVisibleItems.contains(item) {
+            newVisibleItems.removeAll { $0 == item }
+        } else {
+            newVisibleItems.append(item)
+        }
+        
+        settings = MenuCustomizationSettings(
+            menuSize: settings.menuSize,
+            theme: settings.theme,
+            menuItemOrder: settings.menuItemOrder,
+            visibleItems: newVisibleItems
+        )
+        saveSettings()
+    }
+    
+    func getVisibleMenuItems() -> [CustomMenuItem] {
+        return settings.visibleItems
+    }
+    
+    func getMenuItemOrder() -> [CustomMenuItem] {
+        return settings.menuItemOrder
+    }
+    
+    func reorderMenuItems(_ items: [CustomMenuItem], moveItem: CustomMenuItem, toIndex: Int) -> [CustomMenuItem] {
+        guard !items.isEmpty, toIndex >= 0, toIndex < items.count else {
+            return items
+        }
+        
+        var reordered = items
+        if let currentIndex = reordered.firstIndex(of: moveItem) {
+            reordered.remove(at: currentIndex)
+            reordered.insert(moveItem, at: toIndex)
+        }
+        return reordered
+    }
+    
+    func getAvailableThemes() -> [MenuTheme] {
+        return MenuTheme.allCases
+    }
+    
+    func getAvailableMenuSizes() -> [MenuSize] {
+        return MenuSize.allCases
+    }
+    
+    func validateSettings(_ settings: MenuCustomizationSettings) -> Bool {
+        return !settings.menuItemOrder.isEmpty && !settings.visibleItems.isEmpty
+    }
+    
+    func resetToDefaults() {
+        settings = MenuCustomizationSettings(
+            menuSize: MenuSize.medium,
+            theme: MenuTheme.auto,
+            menuItemOrder: CustomMenuItem.allCases,
+            visibleItems: CustomMenuItem.allCases
+        )
+        saveSettings()
+    }
+    
+    func refactorSettings() {
+        // Simulate refactoring - in real implementation this would optimize the settings structure
+        saveSettings()
+    }
+    
+    func saveSettings() {
+        if let data = try? JSONEncoder().encode(settings) {
+            userDefaults.set(data, forKey: "menu_customization_settings")
+        }
+    }
+    
+    func loadSettings() {
+        if let data = userDefaults.data(forKey: "menu_customization_settings"),
+           let loadedSettings = try? JSONDecoder().decode(MenuCustomizationSettings.self, from: data) {
+            settings = loadedSettings
+        } else {
+            // Fall back to defaults
+            settings = MenuCustomizationSettings(
+                menuSize: MenuSize.medium,
+                theme: MenuTheme.auto,
+                menuItemOrder: CustomMenuItem.allCases,
+                visibleItems: CustomMenuItem.allCases
+            )
+        }
+    }
+} 

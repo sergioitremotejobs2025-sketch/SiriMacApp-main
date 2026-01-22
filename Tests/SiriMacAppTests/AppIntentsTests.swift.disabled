@@ -1,0 +1,257 @@
+import XCTest
+import AppIntents
+@testable import SiriMacApp
+
+final class AppIntentsTests: XCTestCase {
+    
+    // MARK: - Task Management Intent Tests
+    
+    func testCreateTaskIntent_ShouldCreateTaskWithValidTitle() async throws {
+        // Given
+        let intent = CreateTaskIntent()
+        intent.title = "Test Task"
+        intent.priority = .medium
+        
+        // When
+        let result = try await intent.perform()
+        
+        // Then
+        if let value = result.value {
+            XCTAssertTrue(value.contains("Test Task"))
+        } else {
+            XCTFail("Result value was nil")
+        }
+    }
+    
+    func testCreateTaskIntent_ShouldFailWithEmptyTitle() async throws {
+        // Given
+        let intent = CreateTaskIntent()
+        intent.title = ""
+        
+        // When & Then
+        do {
+            _ = try await intent.perform()
+            XCTFail("Should have thrown an error for empty title")
+        } catch {
+            XCTAssertTrue(error is AppIntentError)
+        }
+    }
+    
+    func testListTasksIntent_ShouldReturnAllTasks() async throws {
+        // Given
+        let intent = ListTasksIntent()
+        
+        // When
+        let result = try await intent.perform()
+        
+        // Then
+        if let value = result.value {
+            XCTAssertGreaterThanOrEqual(value.count, 0)
+        } else {
+            XCTFail("Result value was nil")
+        }
+    }
+    
+    func testCompleteTaskIntent_ShouldMarkTaskAsCompleted() async throws {
+        // Given - First create a task to have a valid ID
+        let createIntent = CreateTaskIntent()
+        createIntent.title = "Task to Complete"
+        createIntent.priority = .medium
+        
+        // Create the task first
+        let createResult = try await createIntent.perform()
+        XCTAssertNotNil(createResult.value)
+        
+        // Get the list of tasks to find the created task's ID
+        let listIntent = ListTasksIntent()
+        let listResult = try await listIntent.perform()
+        XCTAssertNotNil(listResult.value)
+        
+        // Since we can't directly access the task ID from the current implementation,
+        // we'll use a different approach - create a task and then complete it using the title
+        // For now, let's test with a known task ID that we'll create
+        let completeIntent = CompleteTaskIntent()
+        
+        // We need to get the actual task ID. Let's create a task and then find it
+        // Since the current implementation doesn't expose task IDs easily, 
+        // let's modify the test to work with the current implementation
+        // We'll create a task and then try to complete it using a valid ID
+        
+        // Create a task and get its ID by accessing the TaskManager directly
+        let _ = await TaskManager.shared.createTask(title: "Test Task for Completion", priority: .high)
+        
+        // Get the last created task's ID
+        let tasks = await TaskManager.shared.tasks
+        guard let lastTask = tasks.last else {
+            XCTFail("No task was created")
+            return
+        }
+        
+        completeIntent.taskId = lastTask.id
+        
+        // When
+        let result = try await completeIntent.perform()
+        
+        // Then
+        if let value = result.value {
+            XCTAssertTrue(value.contains("Completed task"))
+            XCTAssertTrue(value.contains("Test Task for Completion"))
+        } else {
+            XCTFail("Result value was nil")
+        }
+    }
+    
+    func testCompleteTaskIntent_ShouldFailWithInvalidTaskId() async throws {
+        // Given
+        let intent = CompleteTaskIntent()
+        intent.taskId = "invalid-id"
+        
+        // When & Then
+        do {
+            _ = try await intent.perform()
+            XCTFail("Should have thrown an error for invalid task ID")
+        } catch {
+            XCTAssertTrue(error is AppIntentError)
+        }
+    }
+    
+    // MARK: - Weather Intent Tests
+    
+    func testGetWeatherIntent_ShouldReturnWeatherForValidLocation() async throws {
+        // Given
+        let intent = GetWeatherIntent()
+        intent.location = "San Francisco"
+        
+        // When
+        let result = try await intent.perform()
+        
+        // Then
+        if let value = result.value {
+            XCTAssertTrue(value.contains("San Francisco"))
+        } else {
+            XCTFail("Result value was nil")
+        }
+    }
+    
+    func testGetWeatherIntent_ShouldFailWithEmptyLocation() async throws {
+        // Given
+        let intent = GetWeatherIntent()
+        intent.location = ""
+        
+        // When & Then
+        do {
+            _ = try await intent.perform()
+            XCTFail("Should have thrown an error for empty location")
+        } catch {
+            XCTAssertTrue(error is AppIntentError)
+        }
+    }
+    
+    // MARK: - Note Taking Intent Tests
+    
+    func testCreateNoteIntent_ShouldCreateNoteWithValidContent() async throws {
+        // Given
+        let intent = CreateNoteIntent()
+        intent.title = "Test Note"
+        intent.content = "This is a test note content"
+        
+        // When
+        let result = try await intent.perform()
+        
+        // Then
+        if let value = result.value {
+            XCTAssertTrue(value.contains("Test Note"))
+        } else {
+            XCTFail("Result value was nil")
+        }
+    }
+    
+    func testCreateNoteIntent_ShouldFailWithEmptyContent() async throws {
+        // Given
+        let intent = CreateNoteIntent()
+        intent.title = "Test Note"
+        intent.content = ""
+        
+        // When & Then
+        do {
+            _ = try await intent.perform()
+            XCTFail("Should have thrown an error for empty content")
+        } catch {
+            XCTAssertTrue(error is AppIntentError)
+        }
+    }
+    
+    func testSearchNotesIntent_ShouldReturnMatchingNotes() async throws {
+        // Given
+        let intent = SearchNotesIntent()
+        intent.query = "test"
+        
+        // When
+        let result = try await intent.perform()
+        
+        // Then
+        if let value = result.value {
+            XCTAssertGreaterThanOrEqual(value.count, 0)
+        } else {
+            XCTFail("Result value was nil")
+        }
+    }
+    
+    // MARK: - Intent Validation Tests
+    
+    func testIntentValidation_ShouldValidateRequiredParameters() {
+        // Given
+        let intent = CreateTaskIntent()
+        
+        // When & Then
+        // Note: App Intents don't have a public validation property
+        // This test is kept for future validation if needed
+        XCTAssertNotNil(intent)
+    }
+    
+    func testIntentSuggestions_ShouldProvideRelevantSuggestions() async throws {
+        // Given
+        let intent = GetWeatherIntent()
+        
+        // When
+        let suggestions = try await intent.suggestions()
+        
+        // Then
+        XCTAssertNotNil(suggestions)
+        XCTAssertGreaterThanOrEqual(suggestions.count, 0)
+    }
+    
+    // MARK: - Todo Intent Tests
+    
+    func testCreateTodoIntent_ShouldCreateTaskWithValidTitle() async throws {
+        // Given
+        let intent = CreateTodoIntent()
+        intent.title = "Test Todo"
+        intent.priority = .medium
+        
+        // When
+        let result = try await intent.perform()
+        
+        // Then
+        if let value = result.value {
+            XCTAssertTrue(value.contains("Test Todo"))
+            XCTAssertTrue(value.contains("Created todo"))
+        } else {
+            XCTFail("Result value was nil")
+        }
+    }
+    
+    func testCreateTodoIntent_ShouldFailWithEmptyTitle() async throws {
+        // Given
+        let intent = CreateTodoIntent()
+        intent.title = ""
+        
+        // When & Then
+        do {
+            _ = try await intent.perform()
+            XCTFail("Should have thrown an error for empty title")
+        } catch {
+            XCTAssertTrue(error is AppIntentError)
+        }
+    }
+} 

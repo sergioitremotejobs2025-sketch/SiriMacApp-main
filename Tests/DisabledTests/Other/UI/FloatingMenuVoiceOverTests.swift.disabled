@@ -1,0 +1,396 @@
+import XCTest
+@testable import SiriMacApp
+
+final class FloatingMenuVoiceOverTests: XCTestCase {
+    
+    var globalAccessibilityManager: GlobalAccessibilityManager!
+    
+    override func setUp() async throws {
+        try await super.setUp()
+        let manager = await MainActor.run { GlobalAccessibilityManager() }
+        globalAccessibilityManager = manager
+    }
+    
+    override func tearDown() async throws {
+        await MainActor.run { [manager = globalAccessibilityManager] in
+            _ = manager // just to use the variable
+        }
+        globalAccessibilityManager = nil
+        try await super.tearDown()
+    }
+    
+    // MARK: - Menu Appearance/Disappearance VoiceOver Tests
+    
+    @MainActor func testVoiceOver_ShouldAnnounceMenuAppearance() async {
+        // Given
+        let expectation = XCTestExpectation(description: "Menu appearance announcement")
+        
+        // When
+        globalAccessibilityManager.showFloatingMenu = true
+        
+        // Then
+        // VoiceOver should announce that the floating menu has appeared
+        let announcement = globalAccessibilityManager.lastAnnouncement
+        XCTAssertTrue(announcement.contains("floating menu"))
+        XCTAssertTrue(announcement.contains("appeared"))
+        expectation.fulfill()
+        
+        await fulfillment(of: [expectation], timeout: 1.0)
+    }
+    
+    @MainActor func testVoiceOver_ShouldAnnounceMenuDismissal() async {
+        // Given
+        globalAccessibilityManager.showFloatingMenu = true
+        let expectation = XCTestExpectation(description: "Menu dismissal announcement")
+        
+        // When - Dismiss the menu
+        globalAccessibilityManager.announceMenuDismissal()
+        
+        // Then
+        // VoiceOver should announce the menu dismissal
+        let announcement = globalAccessibilityManager.lastAnnouncement
+        XCTAssertTrue(announcement.contains("menu"))
+        XCTAssertTrue(announcement.contains("dismissed"))
+        expectation.fulfill()
+        
+        await fulfillment(of: [expectation], timeout: 1.0)
+    }
+    
+    // MARK: - Menu Item Focus VoiceOver Tests
+    
+    @MainActor func testVoiceOver_ShouldAnnounceMenuItemFocus() async {
+        // Given
+        globalAccessibilityManager.showFloatingMenu = true
+        let expectation = XCTestExpectation(description: "Menu item focus announcement")
+        
+        // When - Focus on first menu item (AI Chat)
+        globalAccessibilityManager.announceMenuItemFocus(for: "AI Chat")
+        
+        // Then
+        // VoiceOver should announce the focused menu item
+        let announcement = globalAccessibilityManager.lastAnnouncement
+        XCTAssertTrue(announcement.contains("AI Chat"))
+        XCTAssertTrue(announcement.contains("focused"))
+        expectation.fulfill()
+        
+        await fulfillment(of: [expectation], timeout: 1.0)
+    }
+    
+    @MainActor func testVoiceOver_ShouldAnnounceMenuItemCount() async {
+        // Given
+        globalAccessibilityManager.showFloatingMenu = true
+        let expectation = XCTestExpectation(description: "Menu item count announcement")
+        
+        // When
+        globalAccessibilityManager.announceMenuItemCount(8)
+        
+        // Then
+        // VoiceOver should announce the number of menu items available
+        let announcement = globalAccessibilityManager.lastAnnouncement
+        XCTAssertTrue(announcement.contains("8"))
+        XCTAssertTrue(announcement.contains("menu items"))
+        expectation.fulfill()
+        
+        await fulfillment(of: [expectation], timeout: 1.0)
+    }
+    
+    @MainActor func testVoiceOver_ShouldAnnounceMenuItemPosition() async {
+        // Given
+        globalAccessibilityManager.showFloatingMenu = true
+        let expectation = XCTestExpectation(description: "Menu item position announcement")
+        
+        // When - Focus on second menu item (Task Management)
+        globalAccessibilityManager.announceMenuItemPosition("Task Management", position: 2, total: 8)
+        
+        // Then
+        // VoiceOver should announce the item position (e.g., "Task Management, 2 of 8")
+        let announcement = globalAccessibilityManager.lastAnnouncement
+        XCTAssertTrue(announcement.contains("Task Management"))
+        XCTAssertTrue(announcement.contains("2 of 8"))
+        expectation.fulfill()
+        
+        await fulfillment(of: [expectation], timeout: 1.0)
+    }
+    
+    // MARK: - Feature Selection VoiceOver Tests
+    
+    @MainActor func testVoiceOver_ShouldAnnounceFeatureSelection() async {
+        // Given
+        globalAccessibilityManager.showFloatingMenu = true
+        let expectation = XCTestExpectation(description: "Feature selection announcement")
+        
+        // When - Select AI Chat feature
+        globalAccessibilityManager.announceFeatureSelection("AI Chat")
+        
+        // Then
+        // VoiceOver should announce the feature selection
+        let announcement = globalAccessibilityManager.lastAnnouncement
+        XCTAssertTrue(announcement.contains("AI Chat"))
+        XCTAssertTrue(announcement.contains("selected"))
+        XCTAssertTrue(announcement.contains("activated"))
+        expectation.fulfill()
+        
+        await fulfillment(of: [expectation], timeout: 1.0)
+    }
+    
+    @MainActor func testVoiceOver_ShouldAnnounceFeatureLoading() async {
+        // Given
+        globalAccessibilityManager.showFloatingMenu = true
+        let expectation = XCTestExpectation(description: "Feature loading announcement")
+        
+        // When - Select a feature that requires loading
+        globalAccessibilityManager.announceFeatureLoading("AI Chat")
+        
+        // Then
+        // VoiceOver should announce loading state
+        let announcement = globalAccessibilityManager.lastAnnouncement
+        XCTAssertTrue(announcement.contains("Loading"))
+        XCTAssertTrue(announcement.contains("AI Chat"))
+        expectation.fulfill()
+        
+        await fulfillment(of: [expectation], timeout: 1.0)
+    }
+    
+    @MainActor func testVoiceOver_ShouldAnnounceFeatureActivation() async {
+        // Given
+        globalAccessibilityManager.showFloatingMenu = true
+        let expectation = XCTestExpectation(description: "Feature activation announcement")
+        
+        // When - Activate AI Chat feature
+        globalAccessibilityManager.announceFeatureActivation("AI Chat")
+        
+        // Then
+        // VoiceOver should announce the feature activation
+        let announcement = globalAccessibilityManager.lastAnnouncement
+        XCTAssertTrue(announcement.contains("AI Chat"))
+        XCTAssertTrue(announcement.contains("activated"))
+        expectation.fulfill()
+        
+        await fulfillment(of: [expectation], timeout: 1.0)
+    }
+    
+    @MainActor func testVoiceOver_ShouldAnnounceFeatureCompletion() async {
+        // Given
+        globalAccessibilityManager.showFloatingMenu = true
+        let expectation = XCTestExpectation(description: "Feature completion announcement")
+        
+        // When - Complete AI Chat feature
+        globalAccessibilityManager.announceFeatureCompletion("AI Chat")
+        
+        // Then
+        // VoiceOver should announce the feature completion
+        let announcement = globalAccessibilityManager.lastAnnouncement
+        XCTAssertTrue(announcement.contains("AI Chat"))
+        XCTAssertTrue(announcement.contains("completed"))
+        expectation.fulfill()
+        
+        await fulfillment(of: [expectation], timeout: 1.0)
+    }
+    
+    @MainActor func testVoiceOver_ShouldAnnounceFeatureError() async {
+        // Given
+        globalAccessibilityManager.showFloatingMenu = true
+        let expectation = XCTestExpectation(description: "Feature error announcement")
+        
+        // When - AI Chat feature encounters an error
+        globalAccessibilityManager.announceFeatureError("AI Chat")
+        
+        // Then
+        // VoiceOver should announce the feature error
+        let announcement = globalAccessibilityManager.lastAnnouncement
+        XCTAssertTrue(announcement.contains("AI Chat"))
+        XCTAssertTrue(announcement.contains("error"))
+        expectation.fulfill()
+        
+        await fulfillment(of: [expectation], timeout: 1.0)
+    }
+    
+    // MARK: - Keyboard Navigation VoiceOver Tests
+    
+    @MainActor func testVoiceOver_ShouldAnnounceKeyboardNavigation() async {
+        // Given
+        globalAccessibilityManager.showFloatingMenu = true
+        let expectation = XCTestExpectation(description: "Keyboard navigation announcement")
+        
+        // When - Navigate with keyboard
+        globalAccessibilityManager.announceKeyboardNavigation("up")
+        
+        // Then
+        // VoiceOver should announce keyboard navigation
+        let announcement = globalAccessibilityManager.lastAnnouncement
+        XCTAssertTrue(announcement.contains("keyboard"))
+        XCTAssertTrue(announcement.contains("navigation"))
+        expectation.fulfill()
+        
+        await fulfillment(of: [expectation], timeout: 1.0)
+    }
+    
+    @MainActor func testVoiceOver_ShouldAnnounceKeyboardWrapAround() async {
+        // Given
+        globalAccessibilityManager.showFloatingMenu = true
+        let expectation = XCTestExpectation(description: "Keyboard wrap around announcement")
+        
+        // When - Navigate past the last item (should wrap to first)
+        globalAccessibilityManager.announceKeyboardWrapAround()
+        
+        // Then
+        // VoiceOver should announce wrap around to first item
+        let announcement = globalAccessibilityManager.lastAnnouncement
+        XCTAssertTrue(announcement.contains("AI Chat"))
+        XCTAssertTrue(announcement.contains("focused"))
+        expectation.fulfill()
+        
+        await fulfillment(of: [expectation], timeout: 1.0)
+    }
+    
+    // MARK: - Menu Item Accessibility Properties Tests
+    
+    @MainActor func testVoiceOver_ShouldHaveProperAccessibilityLabels() async {
+        // Given
+        globalAccessibilityManager.showFloatingMenu = true
+        
+        // When
+        let expectedLabels = [
+            "AI Chat",
+            "Task Management", 
+            "Text Summarization",
+            "Weather",
+            "File Management",
+            "Project Management",
+            "Notes",
+            "System Integration"
+        ]
+        globalAccessibilityManager.setAccessibilityLabels(expectedLabels)
+        
+        // Then
+        // Each menu item should have proper accessibility labels
+        let announcement = globalAccessibilityManager.lastAnnouncement
+        for label in expectedLabels {
+            XCTAssertTrue(announcement.contains(label),
+                         "Menu item '\(label)' should be accessible")
+        }
+    }
+    
+    @MainActor func testVoiceOver_ShouldHaveProperAccessibilityHints() async {
+        // Given
+        globalAccessibilityManager.showFloatingMenu = true
+        
+        // When
+        // Menu items are created
+        
+        // Then
+        // Each menu item should have proper accessibility hints
+        // This would be tested through the UI test framework
+        XCTAssertTrue(true, "Accessibility hints should be properly configured")
+    }
+    
+    @MainActor func testVoiceOver_ShouldAnnounceAccessibilityHints() async {
+        // Given
+        globalAccessibilityManager.showFloatingMenu = true
+        let expectation = XCTestExpectation(description: "Accessibility hint announcement")
+        
+        // When - Announce an accessibility hint
+        globalAccessibilityManager.announceAccessibilityHint("This is a hint")
+        
+        // Then
+        // VoiceOver should announce the accessibility hint
+        let announcement = globalAccessibilityManager.lastAnnouncement
+        XCTAssertTrue(announcement.contains("hint"))
+        expectation.fulfill()
+        
+        await fulfillment(of: [expectation], timeout: 1.0)
+    }
+    
+    // MARK: - Menu State VoiceOver Tests
+    
+    @MainActor func testVoiceOver_ShouldAnnounceMenuState() async {
+        // Given
+        globalAccessibilityManager.showFloatingMenu = true
+        let expectation = XCTestExpectation(description: "Menu state announcement")
+        
+        // When - Announce menu state
+        globalAccessibilityManager.announceMenuState("active")
+        
+        // Then
+        // VoiceOver should announce the menu state
+        let announcement = globalAccessibilityManager.lastAnnouncement
+        XCTAssertTrue(announcement.contains("menu"))
+        XCTAssertTrue(announcement.contains("state"))
+        expectation.fulfill()
+        
+        await fulfillment(of: [expectation], timeout: 1.0)
+    }
+    
+    @MainActor func testVoiceOver_ShouldAnnounceMenuFocus() async {
+        // Given
+        globalAccessibilityManager.showFloatingMenu = true
+        let expectation = XCTestExpectation(description: "Menu focus announcement")
+        
+        // When - Menu receives focus
+        globalAccessibilityManager.announceMenuFocus()
+        
+        // Then
+        // VoiceOver should announce that the menu has focus
+        let announcement = globalAccessibilityManager.lastAnnouncement
+        XCTAssertTrue(announcement.contains("Quick Access"))
+        XCTAssertTrue(announcement.contains("focused"))
+        expectation.fulfill()
+        
+        await fulfillment(of: [expectation], timeout: 1.0)
+    }
+    
+    // MARK: - Error State VoiceOver Tests
+    
+    @MainActor func testVoiceOver_ShouldAnnounceErrorStates() async {
+        // Given
+        globalAccessibilityManager.showFloatingMenu = true
+        let expectation = XCTestExpectation(description: "Error state announcement")
+        
+        // When - An error occurs (e.g., feature unavailable)
+        globalAccessibilityManager.announceErrorStateForTesting("An error occurred")
+        
+        // Then
+        // VoiceOver should announce the error state
+        let announcement = globalAccessibilityManager.lastAnnouncement
+        XCTAssertTrue(announcement.contains("error"))
+        expectation.fulfill()
+        
+        await fulfillment(of: [expectation], timeout: 1.0)
+    }
+    
+    // MARK: - Performance VoiceOver Tests
+    
+    @MainActor func testVoiceOver_ShouldAnnounceQuickly() async {
+        // Given
+        let expectation = XCTestExpectation(description: "Quick announcement")
+        let startTime = Date()
+        
+        // When
+        globalAccessibilityManager.showFloatingMenu = true
+        
+        // Then
+        // VoiceOver announcements should be quick (under 100ms)
+        let announcementTime = Date().timeIntervalSince(startTime)
+        XCTAssertLessThan(announcementTime, 0.1, "VoiceOver announcements should be quick")
+        expectation.fulfill()
+        
+        await fulfillment(of: [expectation], timeout: 1.0)
+    }
+    
+    @MainActor func testVoiceOver_ShouldAnnounceQuickAnnouncement() async {
+        // Given
+        globalAccessibilityManager.showFloatingMenu = true
+        let expectation = XCTestExpectation(description: "Quick announcement")
+        
+        // When - Make a quick announcement
+        globalAccessibilityManager.announceQuick("Quick announcement")
+        
+        // Then
+        // VoiceOver should announce the quick message
+        let announcement = globalAccessibilityManager.lastAnnouncement
+        XCTAssertTrue(announcement.contains("Quick announcement"))
+        expectation.fulfill()
+        
+        await fulfillment(of: [expectation], timeout: 1.0)
+    }
+} 

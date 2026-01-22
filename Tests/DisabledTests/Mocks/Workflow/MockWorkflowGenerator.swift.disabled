@@ -1,0 +1,412 @@
+import Foundation
+@testable import SiriMacApp
+
+/// Mock Workflow Generator for TDD Workflow Guides System testing
+/// Subtask: 5.6.7 - RED PHASE
+/// Provides simulated workflow generation for testing isolation
+class MockWorkflowGenerator {
+    
+    var simulateFailure = false
+    var workflowTemplates: [WorkflowGuideType: WorkflowGuide] = [:]
+    
+    init() {
+        setupMockWorkflowTemplates()
+    }
+    
+    // MARK: - Mock Workflow Generation Methods
+    
+    func generateWorkflow(request: WorkflowGuideRequest) -> WorkflowGuide {
+        if simulateFailure {
+            return createEmptyWorkflow()
+        }
+        
+        return workflowTemplates[request.type] ?? createBasicWorkflow()
+    }
+    
+    func generateProcedures(request: WorkflowProcedureRequest) -> WorkflowProcedures {
+        if simulateFailure {
+            return WorkflowProcedures(
+                redPhaseSteps: [],
+                greenPhaseSteps: [],
+                refactorPhaseSteps: [],
+                checkpoints: [],
+                errorRecoverySteps: []
+            )
+        }
+        
+        return createMockProcedures()
+    }
+    
+    func generateUserGuide(request: UserGuideRequest) -> UserGuide {
+        if simulateFailure {
+            return createEmptyUserGuide()
+        }
+        
+        return createMockUserGuide(for: request.targetLevel)
+    }
+    
+    func generateTroubleshootingGuide(request: TroubleshootingGuideRequest) -> TroubleshootingGuide {
+        if simulateFailure {
+            return TroubleshootingGuide(
+                problemSolutions: [],
+                debuggingSteps: [],
+                preventionTips: [],
+                commonPitfalls: [],
+                recoveryStrategies: []
+            )
+        }
+        
+        return createMockTroubleshootingGuide()
+    }
+    
+    // MARK: - Private Helper Methods
+    
+    private func setupMockWorkflowTemplates() {
+        workflowTemplates[.comprehensive] = createComprehensiveWorkflow()
+        workflowTemplates[.quickStart] = createQuickStartWorkflow()
+        workflowTemplates[.reference] = createReferenceWorkflow()
+    }
+    
+    private func createComprehensiveWorkflow() -> WorkflowGuide {
+        return WorkflowGuide(
+            sections: [
+                WorkflowSection(title: "Introduction to TDD", content: "Test-Driven Development fundamentals"),
+                WorkflowSection(title: "Red Phase", content: "Writing failing tests first"),
+                WorkflowSection(title: "Green Phase", content: "Making tests pass with minimal code"),
+                WorkflowSection(title: "Refactor Phase", content: "Improving code quality"),
+                WorkflowSection(title: "Advanced Patterns", content: "Complex TDD scenarios"),
+                WorkflowSection(title: "Best Practices", content: "Industry standards and guidelines")
+            ],
+            includesRedPhase: true,
+            includesGreenPhase: true,
+            includesRefactorPhase: true,
+            codeExamples: [
+                CodeExample(phase: .red, code: "func testUserCanLogin() { XCTFail('Not implemented') }"),
+                CodeExample(phase: .green, code: "func login(user: String) -> Bool { return true }"),
+                CodeExample(phase: .refactor, code: "func authenticateUser(_ credentials: Credentials) -> AuthResult")
+            ],
+            realWorldScenarios: [
+                RealWorldScenario(title: "User Authentication System", complexity: "Medium"),
+                RealWorldScenario(title: "RESTful API Development", complexity: "High"),
+                RealWorldScenario(title: "Database Integration", complexity: "High"),
+                RealWorldScenario(title: "Payment Processing", complexity: "Advanced")
+            ]
+        )
+    }
+    
+    private func createQuickStartWorkflow() -> WorkflowGuide {
+        return WorkflowGuide(
+            sections: [
+                WorkflowSection(title: "Quick Start", content: "Get started with TDD in 5 minutes"),
+                WorkflowSection(title: "Basic Cycle", content: "Red-Green-Refactor basics")
+            ],
+            includesRedPhase: true,
+            includesGreenPhase: true,
+            includesRefactorPhase: true,
+            codeExamples: [
+                CodeExample(phase: .red, code: "func testAddition() { XCTAssertEqual(add(2, 3), 5) }"),
+                CodeExample(phase: .green, code: "func add(_ a: Int, _ b: Int) -> Int { return a + b }")
+            ],
+            realWorldScenarios: [
+                RealWorldScenario(title: "Calculator Functions", complexity: "Beginner")
+            ]
+        )
+    }
+    
+    private func createReferenceWorkflow() -> WorkflowGuide {
+        return WorkflowGuide(
+            sections: [
+                WorkflowSection(title: "TDD Reference", content: "Complete TDD reference guide"),
+                WorkflowSection(title: "Patterns", content: "Common TDD patterns"),
+                WorkflowSection(title: "Anti-patterns", content: "What to avoid in TDD")
+            ],
+            includesRedPhase: true,
+            includesGreenPhase: true,
+            includesRefactorPhase: true,
+            codeExamples: [
+                CodeExample(phase: .red, code: "// Red phase patterns"),
+                CodeExample(phase: .green, code: "// Green phase patterns"),
+                CodeExample(phase: .refactor, code: "// Refactor phase patterns")
+            ],
+            realWorldScenarios: [
+                RealWorldScenario(title: "Enterprise Patterns", complexity: "Advanced"),
+                RealWorldScenario(title: "Microservices TDD", complexity: "Expert")
+            ]
+        )
+    }
+    
+    private func createBasicWorkflow() -> WorkflowGuide {
+        return WorkflowGuide(
+            sections: [
+                WorkflowSection(title: "Basic TDD", content: "Simple TDD workflow")
+            ],
+            includesRedPhase: true,
+            includesGreenPhase: true,
+            includesRefactorPhase: true,
+            codeExamples: [
+                CodeExample(phase: .red, code: "func testBasic() { XCTFail() }")
+            ],
+            realWorldScenarios: [
+                RealWorldScenario(title: "Basic Example", complexity: "Simple")
+            ]
+        )
+    }
+    
+    private func createEmptyWorkflow() -> WorkflowGuide {
+        return WorkflowGuide(
+            sections: [],
+            includesRedPhase: false,
+            includesGreenPhase: false,
+            includesRefactorPhase: false,
+            codeExamples: [],
+            realWorldScenarios: []
+        )
+    }
+    
+    private func createMockProcedures() -> WorkflowProcedures {
+        return WorkflowProcedures(
+            redPhaseSteps: [
+                "1. Identify the requirement",
+                "2. Write a failing test",
+                "3. Run the test to confirm it fails",
+                "4. Verify the failure reason"
+            ],
+            greenPhaseSteps: [
+                "1. Write minimal code to pass",
+                "2. Run the test",
+                "3. Verify test passes",
+                "4. Commit the working code"
+            ],
+            refactorPhaseSteps: [
+                "1. Review code quality",
+                "2. Identify improvement opportunities",
+                "3. Refactor while keeping tests green",
+                "4. Run all tests to ensure nothing breaks"
+            ],
+            checkpoints: [
+                "All tests passing",
+                "Code quality acceptable", 
+                "Requirements met",
+                "No duplication"
+            ],
+            errorRecoverySteps: [
+                "Revert to last working state",
+                "Analyze the failure",
+                "Fix incrementally",
+                "Re-run tests"
+            ]
+        )
+    }
+    
+    private func createMockUserGuide(for level: UserLevel) -> UserGuide {
+        switch level {
+        case .beginner:
+            return UserGuide(
+                hasSimpleLanguage: true,
+                hasStepByStepInstructions: true,
+                visualAids: ["Flowchart", "Diagram", "Screenshot"],
+                glossary: "TDD: Test-Driven Development...",
+                practiceExercises: ["Simple Calculator", "String Manipulation", "Basic Validation"],
+                readingLevel: 6.5,
+                includesAdvancedPatterns: false,
+                includesPerformanceConsiderations: false,
+                complexScenarios: [],
+                architecturalGuidance: [],
+                integrationPatterns: []
+            )
+            
+        case .intermediate:
+            return UserGuide(
+                hasSimpleLanguage: false,
+                hasStepByStepInstructions: true,
+                visualAids: ["UML Diagrams", "Code Structure"],
+                glossary: nil,
+                practiceExercises: ["API Development", "Database Layer", "Service Integration"],
+                readingLevel: 10.0,
+                includesAdvancedPatterns: true,
+                includesPerformanceConsiderations: false,
+                complexScenarios: ["Multi-layer Architecture"],
+                architecturalGuidance: ["Dependency Injection"],
+                integrationPatterns: ["Repository Pattern"]
+            )
+            
+        case .advanced:
+            return UserGuide(
+                hasSimpleLanguage: false,
+                hasStepByStepInstructions: false,
+                visualAids: ["Architecture Diagrams"],
+                glossary: nil,
+                practiceExercises: ["Microservices", "Event-Driven Architecture"],
+                readingLevel: 12.0,
+                includesAdvancedPatterns: true,
+                includesPerformanceConsiderations: true,
+                complexScenarios: ["Distributed Systems", "High-Performance Applications"],
+                architecturalGuidance: ["CQRS", "Event Sourcing", "Hexagonal Architecture"],
+                integrationPatterns: ["Saga Pattern", "Circuit Breaker", "API Gateway"]
+            )
+        }
+    }
+    
+    private func createEmptyUserGuide() -> UserGuide {
+        return UserGuide(
+            hasSimpleLanguage: false,
+            hasStepByStepInstructions: false,
+            visualAids: [],
+            glossary: nil,
+            practiceExercises: [],
+            readingLevel: 0.0,
+            includesAdvancedPatterns: false,
+            includesPerformanceConsiderations: false,
+            complexScenarios: [],
+            architecturalGuidance: [],
+            integrationPatterns: []
+        )
+    }
+    
+    private func createMockTroubleshootingGuide() -> TroubleshootingGuide {
+        return TroubleshootingGuide(
+            problemSolutions: [
+                "Slow tests: Use test doubles and mocking",
+                "Tight coupling: Apply dependency injection",
+                "Difficult to test: Refactor for testability",
+                "Test maintenance: Keep tests simple and focused"
+            ],
+            debuggingSteps: [
+                "Run tests in isolation",
+                "Check test data setup",
+                "Verify mock configurations",
+                "Review assertions"
+            ],
+            preventionTips: [
+                "Write tests first",
+                "Keep tests independent",
+                "Use descriptive test names",
+                "Maintain test hygiene"
+            ],
+            commonPitfalls: [
+                "Testing implementation details",
+                "Overly complex test setup",
+                "Ignoring failing tests",
+                "Not refactoring tests"
+            ],
+            recoveryStrategies: [
+                "Start with simple test cases",
+                "Refactor legacy code gradually",
+                "Add characterization tests",
+                "Improve test infrastructure"
+            ]
+        )
+    }
+}
+
+/// Mock Workflow Validator for testing validation logic
+class MockWorkflowValidator {
+    
+    var simulateFailure = false
+    var validationResults: [String: Any] = [:]
+    
+    func validateCompleteness(_ workflow: WorkflowGuide) -> WorkflowCompleteness {
+        if simulateFailure {
+            return WorkflowCompleteness(
+                hasRedPhaseDocumentation: false,
+                hasGreenPhaseDocumentation: false,
+                hasRefactorPhaseDocumentation: false,
+                hasExamples: false,
+                hasBestPractices: false,
+                completenessScore: 0.0
+            )
+        }
+        
+        return WorkflowCompleteness(
+            hasRedPhaseDocumentation: workflow.includesRedPhase,
+            hasGreenPhaseDocumentation: workflow.includesGreenPhase,
+            hasRefactorPhaseDocumentation: workflow.includesRefactorPhase,
+            hasExamples: !workflow.codeExamples.isEmpty,
+            hasBestPractices: workflow.sections.contains { $0.title.contains("Best") },
+            completenessScore: 0.85
+        )
+    }
+    
+    func validateBestPractices(_ workflow: WorkflowGuide) -> BestPracticesCompliance {
+        if simulateFailure {
+            return BestPracticesCompliance(
+                followsTestFirst: false,
+                hasMinimalImplementation: false,
+                includesRefactoring: false,
+                hasContinuousIntegration: false,
+                industryStandardsMatches: [],
+                complianceScore: 0.0
+            )
+        }
+        
+        return BestPracticesCompliance(
+            followsTestFirst: workflow.includesRedPhase,
+            hasMinimalImplementation: workflow.includesGreenPhase,
+            includesRefactoring: workflow.includesRefactorPhase,
+            hasContinuousIntegration: workflow.sections.contains { $0.content.contains("CI") },
+            industryStandardsMatches: ["Kent Beck TDD", "Martin Fowler Refactoring"],
+            complianceScore: 0.90
+        )
+    }
+    
+    func validateCrossReferences(_ workflow: WorkflowGuide, references: [CrossReference]) -> CrossReferenceValidation {
+        if simulateFailure {
+            return CrossReferenceValidation(
+                allReferencesValid: false,
+                validReferencesCount: 0,
+                brokenReferencesCount: references.count,
+                relevanceScore: 0.0
+            )
+        }
+        
+        return CrossReferenceValidation(
+            allReferencesValid: true,
+            validReferencesCount: references.count,
+            brokenReferencesCount: 0,
+            relevanceScore: 0.8
+        )
+    }
+}
+
+/// Mock Output Manager for testing multi-format output generation
+class MockOutputManager {
+    
+    var simulateFailure = false
+    var supportedFormats: [OutputFormat] = [.pdf, .html, .interactive, .markdown]
+    
+    func generateOutput(_ workflow: WorkflowGuide, format: OutputFormat) -> WorkflowOutput {
+        if simulateFailure {
+            return WorkflowOutput(
+                format: format,
+                content: "",
+                isValid: false
+            )
+        }
+        
+        let content = generateMockContent(for: format, workflow: workflow)
+        return WorkflowOutput(
+            format: format,
+            content: content,
+            isValid: true
+        )
+    }
+    
+    func generateMultipleOutputs(_ workflow: WorkflowGuide, formats: [OutputFormat]) -> [WorkflowOutput] {
+        return formats.map { generateOutput(workflow, format: $0) }
+    }
+    
+    private func generateMockContent(for format: OutputFormat, workflow: WorkflowGuide) -> String {
+        let title = workflow.sections.first?.title ?? "TDD Workflow Guide"
+        
+        switch format {
+        case .pdf:
+            return "PDF: \(title) - Complete workflow documentation"
+        case .html:
+            return "<html><head><title>\(title)</title></head><body>HTML workflow guide</body></html>"
+        case .interactive:
+            return "Interactive guide: \(title) with clickable elements"
+        case .markdown:
+            return "# \(title)\n\nMarkdown-formatted workflow guide"
+        }
+    }
+}

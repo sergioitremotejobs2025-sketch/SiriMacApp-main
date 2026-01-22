@@ -1,0 +1,243 @@
+import XCTest
+@testable import SiriMacApp
+
+final class TaskDragAndDropTests: XCTestCase {
+    
+    var taskManager: TaskManager!
+    
+    override func setUp() async throws {
+        try await super.setUp()
+        taskManager = await TaskManager.shared
+        await MainActor.run { TaskDragAndDropTests.clearAllDataStatic() }
+    }
+    
+    override func tearDown() async throws {
+        await MainActor.run { TaskDragAndDropTests.clearAllDataStatic() }
+        try await super.tearDown()
+    }
+    
+    @MainActor
+    static func clearAllDataStatic() {
+        let taskManager = TaskManager.shared
+        taskManager.tasks.removeAll()
+        taskManager.saveTasks()
+    }
+    
+    // MARK: - Task Reordering Tests
+    
+    @MainActor
+    func testReorderTasks_ShouldMoveTaskToNewPosition() {
+        // Given
+        let task1 = taskManager.createTask(title: "First Task", priority: .low)
+        let task2 = taskManager.createTask(title: "Second Task", priority: .medium)
+        let task3 = taskManager.createTask(title: "Third Task", priority: .high)
+        
+        let originalTasks = taskManager.tasks
+        XCTAssertEqual(originalTasks.count, 3)
+        XCTAssertEqual(originalTasks[0].title, "First Task")
+        XCTAssertEqual(originalTasks[1].title, "Second Task")
+        XCTAssertEqual(originalTasks[2].title, "Third Task")
+        
+        // When - Move first task to the end
+        taskManager.reorderTasks(from: 0, to: 2)
+        
+        // Then
+        let reorderedTasks = taskManager.tasks
+        XCTAssertEqual(reorderedTasks.count, 3)
+        XCTAssertEqual(reorderedTasks[0].title, "Second Task")
+        XCTAssertEqual(reorderedTasks[1].title, "Third Task")
+        XCTAssertEqual(reorderedTasks[2].title, "First Task")
+    }
+    
+    @MainActor
+    func testReorderTasks_ShouldMoveTaskToBeginning() {
+        // Given
+        let task1 = taskManager.createTask(title: "First Task", priority: .low)
+        let task2 = taskManager.createTask(title: "Second Task", priority: .medium)
+        let task3 = taskManager.createTask(title: "Third Task", priority: .high)
+        
+        // When - Move last task to the beginning
+        taskManager.reorderTasks(from: 2, to: 0)
+        
+        // Then
+        let reorderedTasks = taskManager.tasks
+        XCTAssertEqual(reorderedTasks.count, 3)
+        XCTAssertEqual(reorderedTasks[0].title, "Third Task")
+        XCTAssertEqual(reorderedTasks[1].title, "First Task")
+        XCTAssertEqual(reorderedTasks[2].title, "Second Task")
+    }
+    
+    @MainActor
+    func testReorderTasks_ShouldHandleSamePosition() {
+        // Given
+        let task1 = taskManager.createTask(title: "First Task", priority: .low)
+        let task2 = taskManager.createTask(title: "Second Task", priority: .medium)
+        
+        let originalTasks = taskManager.tasks
+        
+        // When - Move to same position
+        taskManager.reorderTasks(from: 0, to: 0)
+        
+        // Then - Order should remain unchanged
+        let reorderedTasks = taskManager.tasks
+        XCTAssertEqual(reorderedTasks.count, 2)
+        XCTAssertEqual(reorderedTasks[0].title, "First Task")
+        XCTAssertEqual(reorderedTasks[1].title, "Second Task")
+    }
+    
+    @MainActor
+    func testReorderTasks_ShouldHandleInvalidIndices() {
+        // Given
+        let task1 = taskManager.createTask(title: "First Task", priority: .low)
+        let task2 = taskManager.createTask(title: "Second Task", priority: .medium)
+        
+        let originalTasks = taskManager.tasks
+        
+        // When - Try to move with invalid indices
+        taskManager.reorderTasks(from: 5, to: 0) // Invalid from index
+        taskManager.reorderTasks(from: 0, to: 10) // Invalid to index
+        taskManager.reorderTasks(from: -1, to: 1) // Negative index
+        
+        // Then - Order should remain unchanged
+        let reorderedTasks = taskManager.tasks
+        XCTAssertEqual(reorderedTasks.count, 2)
+        XCTAssertEqual(reorderedTasks[0].title, "First Task")
+        XCTAssertEqual(reorderedTasks[1].title, "Second Task")
+    }
+    
+    @MainActor
+    func testReorderTasks_ShouldPersistOrderAfterAppRestart() {
+        // Given
+        let task1 = taskManager.createTask(title: "First Task", priority: .low)
+        let task2 = taskManager.createTask(title: "Second Task", priority: .medium)
+        let task3 = taskManager.createTask(title: "Third Task", priority: .high)
+        
+        // Reorder tasks
+        taskManager.reorderTasks(from: 0, to: 2)
+        
+        // When - Create new instance to simulate app restart
+        let newTaskManager = TaskManager.shared
+        
+        // Then
+        let reorderedTasks = newTaskManager.tasks
+        XCTAssertEqual(reorderedTasks.count, 3)
+        XCTAssertEqual(reorderedTasks[0].title, "Second Task")
+        XCTAssertEqual(reorderedTasks[1].title, "Third Task")
+        XCTAssertEqual(reorderedTasks[2].title, "First Task")
+    }
+    
+    @MainActor
+    func testReorderTasks_ShouldHandleEmptyTasksList() {
+        // Given
+        let tasks = taskManager.tasks
+        XCTAssertTrue(tasks.isEmpty)
+        
+        // When - Try to reorder empty list
+        taskManager.reorderTasks(from: 0, to: 0)
+        
+        // Then - Should not crash and list should remain empty
+        let reorderedTasks = taskManager.tasks
+        XCTAssertTrue(reorderedTasks.isEmpty)
+    }
+    
+    @MainActor
+    func testReorderTasks_ShouldHandleSingleTask() {
+        // Given
+        let task = taskManager.createTask(title: "Single Task", priority: .medium)
+        
+        // When - Try to reorder single task
+        taskManager.reorderTasks(from: 0, to: 0)
+        
+        // Then - Should remain in same position
+        let reorderedTasks = taskManager.tasks
+        XCTAssertEqual(reorderedTasks.count, 1)
+        XCTAssertEqual(reorderedTasks[0].title, "Single Task")
+    }
+    
+    @MainActor
+    func testReorderTasks_ShouldMaintainTaskProperties() {
+        // Given
+        let task1 = taskManager.createTask(title: "First Task", priority: .low)
+        let task2 = taskManager.createTask(title: "Second Task", priority: .high)
+        
+        // Complete the first task
+        taskManager.toggleTaskCompletion(task1)
+        
+        // When - Reorder tasks
+        taskManager.reorderTasks(from: 0, to: 1)
+        
+        // Then - Properties should be preserved
+        let reorderedTasks = taskManager.tasks
+        XCTAssertEqual(reorderedTasks.count, 2)
+        
+        // Find the completed task (should now be at index 1)
+        let completedTask = reorderedTasks.first { $0.isCompleted }
+        XCTAssertNotNil(completedTask)
+        XCTAssertEqual(completedTask?.title, "First Task")
+        XCTAssertEqual(completedTask?.priority, .low)
+    }
+    
+    // MARK: - Performance Tests
+    
+    @MainActor
+    func testReorderTasksPerformance() {
+        // Given
+        let taskCount = 100
+        
+        for i in 0..<taskCount {
+            _ = taskManager.createTask(title: "Task \(i)", priority: .medium)
+        }
+        
+        // When & Then
+        measure {
+            // Move first task to the end
+            taskManager.reorderTasks(from: 0, to: taskCount - 1)
+            // Move it back to the beginning
+            taskManager.reorderTasks(from: taskCount - 1, to: 0)
+        }
+    }
+    
+    // MARK: - Edge Cases
+    
+    @MainActor
+    func testReorderTasks_ShouldHandleLargeNumberOfTasks() {
+        // Given
+        let taskCount = 1000
+        
+        for i in 0..<taskCount {
+            _ = taskManager.createTask(title: "Task \(i)", priority: .medium)
+        }
+        
+        // When - Move first to last, last to first
+        taskManager.reorderTasks(from: 0, to: taskCount - 1)
+        taskManager.reorderTasks(from: taskCount - 1, to: 0)
+        
+        // Then
+        let tasks = taskManager.tasks
+        XCTAssertEqual(tasks.count, taskCount)
+        XCTAssertEqual(tasks[0].title, "Task 0")
+        XCTAssertEqual(tasks[taskCount - 1].title, "Task 999") // After reordering
+    }
+    
+    @MainActor
+    func testReorderTasks_ShouldHandleConcurrentReordering() {
+        // Given
+        let task1 = taskManager.createTask(title: "First Task", priority: .low)
+        let task2 = taskManager.createTask(title: "Second Task", priority: .medium)
+        let task3 = taskManager.createTask(title: "Third Task", priority: .high)
+        let task4 = taskManager.createTask(title: "Fourth Task", priority: .medium)
+        
+        // When - Multiple reorder operations
+        taskManager.reorderTasks(from: 0, to: 3) // Move first to last
+        taskManager.reorderTasks(from: 2, to: 0) // Move third to first
+        taskManager.reorderTasks(from: 1, to: 2) // Move second to third
+        
+        // Then
+        let reorderedTasks = taskManager.tasks
+        XCTAssertEqual(reorderedTasks.count, 4)
+        XCTAssertEqual(reorderedTasks[0].title, "Third Task")
+        XCTAssertEqual(reorderedTasks[1].title, "Fourth Task")
+        XCTAssertEqual(reorderedTasks[2].title, "Second Task")
+        XCTAssertEqual(reorderedTasks[3].title, "First Task")
+    }
+} 

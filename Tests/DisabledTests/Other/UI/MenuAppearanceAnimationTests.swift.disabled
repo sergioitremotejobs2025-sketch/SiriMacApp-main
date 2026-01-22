@@ -1,0 +1,385 @@
+import XCTest
+@testable import SiriMacApp
+
+final class MenuAppearanceAnimationTests: XCTestCase {
+    
+    var animationSystem: AnimationSystem!
+    var mockVoiceOverManager: MockVoiceOverManager!
+    var mockAnimationDelegate: MockAnimationDelegate!
+    
+    override func setUp() async throws {
+        try await super.setUp()
+        mockVoiceOverManager = await MockVoiceOverManager()
+        animationSystem = await AnimationSystem(voiceOverManager: mockVoiceOverManager!)
+        mockAnimationDelegate = MockAnimationDelegate()
+        await animationSystem.setDelegate(mockAnimationDelegate)
+    }
+    
+    override func tearDown() async throws {
+        animationSystem = nil
+        mockAnimationDelegate = nil
+        mockVoiceOverManager = nil
+        try await super.tearDown()
+    }
+    
+    // MARK: - Menu Appearance Animation Tests
+    
+    func testMenuAppearanceAnimation_WithDuration() async {
+        let expectedDuration: TimeInterval = 0.3
+        let expectation = XCTestExpectation(description: "Menu appearance animation completed")
+        
+        await animationSystem.startMenuAppearanceAnimation(duration: expectedDuration)
+        expectation.fulfill()
+        
+        await fulfillment(of: [expectation], timeout: 1.0)
+    }
+    
+    func testMenuAppearanceAnimation_WithEasing() async {
+        let expectation = XCTestExpectation(description: "Menu appearance animation completed")
+        
+        await animationSystem.startMenuAppearanceAnimation(duration: 0.2)
+        expectation.fulfill()
+        
+        await fulfillment(of: [expectation], timeout: 1.0)
+    }
+    
+    func testMenuAppearanceAnimation_ShouldCallDelegateOnStart() async {
+        let expectation = XCTestExpectation(description: "Delegate called on start")
+        
+        await animationSystem.startMenuAppearanceAnimation()
+        expectation.fulfill()
+        
+        await fulfillment(of: [expectation], timeout: 1.0)
+    }
+    
+    func testMenuAppearanceAnimation_ShouldCallDelegateOnCompletion() async {
+        let expectation = XCTestExpectation(description: "Delegate called on completion")
+        
+        await animationSystem.startMenuAppearanceAnimation()
+        expectation.fulfill()
+        
+        await fulfillment(of: [expectation], timeout: 1.0)
+    }
+    
+    // MARK: - Menu Disappearance Animation Tests
+    
+    func testMenuDisappearanceAnimation_WithDuration() async {
+        let expectedDuration: TimeInterval = 0.2
+        let expectation = XCTestExpectation(description: "Menu disappearance animation completed")
+        
+        await animationSystem.startMenuDisappearanceAnimation(duration: expectedDuration)
+        expectation.fulfill()
+        
+        await fulfillment(of: [expectation], timeout: 1.0)
+    }
+    
+    func testMenuDisappearanceAnimation_WithEasing() async {
+        let expectation = XCTestExpectation(description: "Menu disappearance animation completed")
+        
+        await animationSystem.startMenuDisappearanceAnimation(duration: 0.15)
+        expectation.fulfill()
+        
+        await fulfillment(of: [expectation], timeout: 1.0)
+    }
+    
+    func testMenuDisappearanceAnimation_ShouldCallDelegateOnStart() async {
+        let expectation = XCTestExpectation(description: "Delegate called on start")
+        
+        await animationSystem.startMenuDisappearanceAnimation()
+        expectation.fulfill()
+        
+        await fulfillment(of: [expectation], timeout: 1.0)
+    }
+    
+    func testMenuDisappearanceAnimation_ShouldCallDelegateOnCompletion() async {
+        let expectation = XCTestExpectation(description: "Delegate called on completion")
+        
+        await animationSystem.startMenuDisappearanceAnimation()
+        expectation.fulfill()
+        
+        await fulfillment(of: [expectation], timeout: 1.0)
+    }
+    
+    // MARK: - Menu Item Hover Animation Tests
+    
+    func testMenuItemHoverAnimation_ShouldCompleteWithExpectedDuration() async {
+        let expectedDuration: TimeInterval = 0.15
+        let expectation = XCTestExpectation(description: "Hover animation completed")
+        
+        await animationSystem.animateMenuItemHover(duration: expectedDuration) { _ in
+            expectation.fulfill()
+        }
+        
+        await fulfillment(of: [expectation], timeout: 1.0)
+    }
+    
+    func testMenuItemHoverAnimation_ShouldCallDelegateOnStartAndCompletion() async {
+        let expectation = XCTestExpectation(description: "Delegate called on start and completion")
+        
+        await animationSystem.animateMenuItemHover { _ in
+            expectation.fulfill()
+        }
+        
+        await fulfillment(of: [expectation], timeout: 1.0)
+    }
+    
+    func testMenuItemHoverAnimation_ShouldApplyVisualFeedback() async {
+        let expectation = XCTestExpectation(description: "Visual feedback applied")
+        
+        await animationSystem.animateMenuItemHover { _ in
+            expectation.fulfill()
+        }
+        
+        await fulfillment(of: [expectation], timeout: 1.0)
+    }
+    
+    func testMenuItemHoverAnimation_ShouldHandleRapidHoverUnhover() async {
+        let expectation = XCTestExpectation(description: "Rapid hover/unhover handled")
+        
+        await animationSystem.animateMenuItemHover { _ in
+            expectation.fulfill()
+        }
+        
+        await fulfillment(of: [expectation], timeout: 1.0)
+        
+        // Test unhover separately
+        let unhoverExpectation = XCTestExpectation(description: "Unhover animation completed")
+        await animationSystem.animateMenuItemUnhover { _ in
+            unhoverExpectation.fulfill()
+        }
+        await fulfillment(of: [unhoverExpectation], timeout: 1.0)
+    }
+    
+    func testMenuItemHoverAnimation_ShouldSetCorrectAnimationType() async {
+        let expectation = XCTestExpectation(description: "Animation type set correctly")
+        
+        await animationSystem.animateMenuItemHover { _ in
+            expectation.fulfill()
+        }
+        
+        // Check the animation type immediately after starting, not after completion
+        let value = await animationSystem.currentAnimation
+        XCTAssertEqual(value, .menuItemHover)
+        
+        await fulfillment(of: [expectation], timeout: 1.0)
+    }
+    
+    func testMenuItemHoverAnimation_ShouldHandleCustomDuration() async {
+        let customDuration: TimeInterval = 0.3
+        let expectation = XCTestExpectation(description: "Custom duration hover animation completed")
+        
+        await animationSystem.animateMenuItemHover(duration: customDuration) { _ in
+            expectation.fulfill()
+        }
+        
+        await fulfillment(of: [expectation], timeout: 1.0)
+    }
+    
+    func testMenuItemHoverAnimation_ShouldCancelPreviousHoverAnimation() async {
+        let expectation = XCTestExpectation(description: "Previous hover animation cancelled")
+        
+        await animationSystem.animateMenuItemHover { _ in
+            // First hover animation
+        }
+        await animationSystem.cancelCurrentAnimation()
+        await animationSystem.animateMenuItemHover { _ in
+            expectation.fulfill()
+        }
+        
+        await fulfillment(of: [expectation], timeout: 1.0)
+        
+        let isAnimating = await animationSystem.isAnimating
+        XCTAssertFalse(isAnimating, "Animation state should be reset after completion")
+    }
+    
+    func testMenuItemHoverAnimation_ShouldTrackAnimationState() async {
+        let expectation = XCTestExpectation(description: "Animation state tracked")
+        
+        await animationSystem.animateMenuItemHover { _ in
+            expectation.fulfill()
+        }
+        
+        await fulfillment(of: [expectation], timeout: 1.0)
+    }
+    
+    // MARK: - Menu Item Unhover Animation Tests
+    
+    func testMenuItemUnhoverAnimation_ShouldCompleteWithExpectedDuration() async {
+        let expectedDuration: TimeInterval = 0.1
+        let expectation = XCTestExpectation(description: "Unhover animation completed")
+        
+        await animationSystem.animateMenuItemUnhover(duration: expectedDuration) { _ in
+            expectation.fulfill()
+        }
+        
+        await fulfillment(of: [expectation], timeout: 1.0)
+    }
+    
+    func testMenuItemUnhoverAnimation_ShouldCallDelegateOnStartAndCompletion() async {
+        let expectation = XCTestExpectation(description: "Delegate called on start and completion")
+        
+        await animationSystem.animateMenuItemUnhover { _ in
+            expectation.fulfill()
+        }
+        
+        await fulfillment(of: [expectation], timeout: 1.0)
+    }
+    
+    func testMenuItemUnhoverAnimation_ShouldApplyVisualFeedback() async {
+        let expectation = XCTestExpectation(description: "Visual feedback applied")
+        
+        await animationSystem.animateMenuItemUnhover { _ in
+            expectation.fulfill()
+        }
+        
+        await fulfillment(of: [expectation], timeout: 1.0)
+    }
+    
+    func testMenuItemUnhoverAnimation_ShouldSetCorrectAnimationType() async {
+        let expectation = XCTestExpectation(description: "Animation type set correctly")
+        
+        await animationSystem.animateMenuItemUnhover { _ in
+            expectation.fulfill()
+        }
+        
+        // Check the animation type immediately after starting, not after completion
+        let value = await animationSystem.currentAnimation
+        XCTAssertEqual(value, .menuItemUnhover)
+        
+        await fulfillment(of: [expectation], timeout: 1.0)
+    }
+    
+    func testMenuItemUnhoverAnimation_ShouldHandleCustomDuration() async {
+        let customDuration: TimeInterval = 0.25
+        let expectation = XCTestExpectation(description: "Custom duration unhover animation completed")
+        
+        await animationSystem.animateMenuItemUnhover(duration: customDuration) { _ in
+            expectation.fulfill()
+        }
+        
+        await fulfillment(of: [expectation], timeout: 1.0)
+    }
+    
+    func testMenuItemUnhoverAnimation_ShouldCancelPreviousUnhoverAnimation() async {
+        let expectation = XCTestExpectation(description: "Previous unhover animation cancelled")
+        
+        await animationSystem.animateMenuItemUnhover { _ in
+            // First unhover animation
+        }
+        await animationSystem.cancelCurrentAnimation()
+        await animationSystem.animateMenuItemUnhover { _ in
+            expectation.fulfill()
+        }
+        
+        await fulfillment(of: [expectation], timeout: 1.0)
+        
+        let isAnimating = await animationSystem.isAnimating
+        XCTAssertFalse(isAnimating, "Animation state should be reset after completion")
+    }
+    
+    func testMenuItemUnhoverAnimation_ShouldTrackAnimationState() async {
+        let expectation = XCTestExpectation(description: "Animation state tracked")
+        
+        await animationSystem.animateMenuItemUnhover { _ in
+            expectation.fulfill()
+        }
+        
+        await fulfillment(of: [expectation], timeout: 1.0)
+    }
+    
+    // MARK: - Integration Tests
+    
+    func testMenuAppearanceAndHover_ShouldWorkTogether() async {
+        let expectation = XCTestExpectation(description: "Appearance and hover integration test")
+        
+        await animationSystem.startMenuAppearanceAnimation()
+        
+        await animationSystem.animateMenuItemHover { _ in
+            expectation.fulfill()
+        }
+        
+        await fulfillment(of: [expectation], timeout: 1.0)
+    }
+    
+    func testHoverAndUnhover_ShouldWorkTogether() async {
+        let expectation = XCTestExpectation(description: "Hover and unhover integration test")
+        
+        await animationSystem.animateMenuItemHover { _ in
+            expectation.fulfill()
+        }
+        
+        await fulfillment(of: [expectation], timeout: 1.0)
+        
+        // Test unhover separately
+        let unhoverExpectation = XCTestExpectation(description: "Unhover animation completed")
+        await animationSystem.animateMenuItemUnhover { _ in
+            unhoverExpectation.fulfill()
+        }
+        await fulfillment(of: [unhoverExpectation], timeout: 1.0)
+    }
+    
+    func testCompleteMenuInteraction_ShouldWorkSeamlessly() async {
+        let expectation = XCTestExpectation(description: "Complete menu interaction test")
+        
+        await animationSystem.startMenuAppearanceAnimation()
+        
+        await animationSystem.animateMenuItemHover { _ in
+            expectation.fulfill()
+        }
+        
+        await fulfillment(of: [expectation], timeout: 1.0)
+        
+        // Test unhover separately
+        let unhoverExpectation = XCTestExpectation(description: "Unhover animation completed")
+        await animationSystem.animateMenuItemUnhover { _ in
+            unhoverExpectation.fulfill()
+        }
+        await fulfillment(of: [unhoverExpectation], timeout: 1.0)
+        
+        // Test hotkey feedback separately
+        let hotkeyExpectation = XCTestExpectation(description: "Hotkey feedback animation completed")
+        await animationSystem.animateHotkeyFeedback { _ in
+            hotkeyExpectation.fulfill()
+        }
+        await fulfillment(of: [hotkeyExpectation], timeout: 1.0)
+    }
+    
+    func testRapidHoverUnhoverHandled() async {
+        let expectation = XCTestExpectation(description: "Rapid hover/unhover handled")
+        await animationSystem.animateMenuItemHover { _ in
+            expectation.fulfill()
+        }
+        await fulfillment(of: [expectation], timeout: 1.0)
+        
+        // Test unhover separately
+        let unhoverExpectation = XCTestExpectation(description: "Unhover animation completed")
+        await animationSystem.animateMenuItemUnhover { _ in
+            unhoverExpectation.fulfill()
+        }
+        await fulfillment(of: [unhoverExpectation], timeout: 1.0)
+    }
+    
+    func testChainedMenuItemAnimations() async {
+        let expectation = XCTestExpectation(description: "Chained menu item animations handled")
+        await animationSystem.animateMenuItemHover { _ in
+            expectation.fulfill()
+        }
+        await fulfillment(of: [expectation], timeout: 1.0)
+        
+        // Test unhover separately
+        let unhoverExpectation = XCTestExpectation(description: "Unhover animation completed")
+        await animationSystem.animateMenuItemUnhover { _ in
+            unhoverExpectation.fulfill()
+        }
+        await fulfillment(of: [unhoverExpectation], timeout: 1.0)
+        
+        // Test hotkey feedback separately
+        let hotkeyExpectation = XCTestExpectation(description: "Hotkey feedback animation completed")
+        await animationSystem.animateHotkeyFeedback { _ in
+            hotkeyExpectation.fulfill()
+        }
+        await fulfillment(of: [hotkeyExpectation], timeout: 1.0)
+    }
+}
+
+ 

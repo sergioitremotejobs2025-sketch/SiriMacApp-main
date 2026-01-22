@@ -1,0 +1,146 @@
+Test Suite 'Selected tests' started at 2025-07-03 23:48:14.630.
+Test Suite 'SiriMacAppPackageTests.xctest' started at 2025-07-03 23:48:14.634.
+Test Suite 'HotkeyConfigurationTests' started at 2025-07-03 23:48:14.634.
+Test Case '-[SiriMacAppTests.HotkeyConfigurationTests testConflictDetection_ShouldDetectAlreadyRegisteredHotkey]' started.
+/Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/Tests/SiriMacAppTests/HotkeyConfigurationTests.swift:172: error: -[SiriMacAppTests.HotkeyConfigurationTests testConflictDetection_ShouldDetectAlreadyRegisteredHotkey] : XCTAssertFalse failed
+Test Case '-[SiriMacAppTests.HotkeyConfigurationTests testConflictDetection_ShouldDetectAlreadyRegisteredHotkey]' failed (0.608 seconds).
+Test Case '-[SiriMacAppTests.HotkeyConfigurationTests testConflictDetection_ShouldDetectReservedHotkey]' started.
+/Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/Tests/SiriMacAppTests/HotkeyConfigurationTests.swift:159: error: -[SiriMacAppTests.HotkeyConfigurationTests testConflictDetection_ShouldDetectReservedHotkey] : XCTAssertNotNil failed
+/Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/Tests/SiriMacAppTests/HotkeyConfigurationTests.swift:160: error: -[SiriMacAppTests.HotkeyConfigurationTests testConflictDetection_ShouldDetectReservedHotkey] : XCTAssertEqual failed: ("nil") is not equal to ("Optional(SiriMacApp.EventTapError.reservedHotkey)")
+Test Case '-[SiriMacAppTests.HotkeyConfigurationTests testConflictDetection_ShouldDetectReservedHotkey]' failed (0.008 seconds).
+Test Case '-[SiriMacAppTests.HotkeyConfigurationTests testConflictDetectionSystem_ShouldDetectSystemConflicts]' started.
+/Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/Tests/SiriMacAppTests/HotkeyConfigurationTests.swift:416: error: -[SiriMacAppTests.HotkeyConfigurationTests testConflictDetectionSystem_ShouldDetectSystemConflicts] : XCTAssertNotNil failed - System hotkey SYSTEM_1 should be detected as conflict
+/Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/Tests/SiriMacAppTests/HotkeyConfigurationTests.swift:416: error: -[SiriMacAppTests.HotkeyConfigurationTests testConflictDetectionSystem_ShouldDetectSystemConflicts] : XCTAssertNotNil failed - System hotkey SYSTEM_2 should be detected as conflict
+Test Case '-[SiriMacAppTests.HotkeyConfigurationTests testConflictDetectionSystem_ShouldDetectSystemConflicts]' failed (0.006 seconds).
+Test Case '-[SiriMacAppTests.HotkeyConfigurationTests testConflictResolution_ShouldUnregisterExistingHotkey]' started.
+Test Case '-[SiriMacAppTests.HotkeyConfigurationTests testConflictResolution_ShouldUnregisterExistingHotkey]' passed (0.005 seconds).
+Test Case '-[SiriMacAppTests.HotkeyConfigurationTests testConflictResolutionSystem_ShouldResolveConflictsGracefully]' started.
+Test Case '-[SiriMacAppTests.HotkeyConfigurationTests testConflictResolutionSystem_ShouldResolveConflictsGracefully]' passed (0.005 seconds).
+Test Case '-[SiriMacAppTests.HotkeyConfigurationTests testHotkeyChangeDetection_ShouldNotifyOnEnabledChange]' started.
+Test Case '-[SiriMacAppTests.HotkeyConfigurationTests testHotkeyChangeDetection_ShouldNotifyOnEnabledChange]' passed (0.005 seconds).
+Test Case '-[SiriMacAppTests.HotkeyConfigurationTests testHotkeyChangeDetection_ShouldNotifyOnHotkeyChange]' started.
+Test Case '-[SiriMacAppTests.HotkeyConfigurationTests testHotkeyChangeDetection_ShouldNotifyOnHotkeyChange]' passed (0.005 seconds).
+Test Case '-[SiriMacAppTests.HotkeyConfigurationTests testHotkeyChangeDetectionSystem_ShouldPreventRedundantNotifications]' started.
+Test Case '-[SiriMacAppTests.HotkeyConfigurationTests testHotkeyChangeDetectionSystem_ShouldPreventRedundantNotifications]' passed (0.004 seconds).
+Test Case '-[SiriMacAppTests.HotkeyConfigurationTests testHotkeyChangeDetectionSystem_ShouldTrackHotkeyHistory]' started.
+Test Case '-[SiriMacAppTests.HotkeyConfigurationTests testHotkeyChangeDetectionSystem_ShouldTrackHotkeyHistory]' passed (0.005 seconds).
+Test Case '-[SiriMacAppTests.HotkeyConfigurationTests testHotkeyChangesIntegration_ShouldHandleMultipleRapidChanges]' started.
+Test Case '-[SiriMacAppTests.HotkeyConfigurationTests testHotkeyChangesIntegration_ShouldHandleMultipleRapidChanges]' passed (0.005 seconds).
+Test Case '-[SiriMacAppTests.HotkeyConfigurationTests testHotkeyChangesIntegration_ShouldPersistChangesAcrossAppRestart]' started.
+Test Case '-[SiriMacAppTests.HotkeyConfigurationTests testHotkeyChangesIntegration_ShouldPersistChangesAcrossAppRestart]' passed (0.011 seconds).
+Test Case '-[SiriMacAppTests.HotkeyConfigurationTests testHotkeyChangesIntegration_ShouldUpdateManagerOnSettingsChange]' started.
+Test Case '-[SiriMacAppTests.HotkeyConfigurationTests testHotkeyChangesIntegration_ShouldUpdateManagerOnSettingsChange]' passed (0.005 seconds).
+Test Case '-[SiriMacAppTests.HotkeyConfigurationTests testHotkeyConfigurationUI_ShouldAllowHotkeySelection]' started.
+Test Case '-[SiriMacAppTests.HotkeyConfigurationTests testHotkeyConfigurationUI_ShouldAllowHotkeySelection]' passed (0.004 seconds).
+Test Case '-[SiriMacAppTests.HotkeyConfigurationTests testHotkeyConfigurationUI_ShouldCreateHotkeyPicker]' started.
+Test Case '-[SiriMacAppTests.HotkeyConfigurationTests testHotkeyConfigurationUI_ShouldCreateHotkeyPicker]' passed (0.005 seconds).
+Test Case '-[SiriMacAppTests.HotkeyConfigurationTests testHotkeyConfigurationUI_ShouldCreateSettingsSection]' started.
+Test Case '-[SiriMacAppTests.HotkeyConfigurationTests testHotkeyConfigurationUI_ShouldCreateSettingsSection]' passed (0.005 seconds).
+Test Case '-[SiriMacAppTests.HotkeyConfigurationTests testHotkeyConfigurationUI_ShouldCreateValidationDisplay]' started.
+Test Case '-[SiriMacAppTests.HotkeyConfigurationTests testHotkeyConfigurationUI_ShouldCreateValidationDisplay]' passed (0.004 seconds).
+Test Case '-[SiriMacAppTests.HotkeyConfigurationTests testHotkeyConfigurationUI_ShouldDisplayCurrentHotkey]' started.
+Test Case '-[SiriMacAppTests.HotkeyConfigurationTests testHotkeyConfigurationUI_ShouldDisplayCurrentHotkey]' passed (0.004 seconds).
+Test Case '-[SiriMacAppTests.HotkeyConfigurationTests testHotkeyConfigurationUI_ShouldDisplayHotkeyCombination]' started.
+Test Case '-[SiriMacAppTests.HotkeyConfigurationTests testHotkeyConfigurationUI_ShouldDisplayHotkeyCombination]' passed (0.005 seconds).
+Test Case '-[SiriMacAppTests.HotkeyConfigurationTests testHotkeyConfigurationUI_ShouldDisplayHotkeyStatus]' started.
+/Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/Tests/SiriMacAppTests/HotkeyConfigurationTests.swift:80: error: -[SiriMacAppTests.HotkeyConfigurationTests testHotkeyConfigurationUI_ShouldDisplayHotkeyStatus] : XCTAssertTrue failed
+/Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/Tests/SiriMacAppTests/HotkeyConfigurationTests.swift:81: error: -[SiriMacAppTests.HotkeyConfigurationTests testHotkeyConfigurationUI_ShouldDisplayHotkeyStatus] : XCTAssertEqual failed: ("nil") is not equal to ("Optional(SiriMacApp.GlobalHotkey(keyCode: 49, modifierFlags: __C.NSEventModifierFlags(rawValue: 1179648), identifier: "CMD_SHIFT_SPACE"))")
+Test Case '-[SiriMacAppTests.HotkeyConfigurationTests testHotkeyConfigurationUI_ShouldDisplayHotkeyStatus]' failed (0.007 seconds).
+Test Case '-[SiriMacAppTests.HotkeyConfigurationTests testHotkeyConfigurationUI_ShouldShowEnabledState]' started.
+Test Case '-[SiriMacAppTests.HotkeyConfigurationTests testHotkeyConfigurationUI_ShouldShowEnabledState]' passed (0.006 seconds).
+Test Case '-[SiriMacAppTests.HotkeyConfigurationTests testHotkeyConfigurationUI_ShouldShowHotkeyEnabledToggle]' started.
+Test Case '-[SiriMacAppTests.HotkeyConfigurationTests testHotkeyConfigurationUI_ShouldShowHotkeyEnabledToggle]' passed (0.005 seconds).
+Test Case '-[SiriMacAppTests.HotkeyConfigurationTests testHotkeyConfigurationUI_ShouldShowValidationErrors]' started.
+Test Case '-[SiriMacAppTests.HotkeyConfigurationTests testHotkeyConfigurationUI_ShouldShowValidationErrors]' passed (0.004 seconds).
+Test Case '-[SiriMacAppTests.HotkeyConfigurationTests testHotkeyConfigurationUI_ShouldShowValidationStatus]' started.
+Test Case '-[SiriMacAppTests.HotkeyConfigurationTests testHotkeyConfigurationUI_ShouldShowValidationStatus]' passed (0.004 seconds).
+Test Case '-[SiriMacAppTests.HotkeyConfigurationTests testHotkeyPersistence_ShouldHandleCorruptedData]' started.
+Test Case '-[SiriMacAppTests.HotkeyConfigurationTests testHotkeyPersistence_ShouldHandleCorruptedData]' passed (0.006 seconds).
+Test Case '-[SiriMacAppTests.HotkeyConfigurationTests testHotkeyPersistence_ShouldLoadHotkeyFromSettings]' started.
+Test Case '-[SiriMacAppTests.HotkeyConfigurationTests testHotkeyPersistence_ShouldLoadHotkeyFromSettings]' passed (0.011 seconds).
+Test Case '-[SiriMacAppTests.HotkeyConfigurationTests testHotkeyPersistence_ShouldSaveHotkeyToSettings]' started.
+Test Case '-[SiriMacAppTests.HotkeyConfigurationTests testHotkeyPersistence_ShouldSaveHotkeyToSettings]' passed (0.012 seconds).
+Test Case '-[SiriMacAppTests.HotkeyConfigurationTests testHotkeyPersistenceSystem_ShouldHandleMigration]' started.
+Test Case '-[SiriMacAppTests.HotkeyConfigurationTests testHotkeyPersistenceSystem_ShouldHandleMigration]' passed (0.005 seconds).
+Test Case '-[SiriMacAppTests.HotkeyConfigurationTests testHotkeyPersistenceSystem_ShouldSerializeHotkeyCorrectly]' started.
+Test Case '-[SiriMacAppTests.HotkeyConfigurationTests testHotkeyPersistenceSystem_ShouldSerializeHotkeyCorrectly]' passed (0.005 seconds).
+Test Case '-[SiriMacAppTests.HotkeyConfigurationTests testHotkeyValidation_ShouldAcceptValidHotkey]' started.
+Test Case '-[SiriMacAppTests.HotkeyConfigurationTests testHotkeyValidation_ShouldAcceptValidHotkey]' passed (0.005 seconds).
+Test Case '-[SiriMacAppTests.HotkeyConfigurationTests testHotkeyValidation_ShouldLimitModifierCount]' started.
+Test Case '-[SiriMacAppTests.HotkeyConfigurationTests testHotkeyValidation_ShouldLimitModifierCount]' passed (0.004 seconds).
+Test Case '-[SiriMacAppTests.HotkeyConfigurationTests testHotkeyValidation_ShouldValidateKeyCode]' started.
+Test Case '-[SiriMacAppTests.HotkeyConfigurationTests testHotkeyValidation_ShouldValidateKeyCode]' passed (0.004 seconds).
+Test Case '-[SiriMacAppTests.HotkeyConfigurationTests testHotkeyValidation_ShouldValidateModifiers]' started.
+Test Case '-[SiriMacAppTests.HotkeyConfigurationTests testHotkeyValidation_ShouldValidateModifiers]' passed (0.005 seconds).
+Test Case '-[SiriMacAppTests.HotkeyConfigurationTests testHotkeyValidationSystem_ShouldProvideDetailedErrorMessages]' started.
+Test Case '-[SiriMacAppTests.HotkeyConfigurationTests testHotkeyValidationSystem_ShouldProvideDetailedErrorMessages]' passed (0.005 seconds).
+Test Case '-[SiriMacAppTests.HotkeyConfigurationTests testHotkeyValidationSystem_ShouldValidateAllHotkeyComponents]' started.
+Test Case '-[SiriMacAppTests.HotkeyConfigurationTests testHotkeyValidationSystem_ShouldValidateAllHotkeyComponents]' passed (0.004 seconds).
+Test Case '-[SiriMacAppTests.HotkeyConfigurationTests testMockHotkeySystem_ShouldHandleRegistration]' started.
+Test Case '-[SiriMacAppTests.HotkeyConfigurationTests testMockHotkeySystem_ShouldHandleRegistration]' passed (0.005 seconds).
+Test Case '-[SiriMacAppTests.HotkeyConfigurationTests testMockHotkeySystem_ShouldHandleUnregistration]' started.
+Test Case '-[SiriMacAppTests.HotkeyConfigurationTests testMockHotkeySystem_ShouldHandleUnregistration]' passed (0.004 seconds).
+Test Case '-[SiriMacAppTests.HotkeyConfigurationTests testMockHotkeySystem_ShouldSimulateHotkeyEvents]' started.
+/Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/Tests/SiriMacAppTests/HotkeyConfigurationTests.swift:296: error: -[SiriMacAppTests.HotkeyConfigurationTests testMockHotkeySystem_ShouldSimulateHotkeyEvents] : XCTAssertTrue failed
+Test Case '-[SiriMacAppTests.HotkeyConfigurationTests testMockHotkeySystem_ShouldSimulateHotkeyEvents]' failed (0.005 seconds).
+Test Case '-[SiriMacAppTests.HotkeyConfigurationTests testSystemHotkeyConflictWarnings_ShouldSuggestAlternatives]' started.
+/Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/Tests/SiriMacAppTests/HotkeyConfigurationTests.swift:536: error: -[SiriMacAppTests.HotkeyConfigurationTests testSystemHotkeyConflictWarnings_ShouldSuggestAlternatives] : XCTAssertTrue failed
+Test Case '-[SiriMacAppTests.HotkeyConfigurationTests testSystemHotkeyConflictWarnings_ShouldSuggestAlternatives]' failed (0.005 seconds).
+Test Case '-[SiriMacAppTests.HotkeyConfigurationTests testSystemHotkeyConflictWarnings_ShouldWarnAboutCommonConflicts]' started.
+/Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/Tests/SiriMacAppTests/HotkeyConfigurationTests.swift:518: error: -[SiriMacAppTests.HotkeyConfigurationTests testSystemHotkeyConflictWarnings_ShouldWarnAboutCommonConflicts] : XCTAssertNotNil failed - Common system hotkey SPOTLIGHT should be flagged
+/Users/sergioabad/Desktop/Github_Projects/AI_MACOS_APP_Sergio/Tests/SiriMacAppTests/HotkeyConfigurationTests.swift:518: error: -[SiriMacAppTests.HotkeyConfigurationTests testSystemHotkeyConflictWarnings_ShouldWarnAboutCommonConflicts] : XCTAssertNotNil failed - Common system hotkey SPOTLIGHT_ALT should be flagged
+Test Case '-[SiriMacAppTests.HotkeyConfigurationTests testSystemHotkeyConflictWarnings_ShouldWarnAboutCommonConflicts]' failed (0.006 seconds).
+Test Suite 'HotkeyConfigurationTests' failed at 2025-07-03 23:48:15.452.
+	 Executed 39 tests, with 11 failures (0 unexpected) in 0.814 (0.818) seconds
+Test Suite 'SiriMacAppPackageTests.xctest' failed at 2025-07-03 23:48:15.452.
+	 Executed 39 tests, with 11 failures (0 unexpected) in 0.814 (0.818) seconds
+Test Suite 'Selected tests' failed at 2025-07-03 23:48:15.452.
+	 Executed 39 tests, with 11 failures (0 unexpected) in 0.814 (0.822) seconds
+alse
+🔍 Set lastAnnouncement to: floating menu hidden
+🔍 showFloatingMenu changed to: false
+🔍 Set lastAnnouncement to: floating menu hidden
+🔍 showFloatingMenu changed to: false
+🔍 Set lastAnnouncement to: floating menu hidden
+🔍 showFloatingMenu changed to: false
+🔍 Set lastAnnouncement to: floating menu hidden
+🔍 showFloatingMenu changed to: false
+🔍 Set lastAnnouncement to: floating menu hidden
+🔍 showFloatingMenu changed to: false
+🔍 Set lastAnnouncement to: floating menu hidden
+🔍 showFloatingMenu changed to: false
+🔍 Set lastAnnouncement to: floating menu hidden
+🎯 GlobalAccessibilityManager.registerHotkey called with hotkey: 50, modifiers: 1572864, identifier: MOCK_REG
+🎯 Current _registeredHotkey: nil
+🎯 Event tap isHotkeyRegistered: false
+🔧 MockEventTap.registerHotkey called with hotkey: 50, modifiers: 1572864, identifier: MOCK_REG
+🔧 Current state - shouldFail: false, permissionDenied: false, creationFails: false, systemError: false
+🔧 Current registeredHotkey: nil
+🔧 All checks passed, registering hotkey
+🔧 Hotkey registered successfully: MOCK_REG
+🎯 Event tap registration result: true
+🎯 Hotkey registered successfully in manager: MOCK_REG
+🔍 showFloatingMenu changed to: false
+🔍 Set lastAnnouncement to: floating menu hidden
+🎯 GlobalAccessibilityManager.registerHotkey called with hotkey: 50, modifiers: 1572864, identifier: MOCK_UNREG
+🎯 Current _registeredHotkey: nil
+🎯 Event tap isHotkeyRegistered: false
+🔧 MockEventTap.registerHotkey called with hotkey: 50, modifiers: 1572864, identifier: MOCK_UNREG
+🔧 Current state - shouldFail: false, permissionDenied: false, creationFails: false, systemError: false
+🔧 Current registeredHotkey: nil
+🔧 All checks passed, registering hotkey
+🔧 Hotkey registered successfully: MOCK_UNREG
+🎯 Event tap registration result: true
+🎯 Hotkey registered successfully in manager: MOCK_UNREG
+🔍 showFloatingMenu changed to: false
+🔍 Set lastAnnouncement to: floating menu hidden
+🔍 showFloatingMenu changed to: false
+🔍 Set lastAnnouncement to: floating menu hidden
+🔍 showFloatingMenu changed to: false
+🔍 Set lastAnnouncement to: floating menu hidden
+🔍 showFloatingMenu changed to: false
+🔍 Set lastAnnouncement to: floating menu hidden
+◇ Test run started.
+↳ Testing Library Version: 124.4
+↳ Target Platform: x86_64-apple-macos14.0
+✔ Test run with 0 tests passed after 0.001 seconds.

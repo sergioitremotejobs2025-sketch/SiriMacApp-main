@@ -1,0 +1,300 @@
+import Foundation
+@testable import SiriMacApp
+
+/// Mock System Conflict Detector - TDD RED PHASE Support
+/// Provides realistic system conflict detection simulation for isolated testing
+/// Simulates macOS system hotkey conflicts and application conflicts
+class MockSystemConflictDetector: SystemConflictDetectorProtocol {
+    
+    // MARK: - Conflict Detection State
+    var hasSystemConflict: Bool = false
+    var hasApplicationConflict: Bool = false
+    var conflictingSystem: String?
+    var conflictingAction: HotkeyAction?
+    var checkConflictCalled: Bool = false
+    var conflictCheckCallCount: Int = 0
+    var lastCheckedConfig: HotkeyConfiguration?
+    
+    // MARK: - System Conflict Database
+    var systemHotkeys: Set<String> = [
+        "cmd+space",          // Spotlight
+        "cmd+tab",            // App Switcher
+        "cmd+shift+3",        // Screenshot
+        "cmd+shift+4",        // Screenshot Selection
+        "cmd+shift+5",        // Screenshot Options
+        "ctrl+up",            // Mission Control
+        "ctrl+down",          // Application Windows
+        "ctrl+left",          // Space Left
+        "ctrl+right",         // Space Right
+        "cmd+ctrl+q",         // Lock Screen
+        "cmd+option+esc"      // Force Quit
+    ]
+    
+    // MARK: - Application Conflict Database
+    var applicationHotkeys: [HotkeyAction: HotkeyConfiguration] = [:]
+    
+    // MARK: - Performance Simulation
+    var conflictCheckDelay: TimeInterval = 0.0
+    var shouldSimulateSlowCheck: Bool = false
+    var conflictCheckStartTime: CFAbsoluteTime = 0
+    var conflictCheckEndTime: CFAbsoluteTime = 0
+    var lastConflictCheckDuration: TimeInterval {
+        return conflictCheckEndTime - conflictCheckStartTime
+    }
+    
+    // MARK: - SystemConflictDetectorProtocol Implementation
+    
+    func checkSystemConflict(for configuration: HotkeyConfiguration) async -> SystemConflictResult {
+        conflictCheckStartTime = CFAbsoluteTimeGetCurrent()
+        checkConflictCalled = true
+        conflictCheckCallCount += 1
+        lastCheckedConfig = configuration
+        
+        // Simulate conflict detection delay if configured
+        if shouldSimulateSlowCheck || conflictCheckDelay > 0 {
+            try? await Task.sleep(nanoseconds: UInt64(conflictCheckDelay * 1_000_000_000))
+        }
+        
+        // Convert configuration to hotkey string for comparison
+        let hotkeyString = configurationToString(configuration)
+        
+        // Check system conflicts
+        if hasSystemConflict || systemHotkeys.contains(hotkeyString) {
+            let conflictingApp = conflictingSystem ?? detectSystemApp(for: hotkeyString)
+            conflictCheckEndTime = CFAbsoluteTimeGetCurrent()
+            return SystemConflictResult(
+                hasConflict: true,
+                conflictType: .system,
+                conflictingEntity: conflictingApp,
+                canOverride: false,
+                resolution: .suggestAlternative
+            )
+        }
+        
+        conflictCheckEndTime = CFAbsoluteTimeGetCurrent()
+        return SystemConflictResult(
+            hasConflict: false,
+            conflictType: nil,
+            conflictingEntity: nil,
+            canOverride: false,
+            resolution: nil
+        )
+    }
+    
+    func checkApplicationConflict(for configuration: HotkeyConfiguration) async -> ApplicationConflictResult {
+        conflictCheckStartTime = CFAbsoluteTimeGetCurrent()
+        
+        // Check for conflicts with existing application hotkeys
+        for (action, existingConfig) in applicationHotkeys {
+            if existingConfig.keyCode == configuration.keyCode && 
+               existingConfig.modifiers == configuration.modifiers &&
+               action != configuration.action {
+                
+                conflictCheckEndTime = CFAbsoluteTimeGetCurrent()
+                return ApplicationConflictResult(
+                    hasConflict: true,
+                    conflictingAction: action,
+                    canReplace: true,
+                    existingConfiguration: existingConfig
+                )
+            }
+        }
+        
+        // Check mock-configured conflicts
+        if hasApplicationConflict, let action = conflictingAction {
+            conflictCheckEndTime = CFAbsoluteTimeGetCurrent()
+            return ApplicationConflictResult(
+                hasConflict: true,
+                conflictingAction: action,
+                canReplace: true,
+                existingConfiguration: applicationHotkeys[action]
+            )
+        }
+        
+        conflictCheckEndTime = CFAbsoluteTimeGetCurrent()
+        return ApplicationConflictResult(
+            hasConflict: false,
+            conflictingAction: nil,
+            canReplace: false,
+            existingConfiguration: nil
+        )
+    }
+    
+    func getAllSystemHotkeys() async -> [String] {
+        return Array(systemHotkeys)
+    }
+    
+    func getAllApplicationHotkeys() async -> [HotkeyAction: HotkeyConfiguration] {
+        return applicationHotkeys
+    }
+    
+    func suggestAlternativeHotkey(for configuration: HotkeyConfiguration) async -> HotkeyConfiguration? {
+        // Simple algorithm: try different modifier combinations
+        let alternativeModifiers: [Set<HotkeyModifier>] = [
+            [.command, .option],
+            [.command, .shift],
+            [.command, .control],
+            [.command, .option, .shift],
+            [.command, .option, .control],
+            [.command, .shift, .control],
+            [.command, .option, .shift, .control]
+        ]
+        
+        for modifiers in alternativeModifiers {
+            if modifiers != configuration.modifiers {
+                let alternative = HotkeyConfiguration(
+                    action: configuration.action,
+                    keyCode: configuration.keyCode,
+                    modifiers: modifiers
+                )
+                
+                let systemCheck = await checkSystemConflict(for: alternative)
+                let appCheck = await checkApplicationConflict(for: alternative)
+                
+                if !systemCheck.hasConflict && !appCheck.hasConflict {
+                    return alternative
+                }
+            }
+        }
+        
+        return nil
+    }
+    
+    // MARK: - Test Utilities
+    
+    func reset() {
+        hasSystemConflict = false
+        hasApplicationConflict = false
+        conflictingSystem = nil
+        conflictingAction = nil
+        checkConflictCalled = false
+        conflictCheckCallCount = 0
+        lastCheckedConfig = nil
+        conflictCheckDelay = 0.0
+        shouldSimulateSlowCheck = false
+        applicationHotkeys.removeAll()
+        resetSystemHotkeys()
+    }
+    
+    func simulateSystemConflict(with system: String) {
+        hasSystemConflict = true
+        conflictingSystem = system
+    }
+    
+    func simulateApplicationConflict(with action: HotkeyAction) {
+        hasApplicationConflict = true
+        conflictingAction = action
+    }
+    
+    func addApplicationHotkey(_ configuration: HotkeyConfiguration) {
+        applicationHotkeys[configuration.action] = configuration
+    }
+    
+    func removeApplicationHotkey(for action: HotkeyAction) {
+        applicationHotkeys.removeValue(forKey: action)
+    }
+    
+    func addSystemHotkey(_ hotkeyString: String) {
+        systemHotkeys.insert(hotkeyString)
+    }
+    
+    func removeSystemHotkey(_ hotkeyString: String) {
+        systemHotkeys.remove(hotkeyString)
+    }
+    
+    func simulateSlowConflictCheck(delay: TimeInterval) {
+        shouldSimulateSlowCheck = true
+        conflictCheckDelay = delay
+    }
+    
+    private func resetSystemHotkeys() {
+        systemHotkeys = [
+            "cmd+space", "cmd+tab", "cmd+shift+3", "cmd+shift+4", "cmd+shift+5",
+            "ctrl+up", "ctrl+down", "ctrl+left", "ctrl+right", "cmd+ctrl+q", "cmd+option+esc"
+        ]
+    }
+    
+    // MARK: - Helper Methods
+    
+    private func configurationToString(_ config: HotkeyConfiguration) -> String {
+        var parts: [String] = []
+        
+        if config.modifiers.contains(.command) { parts.append("cmd") }
+        if config.modifiers.contains(.option) { parts.append("option") }
+        if config.modifiers.contains(.shift) { parts.append("shift") }
+        if config.modifiers.contains(.control) { parts.append("ctrl") }
+        
+        // Convert key code to character (simplified)
+        let keyChar = keyCodeToString(config.keyCode)
+        parts.append(keyChar)
+        
+        return parts.joined(separator: "+")
+    }
+    
+    private func keyCodeToString(_ keyCode: UInt16) -> String {
+        switch keyCode {
+        case 49: return "space"
+        case 48: return "tab"
+        case 53: return "esc"
+        case 36: return "return"
+        case 44: return "slash"
+        case 45: return "n"
+        case 46: return "m"
+        case 47: return "period"
+        default: return "\(keyCode)"
+        }
+    }
+    
+    private func detectSystemApp(for hotkey: String) -> String {
+        switch hotkey {
+        case "cmd+space": return "Spotlight"
+        case "cmd+tab": return "App Switcher"
+        case "cmd+shift+3", "cmd+shift+4", "cmd+shift+5": return "Screenshot"
+        case "ctrl+up": return "Mission Control"
+        case "ctrl+down": return "Application Windows"
+        case "ctrl+left", "ctrl+right": return "Spaces"
+        case "cmd+ctrl+q": return "Screen Lock"
+        case "cmd+option+esc": return "Force Quit"
+        default: return "System"
+        }
+    }
+}
+
+// MARK: - Supporting Protocols
+
+protocol SystemConflictDetectorProtocol {
+    func checkSystemConflict(for configuration: HotkeyConfiguration) async -> SystemConflictResult
+    func checkApplicationConflict(for configuration: HotkeyConfiguration) async -> ApplicationConflictResult
+    func getAllSystemHotkeys() async -> [String]
+    func getAllApplicationHotkeys() async -> [HotkeyAction: HotkeyConfiguration]
+    func suggestAlternativeHotkey(for configuration: HotkeyConfiguration) async -> HotkeyConfiguration?
+}
+
+// MARK: - Supporting Types
+
+struct SystemConflictResult {
+    let hasConflict: Bool
+    let conflictType: ConflictType?
+    let conflictingEntity: String?
+    let canOverride: Bool
+    let resolution: ConflictResolution?
+}
+
+struct ApplicationConflictResult {
+    let hasConflict: Bool
+    let conflictingAction: HotkeyAction?
+    let canReplace: Bool
+    let existingConfiguration: HotkeyConfiguration?
+}
+
+enum ConflictType {
+    case system
+    case application
+    case thirdParty
+}
+
+enum ConflictResolution {
+    case suggestAlternative
+    case allowOverride
+    case requireUserChoice
+}

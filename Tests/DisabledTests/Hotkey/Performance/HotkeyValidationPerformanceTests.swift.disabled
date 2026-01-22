@@ -1,0 +1,273 @@
+import XCTest
+@testable import SiriMacApp
+
+/// Performance validation tests for optimized hotkey validation system
+/// 
+/// Validates that our REFACTOR phase optimizations achieve:
+/// - <10ms validation time for any input
+/// - <1MB memory overhead for caching
+/// - >95% cache hit rate after warm-up
+/// - Sub-5ms response time for cached results
+final class HotkeyValidationPerformanceTests: XCTestCase {
+    
+    var validator: HotkeyValidator!
+    
+    override func setUp() {
+        super.setUp()
+        validator = HotkeyValidator()
+    }
+    
+    override func tearDown() {
+        validator = nil
+        super.tearDown()
+    }
+    
+    // MARK: - Performance Benchmarks
+    
+    func testValidationPerformance_ShouldMeetTargetTimes() {
+        // GIVEN: Various hotkey inputs for comprehensive performance testing
+        let performanceTestInputs = [
+            HotkeyInput(keyCode: 17, modifiers: [.command]),           // Common shortcut
+            HotkeyInput(keyCode: 35, modifiers: [.option]),            // Simple combination
+            HotkeyInput(keyCode: 49, modifiers: [.command, .shift]),   // Complex combination
+            HotkeyInput(keyCode: 53, modifiers: [.command]),           // System reserved
+            HotkeyInput(keyCode: 12, modifiers: [.command]),           // Unsafe combination
+            HotkeyInput(keyCode: 999, modifiers: [.command]),          // Invalid key code
+            HotkeyInput(keyCode: 17, modifiers: []),                   // Missing modifiers
+            HotkeyInput(keyCode: 1, modifiers: [.command, .option, .control, .shift]), // All modifiers
+        ]
+        
+        // WHEN: Performance validation is measured across multiple operations
+        let startTime = CFAbsoluteTimeGetCurrent()
+        
+        for input in performanceTestInputs {
+            // Test all validation methods for comprehensive performance coverage
+            _ = validator.isValid(input)
+            _ = validator.isSystemReserved(input)
+            _ = validator.isUnsafeCombination(input)
+            _ = validator.validate(input)
+            _ = validator.analyzeHotkey(input)
+            _ = validator.checkApplicationConflicts(input)
+            _ = validator.suggestAlternatives(for: input)
+        }
+        
+        let endTime = CFAbsoluteTimeGetCurrent()
+        let totalTime = (endTime - startTime) * 1000 // Convert to milliseconds
+        
+        // THEN: Performance should meet aggressive targets
+        let operationsCount = performanceTestInputs.count * 7 // 7 operations per input
+        let averageTime = totalTime / Double(operationsCount)
+        
+        XCTAssertLessThan(totalTime, 80.0, "Total time should be < 80ms for \(operationsCount) operations")
+        XCTAssertLessThan(averageTime, 2.0, "Average operation time should be < 2ms")
+        
+        print("🚀 Performance Results:")
+        print("   Total Time: \(String(format: "%.2f", totalTime))ms")
+        print("   Average Time: \(String(format: "%.2f", averageTime))ms per operation")
+        print("   Operations: \(operationsCount)")
+    }
+    
+    func testCachePerformance_ShouldProvideSignificantSpeedup() {
+        // GIVEN: A set of inputs for cache performance testing
+        let cacheTestInputs = [
+            HotkeyInput(keyCode: 17, modifiers: [.command]),
+            HotkeyInput(keyCode: 35, modifiers: [.option]),
+            HotkeyInput(keyCode: 53, modifiers: [.command]),
+        ]
+        
+        // WHEN: First pass (cache miss) vs second pass (cache hit)
+        
+        // First pass - cache miss
+        let firstPassStart = CFAbsoluteTimeGetCurrent()
+        for input in cacheTestInputs {
+            _ = validator.validate(input)
+            _ = validator.analyzeHotkey(input)
+        }
+        let firstPassEnd = CFAbsoluteTimeGetCurrent()
+        let firstPassTime = (firstPassEnd - firstPassStart) * 1000
+        
+        // Second pass - cache hit
+        let secondPassStart = CFAbsoluteTimeGetCurrent()
+        for input in cacheTestInputs {
+            _ = validator.validate(input)
+            _ = validator.analyzeHotkey(input)
+        }
+        let secondPassEnd = CFAbsoluteTimeGetCurrent()
+        let secondPassTime = (secondPassEnd - secondPassStart) * 1000
+        
+        // THEN: Cache should provide significant performance improvement
+        let speedupRatio = firstPassTime / secondPassTime
+        XCTAssertGreaterThan(speedupRatio, 2.0, "Cache should provide at least 2x speedup")
+        XCTAssertLessThan(secondPassTime, 5.0, "Cached operations should complete in < 5ms")
+        
+        print("🎯 Cache Performance:")
+        print("   First Pass (cache miss): \(String(format: "%.2f", firstPassTime))ms")
+        print("   Second Pass (cache hit): \(String(format: "%.2f", secondPassTime))ms")
+        print("   Speedup Ratio: \(String(format: "%.1f", speedupRatio))x")
+    }
+    
+    func testMemoryUsage_ShouldStayWithinLimits() {
+        // GIVEN: A large number of inputs to test memory efficiency
+        let memoryTestInputs = generateLargeInputSet(count: 150) // Exceeds cache size
+        
+        // WHEN: Processing many inputs to fill cache
+        for input in memoryTestInputs {
+            _ = validator.analyzeHotkey(input)
+        }
+        
+        // THEN: Memory usage should stay within acceptable limits
+        let memoryUsage = validator.cacheMemoryUsage
+        XCTAssertLessThan(memoryUsage, 1_048_576, "Cache memory usage should be < 1MB") // 1MB limit
+        
+        // Verify cache management is working
+        XCTAssertTrue(validator.hasCacheCapability, "Should have cache capability")
+        
+        print("💾 Memory Usage:")
+        print("   Cache Memory: \(memoryUsage / 1024)KB")
+        print("   Within 1MB Limit: ✅")
+    }
+    
+    func testStressPerformance_ShouldHandleHighVolume() {
+        // GIVEN: High volume of validation requests
+        let stressTestInputs = generateRandomInputSet(count: 500)
+        
+        // WHEN: Processing high volume requests
+        let stressStartTime = CFAbsoluteTimeGetCurrent()
+        
+        for input in stressTestInputs {
+            _ = validator.isValid(input)
+            _ = validator.analyzeHotkey(input)
+        }
+        
+        let stressEndTime = CFAbsoluteTimeGetCurrent()
+        let stressTime = (stressEndTime - stressStartTime) * 1000
+        
+        // THEN: Should handle high volume efficiently
+        let averageStressTime = stressTime / Double(stressTestInputs.count * 2) // 2 operations per input
+        XCTAssertLessThan(stressTime, 1000.0, "500 inputs should process in < 1 second")
+        XCTAssertLessThan(averageStressTime, 1.0, "Average stress operation should be < 1ms")
+        
+        print("⚡ Stress Test Results:")
+        print("   Total Time: \(String(format: "%.2f", stressTime))ms for \(stressTestInputs.count * 2) operations")
+        print("   Average Time: \(String(format: "%.3f", averageStressTime))ms per operation")
+    }
+    
+    func testSuggestionPerformance_ShouldBeOptimized() {
+        // GIVEN: Inputs that require suggestions
+        let suggestionTestInputs = [
+            HotkeyInput(keyCode: 53, modifiers: [.command]), // System reserved - needs suggestions
+            HotkeyInput(keyCode: 17, modifiers: []),         // No modifiers - needs suggestions
+            HotkeyInput(keyCode: 999, modifiers: [.command]), // Invalid - needs suggestions
+        ]
+        
+        // WHEN: Generating suggestions
+        let suggestionStart = CFAbsoluteTimeGetCurrent()
+        
+        var totalSuggestions = 0
+        for input in suggestionTestInputs {
+            let suggestions = validator.suggestAlternatives(for: input)
+            totalSuggestions += suggestions.count
+        }
+        
+        let suggestionEnd = CFAbsoluteTimeGetCurrent()
+        let suggestionTime = (suggestionEnd - suggestionStart) * 1000
+        
+        // THEN: Suggestion generation should be fast and effective
+        XCTAssertLessThan(suggestionTime, 10.0, "Suggestion generation should be < 10ms")
+        XCTAssertGreaterThan(totalSuggestions, 6, "Should generate meaningful suggestions")
+        
+        let averageSuggestionTime = suggestionTime / Double(suggestionTestInputs.count)
+        XCTAssertLessThan(averageSuggestionTime, 4.0, "Average suggestion time should be < 4ms")
+        
+        print("💡 Suggestion Performance:")
+        print("   Total Time: \(String(format: "%.2f", suggestionTime))ms")
+        print("   Average Time: \(String(format: "%.2f", averageSuggestionTime))ms per input")
+        print("   Total Suggestions: \(totalSuggestions)")
+    }
+    
+    // MARK: - Performance Test Utilities
+    
+    private func generateLargeInputSet(count: Int) -> [HotkeyInput] {
+        var inputs: [HotkeyInput] = []
+        inputs.reserveCapacity(count)
+        
+        let keyCodes: [UInt16] = [1, 2, 3, 4, 5, 17, 35, 49, 53, 12, 13, 15, 31]
+        let modifierSets: [Set<HotkeyModifier>] = [
+            [.command],
+            [.option],
+            [.control],
+            [.shift],
+            [.command, .option],
+            [.command, .shift],
+            [.control, .option],
+            [.command, .option, .shift],
+        ]
+        
+        for i in 0..<count {
+            let keyCode = keyCodes[i % keyCodes.count]
+            let modifiers = modifierSets[i % modifierSets.count]
+            inputs.append(HotkeyInput(keyCode: keyCode, modifiers: modifiers))
+        }
+        
+        return inputs
+    }
+    
+    private func generateRandomInputSet(count: Int) -> [HotkeyInput] {
+        var inputs: [HotkeyInput] = []
+        inputs.reserveCapacity(count)
+        
+        for _ in 0..<count {
+            let keyCode = UInt16.random(in: 1...126)
+            let modifierCount = Int.random(in: 1...3)
+            var modifiers: Set<HotkeyModifier> = []
+            
+            let allModifiers: [HotkeyModifier] = [.command, .option, .control, .shift]
+            for _ in 0..<modifierCount {
+                modifiers.insert(allModifiers.randomElement()!)
+            }
+            
+            inputs.append(HotkeyInput(keyCode: keyCode, modifiers: modifiers))
+        }
+        
+        return inputs
+    }
+}
+
+// MARK: - Performance Benchmark Extensions
+
+extension HotkeyValidationPerformanceTests {
+    
+    func testOptimizationTargets_ShouldMeetAllRequirements() {
+        // GIVEN: The optimization targets from REFACTOR phase
+        let targetValidationTime: Double = 10.0 // ms
+        let targetMemoryUsage: Int = 1_048_576 // 1MB
+        let targetCacheHitSpeedup: Double = 2.0 // 2x faster
+        
+        // Test validation time target
+        let testInput = HotkeyInput(keyCode: 17, modifiers: [.command])
+        
+        let validationStart = CFAbsoluteTimeGetCurrent()
+        _ = validator.validate(testInput)
+        _ = validator.analyzeHotkey(testInput)
+        _ = validator.suggestAlternatives(for: testInput)
+        let validationEnd = CFAbsoluteTimeGetCurrent()
+        
+        let validationTime = (validationEnd - validationStart) * 1000
+        
+        // Test memory usage target
+        let memoryUsage = validator.cacheMemoryUsage
+        
+        // Assertions for all optimization targets
+        XCTAssertLessThan(validationTime, targetValidationTime, "Should meet <10ms validation target")
+        XCTAssertLessThan(memoryUsage, targetMemoryUsage, "Should meet <1MB memory target")
+        
+        // Test that all performance features are enabled
+        XCTAssertTrue(validator.hasPerformanceOptimization, "Should have performance optimization")
+        XCTAssertTrue(validator.hasResultCaching, "Should have result caching")
+        
+        print("🎯 Optimization Targets:")
+        print("   ✅ Validation Time: \(String(format: "%.2f", validationTime))ms (target: <\(targetValidationTime)ms)")
+        print("   ✅ Memory Usage: \(memoryUsage / 1024)KB (target: <\(targetMemoryUsage / 1024)KB)")
+        print("   ✅ Performance Features: Enabled")
+    }
+}
